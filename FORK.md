@@ -29,7 +29,8 @@ gh workflow run robbo-mac-build.yml -R zored/orca --ref robbo
 ```
 
 Download `robbo-macos-arm64` from the [workflow run](https://github.com/zored/orca/actions/workflows/robbo-mac-build.yml).
-A push to a `v*-robbo.*` tag also publishes the DMG and ZIP in [Releases](https://github.com/zored/orca/releases).
+A push to a `v*-robbo.*` tag publishes the DMG, ZIP, and Linux x64 server archive in
+[Releases](https://github.com/zored/orca/releases).
 
 Copy `Orca.app` from the DMG or ZIP to Applications. If you already have official Orca there, use
 `~/Applications` for the fork and run the command against that copy instead. The build has no
@@ -61,8 +62,12 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
-### Unreleased
+### `v1.4.277-robbo.4`
 
+- Activity: switch to Inbox to triage agent threads across workspaces, with unread filters and
+  a TLDR preview when the agent provides one.
+- Mobile: successful turn-completion pushes show the agent's TLDR when available.
+- Releases include a Linux x64 server with bundled Node.
 - Activity: Option+Up/Down moves through visible threads in the sidebar and full-page view,
   even when the next row needs to scroll into view. Chat inputs, terminals and dialogs keep their keys.
 - Agent Session History: find indexed chats by exact UUID or title, including emoji-only titles,
