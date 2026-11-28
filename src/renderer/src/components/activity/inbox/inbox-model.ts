@@ -1,0 +1,103 @@
+import type { AgentTurnOutcome } from '../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
+import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { RuntimeTerminalListResult } from '../../../../../shared/terminal/runtime/runtime-terminal-contracts'
+import type { RuntimeWorktreePsResult } from '../../../../../shared/worktree/catalog/runtime-worktree-contracts'
+export type InboxPlace = {
+  key: string
+  label: string
+  hostId: ExecutionHostId
+  target: RuntimeClientTarget
+}
+
+export type InboxSource = InboxPlace & { revision: number }
+export type InboxCoverage = 'loading' | 'live' | 'partial' | 'offline' | 'stale'
+export type InboxSnapshot = {
+  workspaces?: RuntimeWorktreePsResult
+  terminals?: RuntimeTerminalListResult
+  chats?: ReadonlyMap<string, AgentSessionStatusSummary>
+}
+
+export type InboxDestination =
+  | { kind: 'chat'; workspaceId: string; sessionId: string }
+  | { kind: 'terminal'; workspaceId: string; paneKey: string; handle?: string }
+  | { kind: 'bot'; open: () => void | Promise<unknown> }
+
+export type InboxRow = {
+  key: string
+  place: InboxPlace
+  title: string
+  labels: readonly string[]
+  at: number
+  activityAt: number
+  status: AgentListStatus | 'item' | 'sign-in' | 'open'
+  waiting: boolean
+  unread: boolean | null
+  tldr?: string
+  preview: string
+  completed: boolean
+  children: readonly { id: string; title: string; state: string }[]
+  destination: InboxDestination
+  readPaneKey?: string
+  parentKey?: string
+}
+
+export function inboxKey(place: InboxPlace, kind: string, id: string): string {
+  return JSON.stringify([place.key, kind, id])
+}
+
+export function inboxPlace(
+  source: InboxSource,
+  hostId: ExecutionHostId | undefined,
+  labelOf: (hostId: ExecutionHostId) => string
+): InboxPlace {
+  if (!hostId || hostId === 'local' || hostId === source.hostId) {
+    return source
+  }
+  return {
+    key: source.target.kind === 'local' ? hostId : JSON.stringify([source.key, hostId]),
+    label:
+      source.target.kind === 'local' ? labelOf(hostId) : `${source.label} · ${labelOf(hostId)}`,
+    hostId,
+    target: source.target
+  }
+}
+
+export function inboxRowVersion(row: InboxRow): string {
+  return JSON.stringify([row.activityAt, row.status, row.waiting, row.children.length])
+}
+
+export function turnStatus(outcome: AgentTurnOutcome | undefined): AgentListStatus {
+  switch (outcome) {
+    case 'success':
+      return 'done'
+    case 'failure':
+      return 'failed'
+    case 'cancellation':
+    case 'interruption':
+      return 'interrupted'
+    case 'unconfirmed':
+      return 'unconfirmed'
+    case 'superseded':
+    case undefined:
+      return 'idle'
+  }
+}
+
+export function signalStatus(signal: string | undefined): AgentListStatus | undefined {
+  switch (signal?.match(/^\*\*TLDR:\*\*\s+(✅|⏳|⛔|❓)/u)?.[1]) {
+    case '✅':
+      return 'done'
+    case '⏳':
+      return 'monitoring'
+    case '⛔':
+      return 'blocked'
+    case '❓':
+      return 'waiting'
+    case undefined:
+    default:
+      return undefined
+  }
+}

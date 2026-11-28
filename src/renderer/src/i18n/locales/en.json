@@ -4,6 +4,63 @@
       "collapseAll": "Collapse all activity groups",
       "expandAll": "Expand all activity groups"
     },
+    "inbox": {
+      "all": "All",
+      "allHosts": "All hosts",
+      "archive": "Archive",
+      "children": "Background",
+      "clear": "Clear completed",
+      "coverage": {
+        "live": "Live",
+        "loading": "Connecting",
+        "offline": "Offline",
+        "partial": "Partial coverage",
+        "stale": "Offline · cached"
+      },
+      "empty": "No matching activity",
+      "hide": "Archive row",
+      "host": "Host",
+      "marks": {
+        "failed": "Could not save Inbox changes"
+      },
+      "needsMe": "Needs me",
+      "noChildren": "No reported background work",
+      "open": "Open",
+      "openFailed": "This surface could not be opened",
+      "read": "Mark read",
+      "readFailed": "Could not update read status on this host",
+      "readState": "Read",
+      "readUnknown": "Unread status unknown",
+      "respond": "Respond",
+      "restore": "Restore",
+      "retry": "Retry",
+      "rows": "Inbox rows",
+      "search": "Search Inbox",
+      "sleep": "Sleep pane",
+      "sleepFailed": "The host did not confirm that this pane slept",
+      "sleepIneligible": "This pane is not eligible to sleep yet",
+      "status": {
+        "blocked": "Blocked",
+        "done": "Done",
+        "failed": "Failed",
+        "idle": "Idle",
+        "interrupted": "Interrupted",
+        "item": "Needs you item",
+        "monitoring": "In background",
+        "open": "Open",
+        "permission": "Approval needed",
+        "signIn": "Sign-in needed",
+        "unconfirmed": "Unconfirmed",
+        "unverifiable": "No recent update",
+        "waiting": "Needs your input",
+        "working": "Working"
+      },
+      "threads": "Threads",
+      "title": "Inbox",
+      "undo": "Undo",
+      "unread": "Mark unread",
+      "unreadState": "Unread"
+    },
     "list": {
       "label": "Activity threads"
     }

@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import ActivityInbox from './inbox/ActivityInbox'
+import { readInboxMode, writeInboxMode } from './inbox/inbox-navigation'
 import { useAppStore } from '@/store'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import {
@@ -29,6 +33,38 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
 export default function ActivityPrototypePage(): React.JSX.Element {
+  const t = useTranslate()
+  const [inbox, setInbox] = useState(readInboxMode)
+  const setMode = (value: boolean): void => {
+    writeInboxMode(value)
+    setInbox(value)
+  }
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-1">
+        <Button
+          variant={inbox ? 'ghost' : 'secondary'}
+          size="xs"
+          aria-pressed={!inbox}
+          onClick={() => setMode(false)}
+        >
+          {t('activity.inbox.threads', 'Threads')}
+        </Button>
+        <Button
+          variant={inbox ? 'secondary' : 'ghost'}
+          size="xs"
+          aria-pressed={inbox}
+          onClick={() => setMode(true)}
+        >
+          {t('activity.inbox.title', 'Inbox')}
+        </Button>
+      </div>
+      {inbox ? <ActivityInbox /> : <ActivityThreads />}
+    </div>
+  )
+}
+
+function ActivityThreads(): React.JSX.Element {
   const [query, setQuery] = useState('')
   const activityFilterInputRef = useRef<HTMLInputElement | null>(null)
   // Auto-acknowledge each selected thread turn once.

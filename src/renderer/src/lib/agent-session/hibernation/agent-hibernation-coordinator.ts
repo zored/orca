@@ -126,11 +126,12 @@ async function currentCandidates(now: number, targetWorktreeId?: string) {
 }
 
 async function hibernatePaneIfStillEligible(
-  confirmedCandidate: AgentHibernationCandidate
-): Promise<void> {
+  confirmedCandidate: AgentHibernationCandidate,
+  explicit = false
+): Promise<boolean> {
   const { id, worktreeId } = confirmedCandidate
   if (coordinator.shuttingDownCandidateIds.has(id)) {
-    return
+    return false
   }
   // Only the pane’s owner can authorize teardown; global sweeps cause C×W runtime listings for C candidates.
   const candidates = await currentCandidates(coordinator.now(), worktreeId)
@@ -138,8 +139,8 @@ async function hibernatePaneIfStillEligible(
     (candidate) =>
       candidate.id === confirmedCandidate.id && candidate.signature === confirmedCandidate.signature
   )
-  if (!stillEligible) {
-    return
+  if (!stillEligible || coordinator.shuttingDownCandidateIds.has(id)) {
+    return false
   }
   coordinator.shuttingDownCandidateIds.add(id)
   try {
@@ -154,11 +155,25 @@ async function hibernatePaneIfStillEligible(
         ? { expectedRuntimePtyId: confirmedCandidate.expectedRuntimePtyIds[0] }
         : {})
     })
+    return true
   } catch (err) {
+    if (explicit) {
+      throw err
+    }
     console.warn('[agent-hibernation] failed to hibernate agent pane:', id, err)
+    return false
   } finally {
     coordinator.shuttingDownCandidateIds.delete(id)
   }
+}
+
+export async function sleepCompletedAgentPane(
+  worktreeId: string,
+  paneKey: string
+): Promise<boolean> {
+  const candidates = await currentCandidates(coordinator.now(), worktreeId)
+  const candidate = candidates.find((entry) => entry.paneKey === paneKey)
+  return candidate ? hibernatePaneIfStillEligible(candidate, true) : false
 }
 
 export async function runAgentHibernationTick(): Promise<void> {
