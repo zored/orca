@@ -28,6 +28,7 @@ import {
 import { botGroupRoomPaneKey } from '../../../../shared/bots/bot-notification-pane-keys'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import {
+  buildMobileNotificationBody,
   buildNotificationOptions,
   notificationNeedsSlackReplyCheck
 } from '../../../ipc/notifications/notification-options'
@@ -170,6 +171,9 @@ export function createStructuredAttentionMobileDelivery(
         ...readLabels(deps, scope),
         agentState: news.agentState,
         ...(news.outcome ? { agentTurnOutcome: news.outcome } : {}),
+        ...(edge.type === 'completion' && edge.completion.turnTldr
+          ? { agentTurnTldr: edge.completion.turnTldr }
+          : {}),
         ...(edge.type === 'completion' && edge.completion.failure
           ? { agentFailure: edge.completion.failure }
           : {}),
@@ -197,7 +201,11 @@ export function createStructuredAttentionMobileDelivery(
         source: 'agent-task-complete',
         ...(!desktopAllowed ? { desktopAllowed: false } : {}),
         title,
-        body,
+        body: buildMobileNotificationBody(
+          request,
+          body,
+          () => deps.repliesInSlack?.(sessionId) === true
+        ),
         ...tapDestination(deps, scope, sessionId, paneKey),
         notificationId: attentionKey,
         attentionKey,

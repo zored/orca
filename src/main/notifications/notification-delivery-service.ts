@@ -7,6 +7,7 @@ import type {
 } from '../../shared/notifications/notification-settings-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
+  buildMobileNotificationBody,
   buildNotificationOptions,
   notificationNeedsSlackReplyCheck
 } from '../ipc/notifications/notification-options'
@@ -157,7 +158,10 @@ export function createNotificationDeliveryService(
             source: request.source,
             ...(!desktopAllowed ? { desktopAllowed: false } : {}),
             title: options.title,
-            body: options.body,
+            body: buildMobileNotificationBody(request, options.body, () => {
+              const sessionId = request.structuredOrigin?.sessionId
+              return sessionId !== undefined && deps.repliesInSlack?.(sessionId) === true
+            }),
             worktreeId: request.worktreeId,
             ...(request.workspaceExecutionHostId !== undefined
               ? { workspaceExecutionHostId: request.workspaceExecutionHostId }

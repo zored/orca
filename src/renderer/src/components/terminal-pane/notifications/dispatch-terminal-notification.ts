@@ -203,6 +203,11 @@ export function dispatchTerminalNotification(
         agentToolName: agentStatus.toolName,
         agentToolInput: agentStatus.toolInput,
         agentLastAssistantMessage: agentStatus.lastAssistantMessage,
+        ...(eventAgentStatusSnapshot?.turnTldr &&
+        event.agentCompletionSource !== 'process-exit' &&
+        completionTurnState(event, eventAgentStatusSnapshot) === 'done'
+          ? { agentTurnTldr: eventAgentStatusSnapshot.turnTldr }
+          : {}),
         agentTurnOutcome: agentMainAgentVerdict(agentStatus) ?? undefined
       }
     : {}

@@ -17,6 +17,7 @@ export type AgentSessionTurnCompletion = {
   outcome: AgentJournalTurnOutcome
   /** Execution host's clock at journal commit. */
   completedAt: number
+  turnTldr?: string
   /** The request settled while a prompt waits on the user. Absent otherwise, and from older hosts. */
   awaitingUser?: true
   /** Why a failed request failed, typed, so its alert can say so. Absent from older hosts. */

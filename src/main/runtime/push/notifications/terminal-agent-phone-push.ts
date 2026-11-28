@@ -19,7 +19,10 @@ import type {
   NotificationDispatchRequest,
   NotificationSettings
 } from '../../../../shared/notifications/notification-settings-types'
-import { buildNotificationOptions } from '../../../ipc/notifications/notification-options'
+import {
+  buildMobileNotificationBody,
+  buildNotificationOptions
+} from '../../../ipc/notifications/notification-options'
 import type { MobileNotificationDispatchEvent } from './runtime-mobile-notification-controller'
 import { TerminalAgentTurnNews } from './terminal-agent-turn-news'
 import type { RuntimeClientEventBus } from '../../client/events/runtime-client-event-bus'
@@ -81,10 +84,13 @@ export class TerminalAgentPhonePush {
         }
         // The turn's reply can arrive after the finish was decided; rebuilt only for a phone that gets it.
         // A row without one (a /clear's new session) keeps the reply already captured.
+        const sameTurn =
+          row.turnEndedAt === news.row.turnEndedAt &&
+          row.turnCompletedAt === news.row.turnCompletedAt
         const replied =
           !!row.lastAssistantMessage && row.lastAssistantMessage !== news.row.lastAssistantMessage
         this.send(news, () =>
-          replied
+          sameTurn && (replied || row.turnTldr !== news.row.turnTldr)
             ? { ...news, event: this.buildEvent(news.worktreeId, news.paneKey, row, news.labels) }
             : news
         )
@@ -179,6 +185,10 @@ export class TerminalAgentPhonePush {
       ...(row.toolName ? { agentToolName: row.toolName } : {}),
       ...(row.toolInput ? { agentToolInput: row.toolInput } : {}),
       ...(row.lastAssistantMessage ? { agentLastAssistantMessage: row.lastAssistantMessage } : {}),
+      ...(row.turnTldr &&
+      withApprovalTitle(row.state, this.deps.readTerminalTitle(paneKey)) === 'done'
+        ? { agentTurnTldr: row.turnTldr }
+        : {}),
       ...(outcome ? { agentTurnOutcome: outcome } : {})
     }
     const { title, body } = buildNotificationOptions(request, this.deps.translate)
@@ -194,7 +204,7 @@ export class TerminalAgentPhonePush {
         : {}),
       source: 'agent-task-complete',
       title,
-      body,
+      body: buildMobileNotificationBody(request, body),
       worktreeId,
       paneKey,
       ...(notificationId ? { notificationId } : {}),

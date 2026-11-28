@@ -167,6 +167,7 @@ export type StructuredAgentSessionStatusProjection = Pick<
   toolName?: string
   toolInput?: string
   lastAssistantMessage?: string
+  turnTldr?: string
   /** Idle-only latest-request verdict: turn outcome, host-observed end if absent, or refused-send failure. */
   turnOutcome?: AgentTurnOutcome
   statusStartedAt?: number

@@ -2,6 +2,7 @@ import { readWholeAgentSessionFailureFact } from '../../../shared/agent-session/
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
 import { formatUsageLimitResetClock } from '../../../shared/agent-session/failures/agent-session-usage-limit'
 import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/agent-type-label'
+import { activityTurnTldr } from '../../../shared/agent-status/contracts/activity-turn-tldr'
 import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
 import {
   hasSlackMentionMarkup,
@@ -59,6 +60,35 @@ export function notificationNeedsSlackReplyCheck(args: NotificationDispatchReque
       args.agentLastAssistantMessage && hasSlackMentionMarkup(args.agentLastAssistantMessage)
     ) &&
     agentFailureSentence(args) === null
+  )
+}
+
+export function buildMobileNotificationBody(
+  args: NotificationDispatchRequest,
+  fallback: string,
+  repliesInSlack?: () => boolean
+): string {
+  if (
+    args.source !== 'agent-task-complete' ||
+    args.agentState !== 'done' ||
+    (args.agentTurnOutcome !== undefined && args.agentTurnOutcome !== 'success') ||
+    typeof args.agentTurnTldr !== 'string'
+  ) {
+    return fallback
+  }
+  const tldr = activityTurnTldr(args.agentTurnTldr)?.slice('**TLDR:**'.length).trim()
+  if (
+    !tldr
+      ?.slice(1)
+      .replace(/^\uFE0F/u, '')
+      .trim()
+  ) {
+    return fallback
+  }
+  const slack = args.agentRepliesInSlack || (hasSlackMentionMarkup(tldr) && repliesInSlack?.())
+  return normalizeNotificationText(
+    slack ? slackMentionsPlainText(tldr) : tldr,
+    NOTIFICATION_BODY_PREVIEW_MAX_LENGTH
   )
 }
 

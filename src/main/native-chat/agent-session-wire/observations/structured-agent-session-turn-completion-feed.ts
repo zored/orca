@@ -299,6 +299,9 @@ export class StructuredAgentSessionTurnCompletionFeed {
       turnId,
       outcome,
       completedAt: this.deps.now(),
+      ...(outcome === 'success' && state.summary.status === 'idle' && state.summary.turnTldr
+        ? { turnTldr: state.summary.turnTldr }
+        : {}),
       // Include attention here: remote clients receive status and completion streams unordered.
       ...(state.summary.status === 'attention' ? { awaitingUser: true as const } : {}),
       ...(state.turnFailure ? { failure: state.turnFailure } : {}),

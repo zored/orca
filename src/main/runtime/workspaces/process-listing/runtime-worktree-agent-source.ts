@@ -24,6 +24,7 @@ export type RuntimeWorktreeAgentSource = Pick<AgentStatusIpcPayload, 'subagents'
   orcaSessionId?: string
   prompt: string
   lastAssistantMessage: string | null
+  turnTldr?: string
   toolName: string | null
   toolInput: string | null
   interrupted: boolean

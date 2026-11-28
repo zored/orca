@@ -22,12 +22,14 @@ import {
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { JournalSqlStatusContext } from './journal-sql-status-context'
 import { compareJournalStatusPositions, type JournalStatusItem } from './journal-status-items'
+import { activityTurnTldr } from '../../../shared/agent-status/contracts/activity-turn-tldr'
 
 export type JournalRequestStatus = {
   hasRequest: boolean
   latestPrompt: string
   latestRequest: StructuredAgentSessionLatestRequest | null
   lastAssistantMessage?: string
+  turnTldr?: string
   /** The newest answer is a bot's quiet marker. */
   quietAnswer?: true
 }
@@ -80,6 +82,7 @@ export function readJournalSqlRequestStatus(
   }
   const commands = commandTurnsByBody(bodyOf)
   let latestRequest: StructuredAgentSessionLatestRequest | null = null
+  let latestRequestItemId: string | undefined
   for (const { item } of newestCandidates(
     selects({ kind: 'turns', root: true, floor }),
     selects({ kind: 'users', unknown: true, floor }),
@@ -107,10 +110,12 @@ export function readJournalSqlRequestStatus(
     )
     if (candidate !== undefined) {
       latestRequest = candidate
+      latestRequestItemId = item.itemId
       break
     }
   }
   let assistant = ''
+  let turnTldr: string | undefined
   for (const { item } of newestCandidates(
     selects({ kind: 'assistant-prose', floor }),
     selects({ kind: 'users', floor })
@@ -118,7 +123,23 @@ export function readJournalSqlRequestStatus(
     if (isStructuredAgentSessionCommandRow(item, commands)) {
       continue
     }
-    assistant = latestStructuredAgentSessionAssistantMessage([item], bodyOf)
+    if (item.body.kind === 'message' && item.body.role === 'user') {
+      break
+    }
+    assistant = latestStructuredAgentSessionAssistantMessage(
+      [state.displayed(item.itemId) ?? item],
+      bodyOf
+    )
+    if (!assistant.trim()) {
+      continue
+    }
+    if (
+      latestRequest?.turnState === 'completed' &&
+      item.turnScope?.kind === 'turn' &&
+      item.turnScope.turnItemId === latestRequestItemId
+    ) {
+      turnTldr = activityTurnTldr(assistant)
+    }
     break
   }
   const quietAnswer = isQuietBotResult(assistant)
@@ -141,6 +162,7 @@ export function readJournalSqlRequestStatus(
     latestPrompt: normalizePromptField(prompt ? latestStructuredAgentSessionPrompt([prompt]) : ''),
     latestRequest,
     ...(lastAssistantMessage ? { lastAssistantMessage } : {}),
+    ...(turnTldr ? { turnTldr } : {}),
     ...(quietAnswer ? { quietAnswer: true as const } : {})
   }
 }

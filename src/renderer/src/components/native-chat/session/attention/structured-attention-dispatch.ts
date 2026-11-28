@@ -150,6 +150,9 @@ function dispatchStructuredAttention(
           ...(row?.agentType ? { agentType: row.agentType } : {}),
           agentState: news.agentState,
           ...(news.outcome ? { agentTurnOutcome: news.outcome } : {}),
+          ...(edge.type === 'completion' && edge.completion.turnTldr
+            ? { agentTurnTldr: edge.completion.turnTldr }
+            : {}),
           ...(edge.type === 'completion' && edge.completion.failure
             ? { agentFailure: edge.completion.failure }
             : {}),

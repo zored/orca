@@ -8,7 +8,7 @@ import type { AgentStatusIpcPayload } from '../../../../../shared/agent-status/c
 export function normalizeAgentStatusEvent(
   data: AgentStatusIpcPayload
 ): ParsedAgentStatusPayload | null {
-  return normalizeAgentStatusPayload({
+  const payload = normalizeAgentStatusPayload({
     state: data.state,
     workingMode: data.workingMode,
     prompt: data.prompt,
@@ -19,12 +19,15 @@ export function normalizeAgentStatusEvent(
     interactivePrompt: data.interactivePrompt,
     lastAssistantMessage: data.lastAssistantMessage,
     lastAssistantMessageIsToolOutput: data.lastAssistantMessageIsToolOutput,
+    turnTldr: data.turnTldr,
     interrupted: data.interrupted,
     sessionBoundary: data.sessionBoundary,
     turnCompletedAt: data.turnCompletedAt,
     subagents: data.subagents,
     mainAgent: data.mainAgent
   })
+  // The display preview is clipped; only the host saw the whole reply.
+  return payload && { ...payload, turnTldr: data.turnTldr ? payload.turnTldr : undefined }
 }
 
 export function normalizeAgentStatusMetadata(

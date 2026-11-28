@@ -22,6 +22,7 @@ import {
   normalizeBackgroundCommandsField
 } from './agent-status-field-normalization'
 import { assertJsonTextStructureWithinLimits } from '../../json-stream/json-text-structure-limit'
+import { activityTurnTldr } from './activity-turn-tldr'
 
 import {
   normalizeAgentSubagentsField,
@@ -165,6 +166,7 @@ export type AgentStatusPayload = {
   lastAssistantMessage?: string
   /** See the AgentStatusEntry field for semantics. */
   lastAssistantMessageIsToolOutput?: boolean
+  turnTldr?: string
   interrupted?: boolean
   /** done session boundaries (connect/resume/clear) are not turn completions; notifications/automations/badges/end clocks must ignore them (STA-3386). */
   sessionBoundary?: boolean
@@ -206,6 +208,7 @@ export function pickParsedAgentStatusPayload(
     ...(row.lastAssistantMessageIsToolOutput !== undefined
       ? { lastAssistantMessageIsToolOutput: row.lastAssistantMessageIsToolOutput }
       : {}),
+    ...(row.turnTldr ? { turnTldr: row.turnTldr } : {}),
     ...(row.interrupted !== undefined ? { interrupted: row.interrupted } : {}),
     ...(row.sessionBoundary !== undefined ? { sessionBoundary: row.sessionBoundary } : {}),
     ...(row.turnCompletedAt !== undefined ? { turnCompletedAt: row.turnCompletedAt } : {}),
@@ -311,6 +314,16 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
   if (!VALID_STATES.has(state)) {
     return null
   }
+  const turnTldr =
+    state === 'done' &&
+    obj.sessionBoundary !== true &&
+    obj.interrupted !== true &&
+    obj.lastAssistantMessageIsToolOutput !== true
+      ? ((typeof obj.turnTldr === 'string' ? activityTurnTldr(obj.turnTldr) : undefined) ??
+        (typeof obj.lastAssistantMessage === 'string'
+          ? activityTurnTldr(obj.lastAssistantMessage)
+          : undefined))
+      : undefined
   return {
     state: state as AgentStatusState,
     workingMode: state === 'working' && obj.workingMode === 'monitoring' ? 'monitoring' : undefined,
@@ -331,6 +344,7 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
       obj.lastAssistantMessage,
       AGENT_STATUS_ASSISTANT_MESSAGE_MAX_LENGTH
     ),
+    ...(turnTldr ? { turnTldr } : {}),
     // Only explicit true means known tool output; absent/false retain older-host behavior without suppressing prose.
     lastAssistantMessageIsToolOutput:
       obj.lastAssistantMessageIsToolOutput === true ? true : undefined,

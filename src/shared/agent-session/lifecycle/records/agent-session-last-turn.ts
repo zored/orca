@@ -9,6 +9,7 @@ export type AgentSessionLastTurn = {
   at: number
   prompt?: string
   reply?: string
+  tldr?: string
 }
 
 export const AGENT_SESSION_TURN_PREVIEW_CHARS = 280
@@ -27,8 +28,13 @@ export function isAgentSessionLastTurn(value: unknown): value is AgentSessionLas
     value.at >= 0 &&
     (!('outcome' in value) || value.outcome === undefined || isAgentTurnOutcome(value.outcome)) &&
     (!('prompt' in value) || isPreview(value.prompt)) &&
-    (!('reply' in value) || isPreview(value.reply))
+    (!('reply' in value) || isPreview(value.reply)) &&
+    (!('tldr' in value) || isTurnTldr(value.tldr))
   )
+}
+
+function isTurnTldr(value: unknown): boolean {
+  return value === undefined || (typeof value === 'string' && Array.from(value).length <= 280)
 }
 
 function isPreview(value: unknown): boolean {
