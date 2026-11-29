@@ -62,7 +62,7 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
-### `v1.4.277-robbo.4`
+### `v1.4.277-robbo.5`
 
 - Activity: switch to Inbox to triage agent threads across workspaces, with unread filters and
   a TLDR preview when the agent provides one.
