@@ -1,6 +1,6 @@
 # Robbo's Orca fork
 
-Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.277`.
+Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.282`.
 Features land here first; each gets a section below.
 
 ## Run
@@ -61,6 +61,12 @@ The existing `~/Applications/Robbo Orca.app` launcher already points to the `rob
 where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
+
+### `v1.4.282-robbo.1`
+
+- Settings → Notifications mutes coordinator-launched workers by default, including phone pushes
+  and unread badges. Choose **Notify for this worker** in a worker chat’s tab menu to make an
+  exception for its current dispatch.
 
 ### `v1.4.277-robbo.5`
 

@@ -15,6 +15,7 @@ import { TabSessionSurfaceSwitchMenuItems } from '../session-actions/TabSessionS
 import type { NativeChatTabSession } from '../session-actions/tab-session-history-switch'
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { useAllowAutoClose } from './use-allow-auto-close'
+import { CoordinatorWorkerNotificationMenuItem } from './CoordinatorWorkerNotificationMenuItem'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
 
 const TAB_COLORS = [
@@ -216,6 +217,13 @@ export function SortableTabContextMenu({
           <Timer className="size-3.5 shrink-0" />
           {t('components.tab.bar.SortableTabContextMenu.allowAutoClose', 'Allow Auto-Close')}
         </ContextMenuItem>
+      ) : null}
+      {open && nativeChat ? (
+        <CoordinatorWorkerNotificationMenuItem
+          sessionId={nativeChat.sessionId}
+          worktreeId={tab.worktreeId}
+          tabId={unifiedTabId}
+        />
       ) : null}
       <CopyTabIdMenuItem menuKind="context" unifiedTabId={unifiedTabId} />
       <ContextMenuSeparator />

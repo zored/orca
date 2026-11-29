@@ -10,7 +10,7 @@ import { buildAgentNotificationId } from '../../../../shared/agent-status/presen
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
 import {
-  isCoordinatorOnlyNews,
+  isCoordinatorWorkerNotificationMuted,
   withApprovalTitle
 } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
 import { reserveNotificationCooldown } from '../../../../shared/notifications/notification-burst-cooldown'
@@ -215,18 +215,15 @@ export class TerminalAgentPhonePush {
   private send(decided: PaneNews, current: () => PaneNews = () => decided): void {
     // Recheck window ownership at delivery to avoid duplicating a newly opened window's push.
     const { agentState, paneKey } = decided.event
+    const settings = this.deps.readNotificationSettings()
     if (
       this.deps.hasWindow() ||
       this.deps.isWorkspaceMuted(decided.worktreeId) ||
       (paneKey &&
-        isCoordinatorOnlyNews(
-          withApprovalTitle(agentState, this.deps.readTerminalTitle(paneKey)),
-          () => this.deps.readOrchestration(paneKey)
-        ))
+        isCoordinatorWorkerNotificationMuted(settings, () => this.deps.readOrchestration(paneKey)))
     ) {
       return
     }
-    const settings = this.deps.readNotificationSettings()
     const { source } = decided.event
     // The window's own fan-out gates the phone on these same preferences.
     const desktopAllowed = !settings || isNotificationSourceEnabled(settings, source, agentState)

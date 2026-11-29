@@ -9,6 +9,7 @@ import {
   useMacNotificationPermissionState
 } from '@/components/notifications/mac-notification-permission-card'
 import { NotificationSettingToggle } from './NotificationSettingToggle'
+import { CoordinatorWorkerMuteToggle } from './CoordinatorWorkerMuteToggle'
 import { NotificationHostToggles } from './NotificationHostToggles'
 import { NotificationSoundSection } from './NotificationSoundSection'
 import { PerfNoticeToggles } from './PerfNoticeToggles'
@@ -220,6 +221,14 @@ export function NotificationsPane({
           }
         />
 
+        <CoordinatorWorkerMuteToggle
+          checked={notificationSettings.muteCoordinatorWorkers !== false}
+          onToggle={() =>
+            void updateNotificationSettings({
+              muteCoordinatorWorkers: notificationSettings.muteCoordinatorWorkers === false
+            })
+          }
+        />
         <NotificationSoundSection
           notificationSettings={notificationSettings}
           notificationsEnabled={notificationSettings.enabled}

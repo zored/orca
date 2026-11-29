@@ -2148,6 +2148,11 @@
       "finishFailed": "Orca could not do that."
     },
     "notifications": {
+      "muteCoordinatorWorkers": "Mute coordinator-launched workers",
+      "muteCoordinatorWorkersDescription": "Worker alerts and unread badges stay quiet. You can enable alerts from a worker chat’s tab menu.",
+      "muteThisWorker": "Mute this worker",
+      "unmuteThisWorker": "Notify for this worker",
+      "workerMuteFailed": "Could not update worker notifications",
       "perfNotices": {
         "disk": {
           "label": "Disk almost full",

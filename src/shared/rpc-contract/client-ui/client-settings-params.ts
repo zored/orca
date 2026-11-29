@@ -109,7 +109,12 @@ const HostNotificationSettingsUpdate = lazyZodSchema(() =>
       enabled: z.boolean().optional(),
       agentTaskComplete: z.boolean().optional(),
       agentNeedsInput: z.boolean().optional(),
-      terminalBell: z.boolean().optional()
+      terminalBell: z.boolean().optional(),
+      muteCoordinatorWorkers: z.boolean().optional(),
+      coordinatorWorkerOverride: z
+        .object({ dispatchId: z.string().min(1).max(256), unmuted: z.boolean() })
+        .strict()
+        .optional()
     })
     .strict()
 )

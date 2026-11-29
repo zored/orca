@@ -37,6 +37,9 @@ import { getTerminalTabOwnerWorktreeId } from '../../terminals/ownership/termina
 import { omitRecordKeys } from '../worktrees/teardown/record-key-omission'
 import { hasUnreadAgentSessionTab } from '@/components/terminal-pane/notifications/unread-agent-session-membership'
 
+import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
+import { isCoordinatorWorkerNotificationMuted } from '../../../../../shared/orchestration/workers/dispatched-worker-attention'
+
 const emptyTerminalTabs: AppState['tabsByWorktree'] = {}
 
 export const createWorkspaceAttentionSlice: StateCreator<
@@ -129,13 +132,19 @@ export const createWorkspaceAttentionSlice: StateCreator<
     markTerminalBell: ({ worktreeId, tabId, paneKey }) => {
       // Why: a bell on the tab on screen is already read; marking it would persist the flag
       // true then false, and a remote owner turns each persist into an RPC.
-      if (isTabOnScreen(get(), worktreeId, tabId, 'terminal')) {
+      const state = get()
+      if (
+        isTabOnScreen(state, worktreeId, tabId, 'terminal') ||
+        isCoordinatorWorkerNotificationMuted(state.settings?.notifications, () =>
+          canonicalOrchestrationForRow(state, paneKey)
+        )
+      ) {
         return
       }
       // Why here too: the bell's marker is written before its delayed banner reaches the attention policy.
       if (
         isWorkspaceNotificationMutedBySidebarFilters(
-          get(),
+          state,
           runtimeStatusSubscriptionsFor(api).readStatuses(),
           worktreeId
         )

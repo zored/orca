@@ -42,8 +42,10 @@ import type {
 } from './runtime-client-settings-shape'
 import { normalizeNewTabMenuLayout } from '../../../../shared/new-tab-menu/new-tab-menu-layout'
 import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/native-chat-providers'
-import { getDefaultNotificationSettings } from '../../../../shared/notifications/notification-settings-defaults'
-import type { NotificationSettings } from '../../../../shared/notifications/notification-settings-types'
+import {
+  projectHostNotificationSettings,
+  updateHostNotificationSettings
+} from './runtime-client-notification-settings'
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
 
@@ -165,10 +167,10 @@ export class RuntimeClientSettingsController {
         ...otherUpdates,
         ...(hostNotifications
           ? {
-              notifications: {
-                ...(beforeSettings.notifications ?? getDefaultNotificationSettings()),
-                ...hostNotifications
-              }
+              notifications: updateHostNotificationSettings(
+                hostNotifications,
+                beforeSettings.notifications
+              )
             }
           : {}),
         // An older client writes Arguments as it reads them, flag included.
@@ -320,11 +322,4 @@ export class RuntimeClientSettingsController {
     this.reconciliationTail = reconciliation.catch(() => {})
     return reconciliation
   }
-}
-
-function projectHostNotificationSettings(
-  settings: NotificationSettings = getDefaultNotificationSettings()
-): RuntimeClientSettings['hostNotifications'] {
-  const { enabled, agentTaskComplete, agentNeedsInput, terminalBell } = settings
-  return { enabled, agentTaskComplete, agentNeedsInput, terminalBell }
 }

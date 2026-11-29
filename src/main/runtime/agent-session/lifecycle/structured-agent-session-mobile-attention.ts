@@ -10,7 +10,7 @@ import {
 } from '../../../../shared/agent-session/view/agent-session-attention'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
-import { isCoordinatorOnlyChatNews } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { isCoordinatorWorkerNotificationMuted } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
 import type {
   NotificationDispatchRequest,
   NotificationSettings
@@ -150,13 +150,14 @@ export function createStructuredAttentionMobileDelivery(
       const { scope, sessionId } = edge.type === 'prompt' ? edge.prompt : edge.completion
       // The host has no window tab id; the phone matches this session-derived key to the chat.
       const paneKey = chatPaneKey(sessionId)
+      const settings = deps.readNotificationSettings()
       if (
+        !settings ||
         deps.isMuted(scope, news) ||
-        isCoordinatorOnlyChatNews(edge, news.agentState, () => deps.readOrchestration(paneKey))
+        isCoordinatorWorkerNotificationMuted(settings, () => deps.readOrchestration(paneKey))
       ) {
         return
       }
-      const settings = deps.readNotificationSettings()!
       const attentionKey = agentSessionAttentionKey(edge)
       const request: NotificationDispatchRequest = {
         source: 'agent-task-complete',

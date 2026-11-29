@@ -6,6 +6,7 @@ import { Button } from '../../ui/button'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useServerSettingValue, type HostSettingsReply } from '../host-scope/use-host-setting'
 import { NotificationSettingToggle } from './NotificationSettingToggle'
+import { CoordinatorWorkerMuteToggle } from './CoordinatorWorkerMuteToggle'
 
 function readHostNotificationSettings(
   settings: HostSettingsReply
@@ -20,7 +21,8 @@ function readHostNotificationSettings(
         enabled: value.enabled,
         agentTaskComplete: value.agentTaskComplete,
         agentNeedsInput: value.agentNeedsInput,
-        terminalBell: value.terminalBell
+        terminalBell: value.terminalBell,
+        muteCoordinatorWorkers: value.muteCoordinatorWorkers
       }
     : undefined
 }
@@ -122,6 +124,12 @@ export function ServerNotificationsPane({
         disabled={!values?.enabled}
         onToggle={() => toggle('terminalBell')}
       />
+      {values?.muteCoordinatorWorkers !== undefined ? (
+        <CoordinatorWorkerMuteToggle
+          checked={values.muteCoordinatorWorkers}
+          onToggle={() => toggle('muteCoordinatorWorkers')}
+        />
+      ) : null}
     </SettingsGroup>
   )
 }

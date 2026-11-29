@@ -1,32 +1,45 @@
-import type { AgentSessionAttentionEdge } from '../../agent-session/view/agent-session-attention'
 import { detectAgentStatusFromTitle } from '../../agent-status/title/agent-title-status'
 import type {
   AgentStatusOrchestrationContext,
   AgentStatusState
 } from '../../agent-status/contracts/agent-status-types'
 
-type ReadOrchestration = () => AgentStatusOrchestrationContext | undefined
+import type {
+  CoordinatorWorkerNotificationOverride,
+  CoordinatorWorkerNotificationSettings,
+  NotificationSettings
+} from '../../notifications/notification-settings-types'
 
-/** A dispatched worker's finished turn is news for the agent it reports to; only a stop that needs the person (a prompt) reaches them. A context with no parent (a coordinator's self-dispatch) is the person's own agent. */
-export function isCoordinatorOnlyNews(
-  agentState: AgentStatusState | undefined,
-  readOrchestration: ReadOrchestration
-): boolean {
-  if (agentState !== 'done') {
-    return false
-  }
-  const orchestration = readOrchestration()
-  return Boolean(orchestration?.parentPaneKey || orchestration?.parentTerminalHandle)
+export function coordinatorWorkerDispatchId(
+  context: AgentStatusOrchestrationContext | undefined
+): string | undefined {
+  return context?.parentPaneKey || context?.parentTerminalHandle ? context.dispatchId : undefined
 }
 
-/** The same rule for a chat edge: a failed turn that leaves a prompt waiting still needs the person. */
-export function isCoordinatorOnlyChatNews(
-  edge: AgentSessionAttentionEdge,
-  agentState: AgentStatusState,
-  readOrchestration: ReadOrchestration
+export function isCoordinatorWorkerNotificationMuted(
+  settings: CoordinatorWorkerNotificationSettings | undefined,
+  readOrchestration: () => AgentStatusOrchestrationContext | undefined
 ): boolean {
-  const leavesPrompt = edge.type === 'completion' && edge.completion.awaitingUser === true
-  return !leavesPrompt && isCoordinatorOnlyNews(agentState, readOrchestration)
+  if (settings?.muteCoordinatorWorkers === false) {
+    return false
+  }
+  const dispatchId = coordinatorWorkerDispatchId(readOrchestration())
+  return (
+    dispatchId !== undefined && !settings?.unmutedCoordinatorWorkerDispatchIds?.includes(dispatchId)
+  )
+}
+
+export function withCoordinatorWorkerNotificationOverride(
+  settings: NotificationSettings,
+  { dispatchId, unmuted }: CoordinatorWorkerNotificationOverride
+): NotificationSettings {
+  const overrides = new Set(settings.unmutedCoordinatorWorkerDispatchIds)
+  if (unmuted) {
+    overrides.add(dispatchId)
+  } else {
+    overrides.delete(dispatchId)
+  }
+  return { ...settings, unmutedCoordinatorWorkerDispatchIds: [...overrides] }
 }
 
 /** A title waiting for approval outranks the hook row's state, whatever the hooks last said. */

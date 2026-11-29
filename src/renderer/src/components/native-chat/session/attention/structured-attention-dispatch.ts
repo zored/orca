@@ -40,7 +40,7 @@ import {
 import { isBotAttentionSilenced } from '../../../../../../shared/bot-notifications'
 import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
 import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
-import { isCoordinatorOnlyChatNews } from '../../../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { isCoordinatorWorkerNotificationMuted } from '../../../../../../shared/orchestration/workers/dispatched-worker-attention'
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
@@ -103,7 +103,7 @@ function dispatchStructuredAttention(
       settlesTurn: true,
       // Host journal edges prove fresh activity even without a rendered transcript; still require current tab ownership.
       hasFreshActivityEvidence: true,
-      coordinatorOnlyNews: isCoordinatorOnlyChatNews(edge, news.agentState, () =>
+      coordinatorOnlyNews: isCoordinatorWorkerNotificationMuted(state.settings?.notifications, () =>
         canonicalOrchestrationForRow(state, paneKey)
       )
     },

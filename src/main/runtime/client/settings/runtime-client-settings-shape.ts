@@ -6,7 +6,10 @@ import type { VoiceSettings } from '../../../../shared/speech/speech-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { WorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { SourceControlAiActionDefaults } from '../../../../shared/source-control/ai/recipes/source-control-ai-actions'
-import type { HostNotificationSettings } from '../../../../shared/notifications/notification-settings-types'
+import type {
+  HostNotificationSettings,
+  HostNotificationSettingsUpdate
+} from '../../../../shared/notifications/notification-settings-types'
 import type { NativeChatDefaultSettings } from '../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 
 export type RuntimeClientSettings = Pick<
@@ -112,4 +115,4 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'prAutoRefresh'
   | 'newTabMenuLayout'
   | 'floatingTerminalNewTabMenuLayout'
-> & { hostNotifications?: Partial<HostNotificationSettings> } & Partial<HostOwnedSettings>
+> & { hostNotifications?: HostNotificationSettingsUpdate } & Partial<HostOwnedSettings>

@@ -87,6 +87,17 @@ export const getNotificationsPaneSearchEntries = createLocalizedCatalog(() => [
     ]
   },
   {
+    title: translate(
+      'settings.notifications.muteCoordinatorWorkers',
+      'Mute coordinator-launched workers'
+    ),
+    description: translate(
+      'settings.notifications.muteCoordinatorWorkersDescription',
+      'Worker alerts and unread badges stay quiet. You can enable alerts from a worker chat’s tab menu.'
+    ),
+    keywords: ['worker', 'coordinator', 'orchestration']
+  },
+  {
     title: translate('auto.components.settings.notifications.search.209323590a', 'Terminal bell'),
     description: translate(
       'auto.components.settings.notifications.search.d3f1c48677',

@@ -13,7 +13,12 @@ import type { AgentTurnOutcome } from '../agent-status/lifecycle/agent-turn-outc
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { NotificationSourceId } from './notification-source'
 
-export type NotificationSettings = {
+export type CoordinatorWorkerNotificationSettings = {
+  muteCoordinatorWorkers?: boolean
+  unmutedCoordinatorWorkerDispatchIds?: string[]
+}
+
+export type NotificationSettings = CoordinatorWorkerNotificationSettings & {
   enabled: boolean
   /** An agent finished its turn; permission and question prompts use agentNeedsInput. */
   agentTaskComplete: boolean
@@ -44,8 +49,14 @@ export type NotificationSettings = {
 /** The switches a host applies to its own phone pushes; sounds and per-source mutes stay with each client. */
 export type HostNotificationSettings = Pick<
   NotificationSettings,
-  'enabled' | 'agentTaskComplete' | 'agentNeedsInput' | 'terminalBell'
+  'enabled' | 'agentTaskComplete' | 'agentNeedsInput' | 'terminalBell' | 'muteCoordinatorWorkers'
 >
+
+export type CoordinatorWorkerNotificationOverride = { dispatchId: string; unmuted: boolean }
+
+export type HostNotificationSettingsUpdate = Partial<HostNotificationSettings> & {
+  coordinatorWorkerOverride?: CoordinatorWorkerNotificationOverride
+}
 
 export function usesCustomNotificationSound(soundId: string | null | undefined): boolean {
   return !!soundId && soundId !== 'system' && soundId !== 'none'

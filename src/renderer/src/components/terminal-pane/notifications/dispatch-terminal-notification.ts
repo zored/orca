@@ -19,7 +19,7 @@ import type {
   AgentStatusState
 } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import {
-  isCoordinatorOnlyNews,
+  isCoordinatorWorkerNotificationMuted,
   withApprovalTitle
 } from '../../../../../shared/orchestration/workers/dispatched-worker-attention'
 import { canonicalOrchestrationForRow } from '../../../runtime/agent-orchestration/visible-agent-orchestration'
@@ -168,13 +168,9 @@ export function dispatchTerminalNotification(
       settlesTurn: event.source === 'agent-task-complete',
       // Fresh accepted hooks can arrive before inactive-worktree PTY hydration; title/BEL-only completion still requires live surface evidence.
       hasFreshActivityEvidence: Boolean(agentStatus),
-      coordinatorOnlyNews:
-        event.source === 'agent-task-complete' &&
-        isCoordinatorOnlyNews(completionTurnState(event, agentStatus), () =>
-          event.paneKey === undefined
-            ? undefined
-            : canonicalOrchestrationForRow(state, event.paneKey)
-        )
+      coordinatorOnlyNews: isCoordinatorWorkerNotificationMuted(state.settings?.notifications, () =>
+        event.paneKey === undefined ? undefined : canonicalOrchestrationForRow(state, event.paneKey)
+      )
     },
     createTerminalAttentionSurface(state)
   )

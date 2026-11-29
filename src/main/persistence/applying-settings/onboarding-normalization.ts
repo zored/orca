@@ -69,7 +69,19 @@ export function normalizeNotificationSettings(value: unknown): NotificationSetti
     notifyHiddenWorkspaces: booleanOr(
       candidate.notifyHiddenWorkspaces,
       defaults.notifyHiddenWorkspaces
+    ),
+    muteCoordinatorWorkers: booleanOr(candidate.muteCoordinatorWorkers, true),
+    unmutedCoordinatorWorkerDispatchIds: Array.isArray(
+      candidate.unmutedCoordinatorWorkerDispatchIds
     )
+      ? [
+          ...new Set(
+            candidate.unmutedCoordinatorWorkerDispatchIds.filter(
+              (id): id is string => typeof id === 'string' && id.length > 0
+            )
+          )
+        ]
+      : []
   }
 }
 
