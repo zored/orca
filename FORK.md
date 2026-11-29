@@ -67,6 +67,9 @@ where the build was refreshed. The running user app was not restarted.
 - Settings → Notifications mutes coordinator-launched workers by default, including phone pushes
   and unread badges. Choose **Notify for this worker** in a worker chat’s tab menu to make an
   exception for its current dispatch.
+- Desktop chat formats Markdown as you type. This backports [stablyai/orca#47719](https://github.com/stablyai/orca/pull/47719);
+  drop the fork patch once a stable release includes the upstream change. The native mobile
+  composer is unchanged.
 
 ### `v1.4.277-robbo.5`
 
