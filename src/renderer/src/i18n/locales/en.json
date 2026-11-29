@@ -2153,6 +2153,11 @@
       "muteThisWorker": "Mute this worker",
       "unmuteThisWorker": "Notify for this worker",
       "workerMuteFailed": "Could not update worker notifications",
+      "search": {
+        "worker": "worker",
+        "coordinator": "coordinator",
+        "orchestration": "orchestration"
+      },
       "perfNotices": {
         "disk": {
           "label": "Disk almost full",

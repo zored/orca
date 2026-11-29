@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { pluginIdSchema } from '../manifest/plugin-manifest-fields'
 import {
   PLUGIN_AGENT_PRESET_ITEM_LIMIT,
@@ -7,15 +8,17 @@ import {
 } from '../contributions/plugin-agent-preset-contribution'
 import { spec, WORKER_ONLY } from './plugin-host-method-spec'
 
-const agentPresetsSetParams = z.strictObject({
-  /** A `contributes.agentPresets` id, or any id of the plugin's own when `title` is given. */
-  group: pluginIdSchema,
-  /** The group's heading; required for a group the manifest does not declare. */
-  title: pluginAgentPresetGroupTitleSchema.optional(),
-  /** The whole list, in menu order; an empty list hides the group. */
-  items: z.array(pluginAgentPresetItemSchema).max(PLUGIN_AGENT_PRESET_ITEM_LIMIT)
-})
-const agentPresetsSetResult = z.object({ ok: z.literal(true) })
+const agentPresetsSetParams = lazyZodSchema(() =>
+  z.strictObject({
+    /** A `contributes.agentPresets` id, or any id of the plugin's own when `title` is given. */
+    group: pluginIdSchema,
+    /** The group's heading; required for a group the manifest does not declare. */
+    title: pluginAgentPresetGroupTitleSchema.optional(),
+    /** The whole list, in menu order; an empty list hides the group. */
+    items: z.array(pluginAgentPresetItemSchema).max(PLUGIN_AGENT_PRESET_ITEM_LIMIT)
+  })
+)
+const agentPresetsSetResult = lazyZodSchema(() => z.object({ ok: z.literal(true) }))
 
 /** Host API 1.11: the plugin's agent presets in the new-tab menu; spread into PLUGIN_HOST_API. */
 export const PLUGIN_AGENT_PRESETS_API = {

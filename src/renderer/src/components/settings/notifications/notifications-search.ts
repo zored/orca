@@ -95,7 +95,11 @@ export const getNotificationsPaneSearchEntries = createLocalizedCatalog(() => [
       'settings.notifications.muteCoordinatorWorkersDescription',
       'Worker alerts and unread badges stay quiet. You can enable alerts from a worker chat’s tab menu.'
     ),
-    keywords: ['worker', 'coordinator', 'orchestration']
+    keywords: [
+      ...translateSearchKeyword('settings.notifications.search.worker', 'worker'),
+      ...translateSearchKeyword('settings.notifications.search.coordinator', 'coordinator'),
+      ...translateSearchKeyword('settings.notifications.search.orchestration', 'orchestration')
+    ]
   },
   {
     title: translate('auto.components.settings.notifications.search.209323590a', 'Terminal bell'),

@@ -10,15 +10,15 @@ import {
 import { findNativeChatTldr } from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-tldr'
 import { nativeChatProseToMarkdown } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-prose'
 import { useNativeChatTextSettings } from '../../preferences/native-chat-text-settings'
-import { colors, pressedStyle } from '../../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../../theme/themed-styles'
+import { pressedStyle } from '../../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { Pressable, Text } from 'react-native'
 import { quietBotAnswerBlocks } from '../../../../../../src/shared/bot-quiet-result'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
 import { scaledType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { MobileNativeChatPacedProse } from './MobileNativeChatPacedProse'
-import { useThemedStyles } from '../../../../theme/themed-styles'
 
 /** Whether an automation's row opened the row's turn, and whether the turn said or did something
  *  others see; either already accounts for a quiet result. */
@@ -41,6 +41,8 @@ export function MobileNativeChatAnswerProse({
   fullContentStatus?: ReactNode
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
+  const disclosure = useThemedStyles(disclosureStyles)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const bot = useContext(MobileNativeChatBotIdentityContext)
   // Paced prose is an assistant's own reply; another agent's message draws as its card.
@@ -76,7 +78,7 @@ export function MobileNativeChatAnswerProse({
               : t('chat.tldr.showLess', 'Show less')
           }
           accessibilityState={{ expanded: !folded }}
-          style={({ pressed }) => [disclosureStyles.toggle, pressed && pressedStyle]}
+          style={({ pressed }) => [disclosure.toggle, pressed && pressedStyle]}
           onPress={() => setExpandedRow(folded ? prose.rowKey : null)}
         >
           <TldrIcon size={scaledType(16, fontScale).fontSize} color={colors.chatForegroundStrong} />
