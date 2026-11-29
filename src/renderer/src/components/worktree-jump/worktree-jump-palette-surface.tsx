@@ -10,6 +10,7 @@ import { PaletteLiveStatusProvider } from '@/components/cmd-j/palette-live-statu
 import { getPaletteFilterSelectionCount } from '@/components/cmd-j/palette-filter'
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+import { isCommandInputCaretKey } from '@/lib/keyboard/command-input-caret-keys'
 import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/WorkspaceEmojiSuggestionPopover'
 import type { WorktreeJumpPaletteController } from './use-worktree-jump-palette-controller'
 import { WorktreeJumpPaletteEntry } from './rows/worktree-jump-palette-entry'
@@ -19,12 +20,18 @@ import {
   getWorktreeJumpPaletteResultCount
 } from './results/worktree-jump-palette-empty-state'
 
+const RESULT_KEYS = new Set(['Enter', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'])
+
 export function WorktreeJumpPaletteSurface({
   controller,
-  commandsOnly
+  commandsOnly,
+  resultsReady,
+  revealResultsNow
 }: {
   controller: WorktreeJumpPaletteController
   commandsOnly: boolean
+  resultsReady: boolean
+  revealResultsNow: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const selectedTask = controller.taskItems.find(
@@ -86,6 +93,10 @@ export function WorktreeJumpPaletteSurface({
             event.stopPropagation()
             return
           }
+          // Ctrl/Cmd chords include cmdk's Ctrl+N/J/P/K list navigation.
+          if (!resultsReady && (RESULT_KEYS.has(event.key) || event.ctrlKey || event.metaKey)) {
+            revealResultsNow()
+          }
           if (
             selectedTask &&
             event.key === 'Enter' &&
@@ -96,7 +107,10 @@ export function WorktreeJumpPaletteSurface({
             controller.handleSelectTask(selectedTask.result, true)
             return
           }
-          if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(event.key)) {
+          if (
+            ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(event.key) &&
+            !(event.target instanceof HTMLInputElement && isCommandInputCaretKey(event))
+          ) {
             controller.markSelectionMovedByUser()
           }
         }
@@ -184,10 +198,11 @@ export function WorktreeJumpPaletteSurface({
         onPointerDownCapture={controller.markSelectionMovedByUser}
         className="max-h-[min(600px,calc(100vh-14rem))] px-2.5 pb-2.5 pt-2"
       >
-        {!commandsOnly &&
-        controller.isLoading &&
-        controller.selectableItems.length === 0 &&
-        !controller.showCreateAction ? (
+        {/* The opening frame paints only the input; results fill in on the next frame. */}
+        {!resultsReady ? null : !commandsOnly &&
+          controller.isLoading &&
+          controller.selectableItems.length === 0 &&
+          !controller.showCreateAction ? (
           <PaletteState
             title={t('auto.components.WorktreeJumpPalette.ff908adfe9', 'Loading jump targets')}
             subtitle={t(

@@ -5,44 +5,108 @@ import { AlertTriangle } from 'lucide-react'
 import React from 'react'
 import { useSectionOnScreen } from '../../right-sidebar/source-control/panel/section-viewport-presence'
 import type {
-  OwnerNotSetUpPlaceholder,
-  ProviderRateLimits
+  ProviderRateLimits,
+  RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import {
   type UsagePercentageDisplay,
-  clampUsedPercent
+  clampUsedPercent,
+  getDisplayedUsagePercentage
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { formatCurrencyAmount } from '../../../../../shared/agent-usage/display/currency-format'
 import { formatCreditCount } from '../../../../../shared/agent-usage/display/credit-count-format'
 import { ProviderIcon } from './provider-usage-panel'
 import { USAGE_WARNING_PERCENT } from './usage-health-tone'
+import { UsageBar } from './usage-meter'
+import { UsageErrorAlert, getUsageChipDescription } from './UsageErrorAlert'
 import {
-  ClaudeStatusBarMeter,
-  getStatusBarResetTimes,
-  StatusBarResetCountdowns,
-  StatusBarWindowLabel,
-  StatusBarWindowMeter
-} from './status-bar-usage-window'
-import { getOwnerNotSetUpLabelParts } from '../../../../../shared/agent-usage/status-copy/owner-not-set-up-copy'
-import {
-  getProviderUsageErrorMessage,
   getProviderUsageStatusLabel,
-  isClaudeUsageWaitingForClaude
+  isUsageStatusNotice,
+  isUsageWaitingForCli
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
-import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
-import { formatUsagePercentageLabel } from './usage-percentage-label'
+import { formatBareUsagePercentage } from './usage-percentage-label'
+import { formatUsageChipTitle } from './usage-chip-title'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, useIntlLocale, type Translate } from '@/i18n/use-translate'
 import { getStatusBarUsageSections } from '../composition/status-bar-usage-sections'
-import { GroupedPoolUsage } from './usage-grouped-pools'
-import { formatStatusBarSectionLabel } from './usage-pool-label'
-import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
+import {
+  ClaudeStatusBarMeter,
+  getStatusBarResetTimes,
+  StatusBarResetCountdowns
+} from './status-bar-usage-window'
 import { useNow } from '@/lib/window-activity/use-now'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
+
+function MiniBar({
+  usedPct,
+  display
+}: {
+  usedPct: number
+  display: UsagePercentageDisplay
+}): React.JSX.Element {
+  // Why plain: usage is colored only inside a provider's details card, never in the status bar.
+  return <UsageBar usedPercent={usedPct} display={display} className="h-[6px] w-[48px] shrink-0" />
+}
+
+function WindowLabel({
+  w,
+  label,
+  display,
+  showLabel = true,
+  labelFirst = false,
+  compact = false
+}: {
+  w: RateLimitWindow
+  label: string
+  display: UsagePercentageDisplay
+  showLabel?: boolean
+  labelFirst?: boolean
+  /** Compact bar: a regular-weight bright number with a smaller unit at 70% of its color. */
+  compact?: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const text = formatBareUsagePercentage(w.usedPercent, display, t)
+  if (compact) {
+    const value = String(getDisplayedUsagePercentage(w.usedPercent, display))
+    const at = text.indexOf(value)
+    const unit = (part: string) =>
+      part.trim() ? <span className="text-[0.82em] opacity-70">{part}</span> : part
+    return (
+      <span className="tabular-nums">
+        {showLabel && labelFirst ? (
+          <span className="text-muted-foreground">{`${label} `}</span>
+        ) : (
+          ''
+        )}
+        {at === -1 ? (
+          <span className="text-foreground">{text}</span>
+        ) : (
+          <span className="text-foreground">
+            {unit(text.slice(0, at))}
+            {value}
+            {unit(text.slice(at + value.length))}
+          </span>
+        )}
+        {showLabel && !labelFirst ? (
+          <span className="text-muted-foreground">{` ${label}`}</span>
+        ) : (
+          ''
+        )}
+      </span>
+    )
+  }
+  return (
+    <span className="tabular-nums">
+      {showLabel && labelFirst ? `${label} ` : ''}
+      {text}
+      {showLabel && !labelFirst ? ` ${label}` : ''}
+    </span>
+  )
+}
 
 // Share badge markup and data detection between the roster trigger and provider details.
 export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX.Element {
@@ -57,27 +121,6 @@ export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX
   )
 }
 
-// Why only the host name truncates: the phrase around it must stay readable in every locale.
-function OwnerNotSetUpLabel({
-  placeholder
-}: {
-  placeholder: OwnerNotSetUpPlaceholder
-}): React.JSX.Element {
-  const t = useTranslate()
-  const { before, host, after } = getOwnerNotSetUpLabelParts(placeholder, t)
-  return (
-    <span className="text-[11px] font-medium">
-      {before}
-      {host ? (
-        <span data-owner-host className="inline-block max-w-28 truncate align-bottom">
-          {host}
-        </span>
-      ) : null}
-      {after}
-    </span>
-  )
-}
-
 /**
  * A provider at 80%+ used keeps its chip when the status bar runs out of room, whatever % display
  * the user chose. Why 80: the status bar's original threshold; it drives collapsing, not color.
@@ -87,54 +130,14 @@ export function isUsageUrgent(p: ProviderRateLimits): boolean {
   return tightest !== null && clampUsedPercent(tightest.window.usedPercent) >= USAGE_WARNING_PERCENT
 }
 
-/** Stands in for the chips a narrow bar leaves out; its tooltip names them and the popover lists them. */
-export function UsageOverflowChip({
-  hidden,
-  providerCount,
-  display
-}: {
-  hidden: readonly ProviderRateLimits[]
-  providerCount: number
-  display: UsagePercentageDisplay
-}): React.JSX.Element {
-  const t = useTranslate()
-  const names = hidden
-    .map((p) => {
-      const tightest = getTightestUsageSection(p, t, 'all')
-      const name = getProviderDisplayName(p.provider)
-      return tightest
-        ? `${name} ${formatUsagePercentageLabel(tightest.window.usedPercent, display, t)}`
-        : name
-    })
-    .join(', ')
-  return (
-    <span
-      title={t('auto.components.status.bar.StatusBar.hiddenUsageProviders', 'Also: {{value0}}', {
-        value0: names
-      })}
-      className="inline-grid h-4 items-center justify-items-center rounded-full border border-border px-1.5 text-[11px] font-medium tabular-nums text-foreground"
-    >
-      {/* Why: reserve the widest count so the measured width doesn't depend on how many are hidden. */}
-      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-        +{providerCount}
-      </span>
-      <span className="col-start-1 row-start-1">+{Math.max(1, hidden.length)}</span>
-    </span>
-  )
-}
-
 function getProviderLetter(provider: ProviderRateLimits['provider']): string {
   switch (provider) {
     case 'claude':
       return 'C'
-    case 'gemini':
-      return 'G'
     case 'opencode-go':
       return 'O'
     case 'kimi':
       return 'K'
-    case 'antigravity':
-      return 'A'
     case 'minimax':
       return 'M'
     case 'grok':
@@ -216,15 +219,21 @@ type ProviderSegmentProps = {
   compact?: boolean
   display: UsagePercentageDisplay
   mode?: StatusBarUsageMode
+  /** The user's usage setting; the compact look follows it, not the width-driven `mode`. */
+  barMode?: StatusBarUsageMode
+  /** Remote host the readings come from; the chip tooltip would otherwise hide the row's. */
+  hostLabel?: string
   countdownActive?: boolean
   showResetCountdowns?: boolean
+  /** Off-layout copy read only for its width: tooltips can't change width, so it builds none. */
+  measuring?: boolean
 }
 
 /** A chip in the clipping status bar row: clipped chips stop their countdown wakes. */
 export function ClippedRowProviderSegment(props: ProviderSegmentProps): React.JSX.Element {
   const [ref, onScreen] = useSectionOnScreen('viewport')
   return (
-    <span ref={ref} className="inline-flex items-center self-stretch">
+    <span ref={ref} className="inline-flex items-center">
       <ProviderSegment {...props} countdownActive={onScreen} showResetCountdowns />
     </span>
   )
@@ -235,7 +244,10 @@ export function ProviderSegment({
   compact = false,
   display,
   mode = 'verbose',
+  barMode = mode,
+  hostLabel,
   countdownActive = true,
+  measuring = false,
   showResetCountdowns = false
 }: ProviderSegmentProps): React.JSX.Element {
   const t = useTranslate()
@@ -243,8 +255,8 @@ export function ProviderSegment({
   const usageFormat = useAppStore((state) => state.statusBarUsageFormat)
   const template = resolveStatusBarUsageTemplate(usageFormat, provider)
   const statusLabel = p ? getProviderUsageStatusLabel(p, t) : ''
-  // Why: not a problem; Claude updates its own login the next time it runs.
-  const calm = p ? isClaudeUsageWaitingForClaude(p) : false
+  // Why: not a problem; the CLI updates its own login the next time it runs.
+  const calm = p ? isUsageWaitingForCli(p) : false
   const calmClock = useNow(60_000, calm && p?.status === 'error')
   const tightest = p
     ? mode === 'compact'
@@ -252,37 +264,18 @@ export function ProviderSegment({
       : getTightestUsageSection(p, t, 'all')
     : null
   const sections = getStatusBarUsageSections(p, mode, t)
-  const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
   const showLabels = mode === 'verbose' || !compact
-  const resetTimes = showResetCountdowns ? getStatusBarResetTimes(p) : []
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
+  const resetTimes = showResetCountdowns ? getStatusBarResetTimes(p) : []
   const now = useResetCountdownClock(
     !countdownActive
       ? []
       : template && p
         ? [p.session?.resetsAt, p.weekly?.resetsAt, p.fableWeekly?.resetsAt, p.monthly?.resetsAt]
-        : [
-            ...resetTimes,
-            ...sections
-              .filter(
-                ({ window }) =>
-                  !compact ||
-                  (!showResetCountdowns &&
-                    mode === 'verbose' &&
-                    isGroupedUsagePool(window) &&
-                    clampUsedPercent(window.usedPercent) >= USAGE_WARNING_PERCENT)
-              )
-              .map(({ window }) => window.resetsAt)
-          ]
+        : resetTimes
   )
 
-  const compactBar = mode === 'compact'
-  // Why: the compact bar dims icons so the numbers carry the row.
-  const icon = (
-    <span className={compactBar ? 'inline-flex shrink-0 opacity-50' : 'inline-flex shrink-0'}>
-      <ProviderIcon provider={provider} />
-    </span>
-  )
+  const compactBar = barMode === 'compact'
 
   // Why static: unfocused windows never poll, so a pending chip's pulse would redraw the compositor indefinitely.
   if (!p || p.status === 'idle' || (p.status === 'fetching' && !tightest)) {
@@ -302,130 +295,83 @@ export function ProviderSegment({
     )
   }
 
-  if (p.usageMetadata?.ownerNotSetUp) {
+  const description = getUsageChipDescription(p, t)
+  if (description) {
+    // Why "--", not the alert: not set up, unavailable and similar states are not failures to fix.
+    if (isUsageStatusNotice(p)) {
+      return (
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
+          <ProviderIcon provider={provider} />
+          --
+        </span>
+      )
+    }
     return (
-      <span
-        className="inline-flex items-center gap-1 text-muted-foreground"
-        title={getProviderUsageErrorMessage(p, t)}
-      >
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <UsageErrorAlert label={description} />
         <ProviderIcon provider={provider} />
-        {/* Why "--" when compact: an icon alone would read as a healthy chip. */}
-        {compact ? '--' : <OwnerNotSetUpLabel placeholder={p.usageMetadata.ownerNotSetUp} />}
       </span>
     )
   }
 
+  // Why text: only a calm CLI wait reaches here, and it is not a problem to flag.
   if (p.status === 'error' && !tightest) {
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
         <ProviderIcon provider={provider} />
-        {!calm && <AlertTriangle size={11} className="text-muted-foreground/80" />}
         {!compact && <span className="text-[11px] font-medium">{statusLabel}</span>}
       </span>
     )
   }
 
   // Why: calm is honest only while the kept bars are recent; old ones still deserve the warning.
+  // A notice (e.g. no subscription) is not a failure, so its kept bars never carry the alert.
   const isStale =
-    p.status === 'error' && (!calm || calmClock - p.updatedAt > CALM_STALE_USAGE_MAX_AGE_MS)
-  const showGroupedPools =
-    mode === 'verbose' && groupedBuckets.length > 0 && groupedBuckets.length === sections.length
-  const stackClaude =
-    provider === 'claude' && sections.length > 0 && Boolean(p.session || p.weekly || p.fableWeekly)
-  const labelSections =
-    showResetCountdowns && (compact || stackClaude)
-      ? []
-      : stackClaude && p.weekly && !compactBar
-        ? sections.filter(({ window }) => window !== p.fableWeekly)
-        : sections
+    p.status === 'error' &&
+    !isUsageStatusNotice(p) &&
+    (!calm || calmClock - p.updatedAt > CALM_STALE_USAGE_MAX_AGE_MS)
+  const showBalance = isExtraUsageActive(p)
 
-  // Why: the compact bar drops pool names ("Cursor Models") from the row; the tooltip keeps them.
-  const providerName = getProviderDisplayName(provider)
-  const pool = sections.find((section) => section.labelFirst)?.label
-  const subject =
-    !pool || pool.startsWith(providerName) ? (pool ?? providerName) : `${providerName} ${pool}`
+  // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
-    compactBar && tightest
-      ? `${subject}${tightest.window === p.fableWeekly ? ` · ${tightest.label}` : ''} ${formatUsagePercentageLabel(tightest.window.usedPercent, display, t)}`
+    mode === 'compact' && tightest && !measuring
+      ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
       : undefined
 
   return (
     <span
       className={
-        compactBar
-          ? 'inline-flex items-center gap-[5px] self-stretch'
-          : 'inline-flex items-center gap-1.5 self-stretch'
+        compactBar ? 'inline-flex items-center gap-[5px]' : 'inline-flex items-center gap-1.5'
       }
       title={compactTitle}
     >
-      {icon}
-      {!template && !compact && stackClaude && (
+      <ProviderIcon provider={provider} />
+      {!template && !compact && p.provider === 'claude' && sections.length > 0 ? (
         <ClaudeStatusBarMeter limits={p} display={display} now={now} compact={compactBar} />
-      )}
+      ) : !template && mode === 'verbose' && tightest && !compact ? (
+        <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
+      ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={now} />
-      ) : showGroupedPools ? (
-        <>
-          {tightest && !compact ? (
-            <StatusBarWindowMeter
-              window={tightest.window}
-              label={tightest.label}
-              display={display}
-              now={now}
-            />
-          ) : null}
-          {!showResetCountdowns && (
-            <GroupedPoolUsage
-              visibleBuckets={groupedBuckets}
-              allBuckets={p.buckets ?? []}
-              display={display}
-              now={now}
-            />
-          )}
-        </>
       ) : (
-        labelSections.map((section, index) => (
+        sections.map((section, index) => (
           <React.Fragment key={section.key}>
-            {!showResetCountdowns && index > 0 ? (
-              <span className="text-muted-foreground">·</span>
-            ) : null}
-            <span className="inline-flex items-center gap-1 self-stretch">
-              {!compact && !stackClaude ? (
-                <StatusBarWindowMeter
-                  window={section.window}
-                  label={section.label}
-                  compact={compactBar}
-                  display={display}
-                  now={now}
-                />
-              ) : null}
-              {!showResetCountdowns && (
-                <StatusBarWindowLabel
-                  w={section.window}
-                  label={
-                    mode === 'compact'
-                      ? section.label
-                      : formatStatusBarSectionLabel(p, section, now, t)
-                  }
-                  display={display}
-                  showLabel={
-                    showLabels &&
-                    section.label !== '' &&
-                    section.window !== p.fableWeekly &&
-                    !(compactBar && section.labelFirst)
-                  }
-                  labelFirst={section.labelFirst}
-                  compact={compactBar}
-                />
-              )}
-            </span>
+            {index > 0 ? <span className="text-muted-foreground">·</span> : null}
+            <WindowLabel
+              w={section.window}
+              label={section.label}
+              display={display}
+              showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
+              labelFirst={section.labelFirst}
+              compact={compactBar}
+            />
           </React.Fragment>
         ))
       )}
       {!template && showResetCountdowns && (
         <StatusBarResetCountdowns resetTimes={resetTimes} now={now} />
       )}
-      {!template && isExtraUsageActive(p) && p.extraUsage ? (
+      {!template && showBalance && p.extraUsage ? (
         <>
           <span className="text-muted-foreground">·</span>
           <span className="tabular-nums">{formatCompactExtraUsage(p.extraUsage, t)}</span>

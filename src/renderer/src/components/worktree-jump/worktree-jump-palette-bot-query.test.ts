@@ -50,6 +50,8 @@ it('filters bots by scoped text without replacing the held global query', async 
       visible: false,
       lingering: false,
       commandsOnly: false,
+      resultsReady: true,
+      revealResultsNow: () => {},
       createLookupGuard
     })
   )

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import ActivityInbox from './inbox/ActivityInbox'
+import RobboActivityInbox from './inbox/RobboActivityInbox'
 import { readInboxMode, writeInboxMode } from './inbox/inbox-navigation'
 import { useAppStore } from '@/store'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
@@ -59,7 +59,7 @@ export default function ActivityPrototypePage(): React.JSX.Element {
           {t('activity.inbox.title', 'Inbox')}
         </Button>
       </div>
-      {inbox ? <ActivityInbox /> : <ActivityThreads />}
+      {inbox ? <RobboActivityInbox /> : <ActivityThreads />}
     </div>
   )
 }

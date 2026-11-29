@@ -50,8 +50,9 @@
 - `settings` (SettingContribution[], since 1.4.246): Settings Orca shows under the plugin in Settings; code reads them with `settings.get` (`settings:own`). At most 64.
 - `statusBarItems` (StatusBarItemContribution[], since 1.4.248): Items in the status bar; pressing one runs its `command`, and a worker changes them with `statusBar.update`. With `main`, the worker runs for as long as the plugin is enabled. At most 8.
 - `agentPresets` (AgentPresetGroupContribution[], since 1.4.273): Groups of agent presets in the new-tab menu, above the built-in agents; the worker fills each with `agentPresets.set`. With `main`, the worker runs for as long as the plugin is enabled. At most 4.
+- `mcpServers` (McpServerContribution[], since 1.4.276): MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers. At most 16.
 
-Reserved (must stay empty arrays): `agentHarnesses`, `skills`, `mcpServers`, `taskSources`, `connections`, `sidebarCards`.
+Reserved (must stay empty arrays): `agentHarnesses`, `skills`, `taskSources`, `connections`, `sidebarCards`.
 
 ## PanelContribution
 
@@ -201,6 +202,16 @@ A group of agent presets in the new-tab menu, above the built-in agents. Require
 
 - `id` (string, required, since 1.4.273): Group id, unique among this plugin's preset groups; `agentPresets.set` names it.
 - `title` (string, required, since 1.4.273): Heading shown above the group in the new-tab menu.
+
+## McpServerContribution
+
+An MCP server Orca offers to the agents it launches, beside the user’s own.
+
+- `name` (string, required, since 1.4.276): Server name agents see, unique in this plugin: letters, digits, `-` and `_`, at most 64.
+- `url` (string, since 1.4.276): Streamable HTTP address of a remote server. Give either `url` or `command`.
+- `command` (string, since 1.4.276): Executable that starts a local (stdio) server.
+- `args` (string[], since 1.4.276): Arguments for `command`.
+- `env` (object, since 1.4.276): Environment variables for `command`; nothing secret.
 
 ## Capability
 

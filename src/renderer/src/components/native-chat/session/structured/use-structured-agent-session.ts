@@ -1,7 +1,8 @@
 import { useQueuedMessageEditTransport } from '../../queue/editing/use-queued-message-edit-transport'
+import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
 import { useStructuredAgentSessionCommandMenu } from '../../composer/pickers/structured-agent-session-command-refresh'
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { useStructuredAgentSessionSendOptions } from './delivery/use-structured-agent-session-send-options'
 import { useStructuredAgentSessionSends } from './delivery/use-structured-agent-session-sends'
 import { useStructuredAgentSessionCommandWrite } from './writes/use-structured-agent-session-command-write'
@@ -84,7 +85,9 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     sessionId,
     transportEnabled && args.isVisible !== false
   )
-  const commandPending = useRef(false)
+  // Kept with the tab: a command still in flight from a released view refuses a second one here.
+  // Kept with the chat tab for this conversation and deleted when it settles, so replacements never pile up.
+  const commandPending = useNativeChatViewGuardRef('command-pending', false)
   const legacyLaunchStop = useStructuredLegacyLaunchStop(sessionId)
   const transportState = useStructuredAgentSessionTransportState(state, transportEnabled)
   const journalItems = transportState.journalItems
@@ -167,7 +170,6 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   })
 
   const { pending } = sends
-  const commandWrite = useStructuredAgentSessionCommandWrite(sessionId, write)
   const agentName = structuredAgentLabel(agent)
   const sending = pending.some((entry) => entry.phase === 'sending')
   // What the host refuses a rewind behind; a command's own hold is the runner's below.
@@ -251,7 +253,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
       sends: pending,
       items: () => stateRef.current.items,
       onClearSent: contextClear.onClearSent,
-      send: commandWrite
+      send: useStructuredAgentSessionCommandWrite(sessionId, write)
     }),
     journalItems: transcriptItems,
     /** The host's latest `/clear`, which may sit past the loaded rows. */
@@ -260,7 +262,6 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     forkSupport: transportEnabled ? forkSupport : undefined,
     /** The host's newest turn record, which places a live turn whose record is not loaded. */
     latestTurn: transportState.latestTurn,
-    /** The host's prompts still waiting on the person and its working answer. */
     hostWork: transportState.hostWork,
     subagentRoster: transportState.subagentRoster,
     messages,

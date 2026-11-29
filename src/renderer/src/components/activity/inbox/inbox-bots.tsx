@@ -22,7 +22,7 @@ import {
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { structuredAgentSessionStatusPaneKey } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
+import { chatPaneKey } from '../../../../../shared/agent-session/view/chat-pane-address'
 import { inboxKey, type InboxPlace, type InboxRow } from './inbox-model'
 
 type BotInboxRow = InboxRow & { replaces?: string }
@@ -64,7 +64,7 @@ function linkedChat(
 ): BotInboxRow {
   return botRow(bot, place, `chat:${sessionId}`, title, at, () => openBotSession(bot, sessionId), {
     replaces: inboxKey(place, 'chat', sessionId),
-    readPaneKey: structuredAgentSessionStatusPaneKey(sessionId),
+    readPaneKey: chatPaneKey(sessionId),
     destination: { kind: 'chat', workspaceId: folderWorkspaceKey(bot.folderWorkspaceId), sessionId }
   })
 }

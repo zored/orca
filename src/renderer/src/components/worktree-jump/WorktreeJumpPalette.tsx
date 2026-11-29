@@ -4,6 +4,7 @@ import { createWorktreePaletteRequestGuard } from '@/lib/workspace/search/worktr
 import { PALETTE_CLOSE_LINGER_MS } from './worktree-jump-palette-model'
 import { WorktreeJumpPaletteSurface } from './worktree-jump-palette-surface'
 import { useWorktreeJumpPaletteController } from './use-worktree-jump-palette-controller'
+import { useResultsReadyAfterOpeningPaint } from './state/use-results-ready-after-opening-paint'
 
 export default function WorktreeJumpPalette(): React.JSX.Element | null {
   const visible = useAppStore((state) => state.activeModal === 'worktree-palette')
@@ -48,11 +49,21 @@ function WorktreeJumpPaletteContent({
   commandsOnly: boolean
   createLookupGuard: ReturnType<typeof createWorktreePaletteRequestGuard>
 }): React.JSX.Element {
+  const { resultsReady, revealResultsNow } = useResultsReadyAfterOpeningPaint(visible)
   const controller = useWorktreeJumpPaletteController({
     visible,
     lingering,
     commandsOnly,
+    resultsReady,
+    revealResultsNow,
     createLookupGuard
   })
-  return <WorktreeJumpPaletteSurface controller={controller} commandsOnly={commandsOnly} />
+  return (
+    <WorktreeJumpPaletteSurface
+      controller={controller}
+      commandsOnly={commandsOnly}
+      resultsReady={resultsReady}
+      revealResultsNow={revealResultsNow}
+    />
+  )
 }

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -19,13 +19,13 @@ import { StatusBarUsageChangeNotices } from './usage/StatusBarUsageChangeNotices
 import { ClaudeSwitcherMenu } from './accounts/ClaudeSwitcherMenu'
 import { CodexSwitcherMenu } from './accounts/CodexSwitcherMenu'
 import { ProviderDetailsMenu } from './usage/ProviderDetailsMenu'
-import { AntigravityUsageMenu } from './usage/AntigravityUsageMenu'
 import {
   ClippedRowProviderSegment,
   ProviderSegment,
-  UsageOverflowChip,
   isUsageUrgent
 } from './usage/StatusBarProviderSegment'
+import { UsageOverflowChip } from './usage/usage-overflow-chip'
+import { getUsageChipDescription } from './usage/UsageErrorAlert'
 import {
   USAGE_ROW_LEVELS,
   chooseUsageRowLayout,
@@ -33,11 +33,13 @@ import {
   type UsageRowLayout
 } from './composition/status-bar-usage-collapse'
 import { useUsageRowWidths } from './composition/use-usage-row-widths'
+import { UsageUnitLabel, usageChipShowsPercentage } from './usage/usage-unit-label'
 import type { useStatusBarController } from './composition/use-status-bar-controller'
+import { isOwnerNotSetUpPlaceholder } from './usage/owner-usage-rate-limits'
+
 import { STATUS_BAR_USAGE_PROVIDERS } from '../../../../shared/status-bar/status-bar-usage-format'
 import { getProviderDisplayName } from '../../../../shared/agent-usage/display/usage-provider-windows'
 import { isStatusBarItemAvailable } from './composition/status-bar-agent-gating'
-import { isOwnerNotSetUpPlaceholder } from './usage/owner-usage-rate-limits'
 
 type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>>
 
@@ -50,7 +52,6 @@ export function StatusBarUsageArea({
   const t = useTranslate()
   const [usageAreaRef, usageWidths] = useUsageRowWidths()
   const {
-    antigravityAccounts,
     anyFetching,
     anyVisible,
     canSignInFromUsageRow,
@@ -68,8 +69,8 @@ export function StatusBarUsageArea({
     rosterProviders,
     setStatusBarUsageMode,
     showEmptyUsageCta,
-    statusBarUsageMode,
     statusBarItems,
+    statusBarUsageMode,
     toggleStatusBarItem,
     usageMenuFocusHandoff,
     usageMenuOpen,
@@ -79,7 +80,12 @@ export function StatusBarUsageArea({
     USAGE_ROW_LEVELS[level]?.tightestOnly ? 'compact' : statusBarUsageMode
   const chipFacts: UsageChipFacts[] = rosterProviders.map((p) => ({
     provider: p.provider,
-    urgent: isUsageUrgent(p)
+    urgent: isUsageUrgent(p),
+    percentage: [
+      usageChipShowsPercentage(p, levelMode(0), t),
+      usageChipShowsPercentage(p, levelMode(1), t),
+      usageChipShowsPercentage(p, levelMode(2), t)
+    ]
   }))
   const usageLayout: UsageRowLayout = usageWidths
     ? chooseUsageRowLayout(usageWidths, chipFacts)
@@ -88,7 +94,14 @@ export function StatusBarUsageArea({
   const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
   const shownProviders = rosterProviders.filter((p) => !usageLayout.collapsed.includes(p.provider))
   const hiddenProviders = rosterProviders.filter((p) => usageLayout.collapsed.includes(p.provider))
-  // Why the setting, not usageMode: the measured gap must not depend on the layout choice.
+  const showUnitLabel = shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t))
+  // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
+  const alertDescriptionId = useId()
+  const alertDescription = rosterProviders
+    .map((p) => getUsageChipDescription(p, t))
+    .filter(Boolean)
+    .join('. ')
+  // Why the setting, not usageMode: the measured gap and label must not depend on the layout choice.
   const compactBar = statusBarUsageMode === 'compact'
 
   // Why: usage gives way first, but keeps enough width to stay clickable; its popover holds
@@ -98,11 +111,11 @@ export function StatusBarUsageArea({
       ref={usageAreaRef}
       data-usage-area=""
       className={cn(
-        'relative flex flex-1 self-stretch overflow-clip [overflow-clip-margin:3px]',
+        'relative flex flex-1 items-center overflow-clip [overflow-clip-margin:3px]',
         hasVisibleUsageMeters ? 'min-w-16' : 'min-w-0'
       )}
     >
-      <div data-usage-row="" className="flex min-w-0 max-w-full items-center gap-3">
+      <div data-usage-row="" className="flex shrink-0 items-center gap-3">
         {isEmptyUsageState ? (
           showEmptyUsageCta ? (
             <StatusBarUsageEmptyCta remoteOwner={remoteOwner} />
@@ -119,17 +132,21 @@ export function StatusBarUsageArea({
                   type="button"
                   data-usage-trigger=""
                   className={cn(
-                    'inline-flex min-w-0 items-center self-stretch rounded px-1 hover:bg-accent/70 [--usage-meter-width:250px]',
+                    'inline-flex items-center rounded px-1 py-0.5 hover:bg-accent/70',
                     compactBar ? 'gap-3.5' : 'gap-3'
                   )}
                   aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
-                  aria-description={
-                    usagePercentageDisplay === 'used'
-                      ? t('auto.components.status.bar.usageUnitLabel.used', 'Used')
-                      : t('auto.components.status.bar.usageUnitLabel.remaining', 'Remaining')
-                  }
+                  aria-describedby={alertDescription ? alertDescriptionId : undefined}
                   title={remoteOwner?.label}
                 >
+                  {alertDescription ? (
+                    <span id={alertDescriptionId} className="sr-only">
+                      {alertDescription}
+                    </span>
+                  ) : null}
+                  {showUnitLabel ? (
+                    <UsageUnitLabel display={usagePercentageDisplay} compact={compactBar} />
+                  ) : null}
                   {shownProviders.map((p) => (
                     <ClippedRowProviderSegment
                       key={p.provider}
@@ -137,6 +154,8 @@ export function StatusBarUsageArea({
                       compact={usageCompact}
                       display={usagePercentageDisplay}
                       mode={usageMode}
+                      barMode={statusBarUsageMode}
+                      hostLabel={remoteOwner?.label}
                     />
                   ))}
                   {hiddenProviders.length > 0 ? (
@@ -144,6 +163,7 @@ export function StatusBarUsageArea({
                       hidden={hiddenProviders}
                       providerCount={rosterProviders.length}
                       display={usagePercentageDisplay}
+                      hostLabel={remoteOwner?.label}
                     />
                   ) : null}
                 </button>
@@ -161,8 +181,12 @@ export function StatusBarUsageArea({
                 onCloseAutoFocus={usageMenuFocusHandoff.onCloseAutoFocus}
               >
                 <UsageRosterPanel
-                  actionsAvailable={remoteOwner === null || remoteOwner.environmentId !== null}
-                  unavailableReason={remoteOwner?.unavailableReason}
+                  // Why: a WSL distro's accounts are managed on this device, so its rows stay actionable.
+                  actionsAvailable={
+                    remoteOwner === null ||
+                    remoteOwner.environmentId !== null ||
+                    remoteOwner.wslDistro !== undefined
+                  }
                   providers={rosterProviders}
                   display={usagePercentageDisplay}
                   statusBarUsageMode={statusBarUsageMode}
@@ -187,16 +211,6 @@ export function StatusBarUsageArea({
                           ownerUsage={ownerUsage}
                           asSubmenu
                           triggerContent={rowNode}
-                        />
-                      )
-                    }
-                    if (p.provider === 'antigravity') {
-                      return (
-                        <AntigravityUsageMenu
-                          antigravity={p}
-                          accounts={antigravityAccounts}
-                          triggerContent={rowNode}
-                          onManageAccounts={() => handleOpenProviderAccounts('antigravity')}
                         />
                       )
                     }
@@ -253,7 +267,7 @@ export function StatusBarUsageArea({
                 data-usage-refresh=""
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="shrink-0 rounded p-0.5 hover:bg-accent text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+                className="p-0.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
                 aria-label={t(
                   'auto.components.status.bar.StatusBar.3325d996cb',
                   'Refresh rate limits'
@@ -278,6 +292,9 @@ export function StatusBarUsageArea({
           inert
           className="pointer-events-none invisible absolute left-0 top-0 flex w-max items-center"
         >
+          <span data-measure-unit="" className="inline-flex">
+            <UsageUnitLabel display={usagePercentageDisplay} compact={compactBar} />
+          </span>
           {rosterProviders.flatMap((p) =>
             USAGE_ROW_LEVELS.map((level, index) => (
               <span
@@ -291,8 +308,10 @@ export function StatusBarUsageArea({
                   compact={level.compact}
                   display={usagePercentageDisplay}
                   mode={levelMode(index)}
+                  barMode={statusBarUsageMode}
                   countdownActive={false}
                   showResetCountdowns
+                  measuring
                 />
               </span>
             ))

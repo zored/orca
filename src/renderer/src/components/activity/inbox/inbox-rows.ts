@@ -1,6 +1,6 @@
 import type { AgentChildWorkView } from '../../../../../shared/agent-status/child-work/agent-status-child-work-view'
 import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
-import { structuredAgentSessionStatusPaneKey } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
+import { chatPaneKey } from '../../../../../shared/agent-session/view/chat-pane-address'
 import { structuredAgentSessionIdFromTabId } from '../../../../../shared/agent-session/view/structured-agent-session-tab-id'
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -55,7 +55,7 @@ function nativeRow(
   agent: RuntimeWorktreeAgentRow | undefined,
   workspace: RuntimeWorktreePsSummary | undefined
 ): InboxRow {
-  const paneKey = structuredAgentSessionStatusPaneKey(chat.sessionId)
+  const paneKey = chatPaneKey(chat.sessionId)
   const approval = Boolean(chat.awaitsApproval)
   const question = Boolean(chat.awaitsBlockingQuestion || chat.awaitsAnswer)
   const tldr = chat.status === 'idle' ? chat.turnTldr : undefined
@@ -264,9 +264,7 @@ export function snapshotInboxRows(
   }
   for (const chat of snapshot.chats?.values() ?? []) {
     const workspace = workspaces.get(inboxKey(source, 'workspace', chat.workspaceId))
-    const agent = agents.get(
-      inboxKey(source, 'terminal', structuredAgentSessionStatusPaneKey(chat.sessionId))
-    )
+    const agent = agents.get(inboxKey(source, 'terminal', chatPaneKey(chat.sessionId)))
     const row = nativeRow(source, chat, agent, workspace)
     rows.set(row.key, row)
   }
