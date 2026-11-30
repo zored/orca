@@ -12,7 +12,13 @@ import {
 import { inboxKey, type InboxCoverage, type InboxPlace } from './inbox-model'
 import { InboxPanel } from './InboxPanel'
 
-export default function RobboActivityInbox(): React.JSX.Element {
+export default function RobboActivityInbox({
+  compact = false,
+  onBack
+}: {
+  compact?: boolean
+  onBack?: () => void
+}): React.JSX.Element {
   const sources = useInboxSources()
   const botsEnabled = useBotsEnabled()
   const bots = useBots(botsEnabled)
@@ -98,6 +104,8 @@ export default function RobboActivityInbox(): React.JSX.Element {
         rows={rows}
         coverage={coverage}
         now={now}
+        compact={compact}
+        onBack={onBack}
         onRetry={() => {
           setAttempt((value) => value + 1)
           if (botsEnabled) {

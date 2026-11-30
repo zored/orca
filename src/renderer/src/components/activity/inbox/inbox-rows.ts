@@ -89,7 +89,7 @@ function nativeRow(
       (agent?.activity?.listed ? agent.activity.title : '') ||
       chat.agent,
     labels: workspaceLabels(workspace, chat.agent),
-    at: chat.statusStartedAt ?? chat.updatedAt,
+    at: chat.updatedAt,
     activityAt: chat.statusStartedAt ?? chat.updatedAt,
     status,
     waiting,
@@ -151,7 +151,7 @@ function terminalAgentRow(
       agent.agentType ||
       workspace.displayName,
     labels: workspaceLabels(workspace, agent.agentType),
-    at: agent.agentWait?.since ?? lead.stateStartedAt,
+    at: Math.max(agent.updatedAt, terminal?.lastOutputAt ?? 0),
     activityAt: agent.updatedAt,
     status,
     waiting: waiting || signal === 'waiting',

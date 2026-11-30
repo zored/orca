@@ -1,52 +1,38 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Archive, CornerDownLeft, Moon, RotateCcw, Search } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { acknowledgeInboxRow, canSleepInboxRow, openInboxRow, sleepInboxRow } from './inbox-actions'
 import { inboxKeyCommand } from './inbox-keyboard'
+import { ALL_HOSTS, InboxToolbar } from './InboxToolbar'
 import { useInboxMarks } from './inbox-local-state'
-import type { InboxCoverage, InboxPlace, InboxRow } from './inbox-model'
+import { visibleInboxRows, type InboxCoverage, type InboxPlace, type InboxRow } from './inbox-model'
 
-import { coverageLabel, InboxRow as InboxRowView, statusLabel } from './InboxRow'
-
-const ALL_HOSTS = 'all'
-
-function searchRank(row: InboxRow, query: string): number {
-  if (!query || row.title.toLocaleLowerCase().includes(query)) {
-    return 0
-  }
-  if (row.labels.some((label) => label.toLocaleLowerCase().includes(query))) {
-    return 1
-  }
-  return (row.tldr ?? row.preview).toLocaleLowerCase().includes(query) ? 2 : 3
-}
+import { coverageLabel, InboxRow as InboxRowView, InboxShortcut, statusLabel } from './InboxRow'
 
 export function InboxPanel({
   rows,
   coverage,
   now,
   onRetry,
+  compact = false,
+  onBack,
   onOpen = openInboxRow
 }: {
   rows: readonly InboxRow[]
   coverage: ReadonlyMap<string, { place: InboxPlace; status: InboxCoverage }>
   now: number
   onRetry: () => void
+  compact?: boolean
+  onBack?: () => void
   onOpen?: (row: InboxRow) => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
   const marks = useInboxMarks()
   const [needsMe, setNeedsMe] = useState(false)
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const [hostPickerOpen, setHostPickerOpen] = useState(false)
   const [archive, setArchive] = useState(false)
   const [host, setHost] = useState(ALL_HOSTS)
   const [label, setLabel] = useState<string | null>(null)
@@ -54,37 +40,23 @@ export function InboxPanel({
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [showChildren, setShowChildren] = useState(false)
   const [sleeping, setSleeping] = useState(false)
+  const hosts = useRef<HTMLButtonElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const focusRow = useRef(false)
   const selected = useRef<HTMLButtonElement>(null)
-  const normalizedQuery = query.trim().toLocaleLowerCase()
   const effectiveHost = coverage.has(host) ? host : ALL_HOSTS
-  const visible = useMemo(
-    () =>
-      rows
-        .flatMap((row) => {
-          const rank = searchRank(row, normalizedQuery)
-          return rank < 3 &&
-            marks.archived(row) === archive &&
-            (!needsMe || row.waiting) &&
-            (effectiveHost === ALL_HOSTS || row.place.key === effectiveHost) &&
-            (!label || row.labels.includes(label))
-            ? [{ row, rank }]
-            : []
-        })
-        .toSorted((a, b) => {
-          return (
-            Number(b.row.waiting) - Number(a.row.waiting) ||
-            a.rank - b.rank ||
-            (a.row.waiting
-              ? (a.row.at || Number.MAX_SAFE_INTEGER) - (b.row.at || Number.MAX_SAFE_INTEGER)
-              : b.row.at - a.row.at) ||
-            a.row.key.localeCompare(b.row.key)
-          )
-        })
-        .map(({ row }) => row),
-    [rows, marks, archive, needsMe, effectiveHost, label, normalizedQuery]
+  const visible = visibleInboxRows(
+    rows,
+    {
+      archive,
+      needsMe,
+      unreadOnly,
+      host: effectiveHost === ALL_HOSTS ? null : effectiveHost,
+      label,
+      query
+    },
+    marks
   )
   const focused = visible.find((row) => row.key === selectedKey) ?? visible[0]
   const ready = !archive
@@ -134,6 +106,12 @@ export function InboxPanel({
         toast.error(t('activity.inbox.readFailed', 'Could not update read status on this host'))
       )
   }
+  const toggleHost = (key: string): void => {
+    setHost(effectiveHost === key ? ALL_HOSTS : key)
+  }
+  const toggleLabel = (value: string): void => {
+    setLabel(label === value ? null : value)
+  }
   const clearLayer = (): void => {
     if (showChildren) {
       setShowChildren(false)
@@ -146,64 +124,115 @@ export function InboxPanel({
       setHost(ALL_HOSTS)
     } else if (archive) {
       setArchive(false)
+    } else if (unreadOnly) {
+      setUnreadOnly(false)
     } else if (needsMe) {
       setNeedsMe(false)
+    } else {
+      onBack?.()
     }
   }
   const handleKey = (event: KeyboardEvent): void => {
-    switch (inboxKeyCommand(event, search.current)) {
-      case '/':
+    const command = inboxKeyCommand(event.nativeEvent, event.currentTarget, search.current)
+    switch (command) {
+      case 'all':
+        setNeedsMe(false)
+        break
+      case 'needs-me':
+        setNeedsMe(true)
+        break
+      case 'unread':
+        setUnreadOnly(!unreadOnly)
+        break
+      case 'hosts':
+        hosts.current?.focus()
+        setHostPickerOpen(true)
+        break
+      case 'row-host':
+        if (focused) {
+          toggleHost(focused.place.key)
+        }
+        break
+      case 'label':
+        if (label) {
+          setLabel(null)
+        } else if (focused?.labels[0]) {
+          toggleLabel(focused.labels[0])
+        }
+        break
+      case 'search':
         search.current?.focus()
         search.current?.select()
         break
-      case 'escape':
+      case 'back':
         clearLayer()
         break
       case 'archive':
         setArchive(!archive)
         break
-      case 'u':
+      case 'undo':
         marks.undo()
         break
-      case 't':
+      case 'clear':
+        if (ready.length > 0) {
+          list.current?.focus({ preventScroll: true })
+          marks.markArchive(ready, true)
+        }
+        break
+      case 'retry':
+        if (issues.length > 0) {
+          onRetry()
+        }
+        break
+      case 'activity':
+        onBack?.()
+        break
+      case 'background':
         setShowChildren(!showChildren)
         break
-      case 'x':
+      case 'archive-row':
         if (focused) {
           list.current?.focus({ preventScroll: true })
           marks.markArchive([focused], !archive)
         }
         break
-      case ' ':
+      case 'mark-read':
         if (focused) {
+          list.current?.focus({ preventScroll: true })
           markRead(focused)
         }
         break
-      case 'w':
-      case 'enter':
+      case 'sleep':
+        if (canSleep && !sleeping && focused) {
+          sleep(focused)
+        }
+        break
+      case 'open':
         if (focused) {
           open(focused)
         }
         break
-      case 'arrowup':
-      case 'arrowdown': {
+      case 'previous':
+      case 'next': {
         const index = focused ? visible.indexOf(focused) : -1
-        const offset = event.key === 'ArrowUp' ? -1 : 1
+        const offset = command === 'previous' ? -1 : 1
         const next = visible[Math.max(0, Math.min(index + offset, visible.length - 1))]
-        if (next) {
+        if (next && next.key !== selectedKey) {
           focusRow.current = true
           setSelectedKey(next.key)
         }
         break
       }
+      case 'inbox':
       case null:
-      default:
         return
     }
     event.preventDefault()
     event.stopPropagation()
   }
   const issues = [...coverage.values()].filter((entry) => entry.status !== 'live')
+  const canSleep =
+    focused && coverage.get(focused.place.key)?.status === 'live' && canSleepInboxRow(focused)
   const sleep = (row: InboxRow): void => {
     setSleeping(true)
     void sleepInboxRow(row)
@@ -224,84 +253,32 @@ export function InboxPanel({
     <section
       aria-label={t('activity.inbox.title', 'Inbox')}
       onKeyDown={handleKey}
-      className="flex min-h-0 flex-1 flex-col bg-background"
+      className={cn('flex min-h-0 flex-1 flex-col', !compact && 'bg-background')}
     >
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2">
-        <Button
-          size="xs"
-          variant={needsMe ? 'ghost' : 'secondary'}
-          aria-pressed={!needsMe}
-          onClick={() => setNeedsMe(false)}
-        >
-          {t('activity.inbox.all', 'All')}
-        </Button>
-        <Button
-          size="xs"
-          variant={needsMe ? 'secondary' : 'ghost'}
-          aria-pressed={needsMe}
-          onClick={() => setNeedsMe(true)}
-        >
-          {t('activity.inbox.needsMe', 'Needs me')}
-        </Button>
-        <Select value={effectiveHost} onValueChange={setHost}>
-          <SelectTrigger size="sm" aria-label={t('activity.inbox.host', 'Host')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_HOSTS}>{t('activity.inbox.allHosts', 'All hosts')}</SelectItem>
-            {[...coverage.values()].map(({ place }) => (
-              <SelectItem key={place.key} value={place.key}>
-                {place.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="relative min-w-32 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={search}
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            density="compact"
-            inset="leadingIcon"
-            adornment="trailing"
-            aria-label={t('activity.inbox.search', 'Search Inbox')}
-            placeholder={t('activity.inbox.search', 'Search Inbox')}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2"
-          >
-            <ShortcutKeyCombo keys={['/']} size="compact" />
-          </span>
-        </div>
-        {label && (
-          <Button size="xs" variant="outline" onClick={() => setLabel(null)}>
-            {label} ×
-          </Button>
-        )}
-        <Button
-          size="xs"
-          variant={archive ? 'secondary' : 'ghost'}
-          onClick={() => setArchive(!archive)}
-          aria-pressed={archive}
-        >
-          <Archive />
-          {t('activity.inbox.archive', 'Archive')}
-        </Button>
-        <Button size="xs" variant="ghost" disabled={!marks.canUndo} onClick={marks.undo}>
-          <RotateCcw />
-          {t('activity.inbox.undo', 'Undo')}
-        </Button>
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={ready.length === 0}
-          onClick={() => marks.markArchive(ready, true)}
-        >
-          {t('activity.inbox.clear', 'Clear completed')}
-        </Button>
-      </div>
+      <InboxToolbar
+        compact={compact}
+        needsMe={needsMe}
+        onNeedsMeChange={setNeedsMe}
+        unreadOnly={unreadOnly}
+        onUnreadOnlyChange={setUnreadOnly}
+        host={effectiveHost}
+        onHostChange={setHost}
+        hostPickerOpen={hostPickerOpen}
+        onHostPickerOpenChange={setHostPickerOpen}
+        hostsRef={hosts}
+        places={[...coverage.values()].map(({ place }) => place)}
+        query={query}
+        onQueryChange={setQuery}
+        searchRef={search}
+        label={label}
+        onClearLabel={() => setLabel(null)}
+        archive={archive}
+        onArchiveChange={setArchive}
+        canUndo={marks.canUndo}
+        onUndo={marks.undo}
+        canClear={ready.length > 0}
+        onClear={() => marks.markArchive(ready, true)}
+      />
       {issues.length > 0 && (
         <div
           role="status"
@@ -313,23 +290,30 @@ export function InboxPanel({
             </span>
           ))}
           <Button variant="ghost" size="xs" onClick={onRetry}>
+            <InboxShortcut keyLabel="r" />
             {t('activity.inbox.retry', 'Retry')}
           </Button>
         </div>
       )}
       {focused && (
         <div className="shrink-0 border-b border-border bg-card px-3 py-2 text-card-foreground">
-          <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{focused.title}</h2>
+          <div className="flex flex-wrap items-center gap-1">
+            <h2
+              className={cn('min-w-0 flex-1 truncate text-sm font-medium', compact && 'basis-full')}
+            >
+              {focused.title}
+            </h2>
             <Button
               variant="ghost"
               size="xs"
               onClick={() => setShowChildren(!showChildren)}
               aria-expanded={showChildren}
             >
+              <InboxShortcut keyLabel="t" />
               {t('activity.inbox.children', 'Background')} ({focused.children.length})
             </Button>
             <Button variant="ghost" size="xs" onClick={() => markRead(focused)}>
+              <InboxShortcut keyLabel="Space" />
               {marks.unread(focused) === false
                 ? t('activity.inbox.unread', 'Mark unread')
                 : t('activity.inbox.read', 'Mark read')}
@@ -339,18 +323,19 @@ export function InboxPanel({
               size="xs"
               onClick={() => marks.markArchive([focused], !archive)}
             >
+              <InboxShortcut keyLabel="x" />
               {archive
                 ? t('activity.inbox.restore', 'Restore')
                 : t('activity.inbox.hide', 'Archive row')}
             </Button>
-            {coverage.get(focused.place.key)?.status === 'live' && canSleepInboxRow(focused) && (
+            {canSleep && (
               <Button variant="ghost" size="xs" disabled={sleeping} onClick={() => sleep(focused)}>
-                <Moon />
+                <InboxShortcut keyLabel="s" />
                 {t('activity.inbox.sleep', 'Sleep pane')}
               </Button>
             )}
             <Button variant="secondary" size="xs" onClick={() => open(focused)}>
-              <CornerDownLeft />
+              <InboxShortcut keyLabel="↵" />
               {focused.waiting
                 ? t('activity.inbox.respond', 'Respond')
                 : t('activity.inbox.open', 'Open')}
@@ -393,14 +378,22 @@ export function InboxPanel({
               now={now}
               unread={marks.unread(row)}
               current={row.key === focused?.key}
+              compact={compact}
               buttonRef={row.key === focused?.key ? selected : undefined}
               onSelect={() => setSelectedKey(row.key)}
               onOpen={() => open(row)}
-              onHost={() => setHost(effectiveHost === row.place.key ? ALL_HOSTS : row.place.key)}
-              onLabel={(value) => setLabel(label === value ? null : value)}
+              onHost={() => toggleHost(row.place.key)}
+              onLabel={toggleLabel}
             />
           ))}
         </ul>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5 border-t border-border px-3 py-1 text-2xs text-muted-foreground">
+        <InboxShortcut keyLabel="j / k" />
+        <InboxShortcut keyLabel="↓ / ↑" />
+        {t('activity.inbox.move', 'Move')}
+        <InboxShortcut keyLabel="Esc" />
+        {t('activity.inbox.back', 'Back')}
       </div>
     </section>
   )

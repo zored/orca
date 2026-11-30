@@ -1,5 +1,3 @@
-import { useAppStore } from '@/store'
-
 const MODE_KEY = 'orca.activity.mode'
 
 export function readInboxMode(): boolean {
@@ -8,9 +6,4 @@ export function readInboxMode(): boolean {
 
 export function writeInboxMode(inbox: boolean): void {
   sessionStorage.setItem(MODE_KEY, inbox ? 'inbox' : 'threads')
-}
-
-export function openActivityInbox(): void {
-  writeInboxMode(true)
-  useAppStore.getState().openActivityPage()
 }

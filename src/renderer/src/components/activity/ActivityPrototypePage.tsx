@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { InboxViewTabs } from './inbox/inbox-view-tabs'
 import RobboActivityInbox from './inbox/RobboActivityInbox'
 import { readInboxMode, writeInboxMode } from './inbox/inbox-navigation'
 import { useAppStore } from '@/store'
@@ -35,31 +35,29 @@ import {
 export default function ActivityPrototypePage(): React.JSX.Element {
   const t = useTranslate()
   const [inbox, setInbox] = useState(readInboxMode)
+  const activityTab = useRef<HTMLButtonElement>(null)
   const setMode = (value: boolean): void => {
     writeInboxMode(value)
     setInbox(value)
   }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-1">
-        <Button
-          variant={inbox ? 'ghost' : 'secondary'}
-          size="xs"
-          aria-pressed={!inbox}
-          onClick={() => setMode(false)}
-        >
-          {t('activity.inbox.threads', 'Threads')}
-        </Button>
-        <Button
-          variant={inbox ? 'secondary' : 'ghost'}
-          size="xs"
-          aria-pressed={inbox}
-          onClick={() => setMode(true)}
-        >
-          {t('activity.inbox.title', 'Inbox')}
-        </Button>
-      </div>
-      {inbox ? <RobboActivityInbox /> : <ActivityThreads />}
+      <InboxViewTabs
+        inbox={inbox}
+        onChange={setMode}
+        activityRef={activityTab}
+        activityLabel={t('activity.inbox.threads', 'Threads')}
+      />
+      {inbox ? (
+        <RobboActivityInbox
+          onBack={() => {
+            setMode(false)
+            activityTab.current?.focus()
+          }}
+        />
+      ) : (
+        <ActivityThreads />
+      )}
     </div>
   )
 }

@@ -65,6 +65,42 @@ export function inboxPlace(
   }
 }
 
+export function visibleInboxRows(
+  rows: readonly InboxRow[],
+  {
+    archive,
+    needsMe,
+    unreadOnly,
+    host,
+    label,
+    query
+  }: {
+    archive: boolean
+    needsMe: boolean
+    unreadOnly: boolean
+    host: string | null
+    label: string | null
+    query: string
+  },
+  marks: { archived: (row: InboxRow) => boolean; unread: (row: InboxRow) => boolean | null }
+): InboxRow[] {
+  const search = query.trim().toLocaleLowerCase()
+  return rows
+    .filter(
+      (row) =>
+        marks.archived(row) === archive &&
+        (!needsMe || row.waiting) &&
+        (!unreadOnly || marks.unread(row) === true) &&
+        (host === null || row.place.key === host) &&
+        (label === null || row.labels.includes(label)) &&
+        (!search ||
+          [row.title, ...row.labels, row.tldr ?? row.preview].some((text) =>
+            text.toLocaleLowerCase().includes(search)
+          ))
+    )
+    .sort((a, b) => b.at - a.at || a.key.localeCompare(b.key))
+}
+
 export function inboxRowVersion(row: InboxRow): string {
   return JSON.stringify([row.activityAt, row.status, row.waiting, row.children.length])
 }

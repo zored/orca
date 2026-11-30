@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { SidebarActivityBadge } from './sidebar-activity-badge'
 import { activityThreadStatusId } from '@/components/activity/threads/activity-thread-presentation'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { openActivityInbox } from '../inbox/inbox-navigation'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { hasActivityThreadWorkspace } from '@/components/activity/thread-list/activity-thread-actions'
@@ -177,11 +175,6 @@ function SidebarAgentsListBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 border-b border-border px-2 py-1">
-        <Button size="xs" variant="ghost" onClick={openActivityInbox}>
-          {t('activity.inbox.title', 'Inbox')}
-        </Button>
-      </div>
       {showSearch ? (
         <div className="shrink-0 border-b border-border px-2 py-1.5">
           <Input

@@ -1,5 +1,6 @@
 import type { Ref } from 'react'
 import { Check, Circle, CircleHelp } from 'lucide-react'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -39,11 +40,20 @@ export function statusLabel(status: Row['status'], t: Translate): string {
   }
 }
 
+export function InboxShortcut({ keyLabel }: { keyLabel: string }): React.JSX.Element {
+  return (
+    <span aria-hidden="true" className="inline-flex shrink-0">
+      <ShortcutKeyCombo keys={[keyLabel]} size="compact" />
+    </span>
+  )
+}
+
 export function InboxRow({
   row,
   now,
   unread,
   current,
+  compact = false,
   buttonRef,
   onSelect,
   onOpen,
@@ -54,6 +64,7 @@ export function InboxRow({
   now: number
   unread: boolean | null
   current: boolean
+  compact?: boolean
   buttonRef?: Ref<HTMLButtonElement>
   onSelect: () => void
   onOpen: () => void
@@ -73,7 +84,12 @@ export function InboxRow({
     <li
       key={row.key}
       data-current={current}
-      className="flex h-8 min-w-0 items-center gap-1.5 border-b border-border px-3 text-xs hover:bg-accent data-[current=true]:bg-accent"
+      className={cn(
+        'min-w-0 items-center gap-x-1.5 border-b border-border px-3 text-xs',
+        compact
+          ? 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-y-0.5 py-1 hover:bg-sidebar-accent data-[current=true]:bg-sidebar-accent'
+          : 'flex h-8 hover:bg-accent data-[current=true]:bg-accent'
+      )}
     >
       <span
         title={readLabel}
@@ -88,40 +104,62 @@ export function InboxRow({
         ref={buttonRef}
         tabIndex={current ? 0 : -1}
         aria-current={current}
+        onFocus={onSelect}
         onClick={onSelect}
         onDoubleClick={onOpen}
-        className="w-1/4 min-w-20 shrink-0 truncate rounded-sm text-left font-medium focus-visible:ring-1 focus-visible:ring-ring"
+        className={cn(
+          'min-w-0 truncate rounded-sm text-left font-medium focus-visible:ring-1 focus-visible:ring-ring',
+          !compact && 'w-1/4 min-w-20 shrink-0'
+        )}
       >
         {row.title}
       </button>
-      <Button variant="ghost-muted" size="xs" className="max-w-32" onClick={onHost}>
-        <span className="truncate">{row.place.label}</span>
-      </Button>
-      {row.labels[0] && (
-        <Button
-          variant="ghost-muted"
-          size="xs"
-          className="max-w-32"
-          onClick={() => onLabel(row.labels[0])}
-        >
-          <span className="truncate">{row.labels[0]}</span>
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-1',
+          compact && 'col-span-2 col-start-2 row-start-2'
+        )}
+      >
+        <Button variant="ghost-muted" size="xs" className="min-w-0 max-w-32" onClick={onHost}>
+          {current && <InboxShortcut keyLabel="f" />}
+          <span className="truncate">{row.place.label}</span>
         </Button>
-      )}
+        {row.labels[0] && (
+          <Button
+            variant="ghost-muted"
+            size="xs"
+            className="min-w-0 max-w-32"
+            onClick={() => onLabel(row.labels[0])}
+          >
+            {current && <InboxShortcut keyLabel="l" />}
+            <span className="truncate">{row.labels[0]}</span>
+          </Button>
+        )}
+      </div>
       <span
         className={cn(
           'shrink-0',
+          compact && 'col-start-2 row-start-3 truncate',
           row.waiting ? 'text-agent-question-text' : 'text-muted-foreground'
         )}
       >
         {statusLabel(row.status, t)}
       </span>
       <span
-        className="min-w-0 flex-1 truncate text-muted-foreground"
+        className={cn(
+          'min-w-0 flex-1 truncate text-muted-foreground',
+          compact && 'col-span-2 col-start-2 row-start-4 empty:hidden'
+        )}
         title={row.tldr ?? row.preview}
       >
         {row.tldr ?? row.preview}
       </span>
-      <span className="shrink-0 text-muted-foreground tabular-nums">
+      <span
+        className={cn(
+          'shrink-0 text-muted-foreground tabular-nums',
+          compact && 'col-start-3 row-start-1 text-right'
+        )}
+      >
         {row.at ? formatRelativeTime(Math.min(row.at, now), now, locale) : '—'}
       </span>
     </li>

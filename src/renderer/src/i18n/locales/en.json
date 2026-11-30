@@ -8,6 +8,7 @@
       "all": "All",
       "allHosts": "All hosts",
       "archive": "Archive",
+      "back": "Back",
       "children": "Background",
       "clear": "Clear completed",
       "coverage": {
@@ -23,6 +24,7 @@
       "marks": {
         "failed": "Could not save Inbox changes"
       },
+      "move": "Move",
       "needsMe": "Needs me",
       "noChildren": "No reported background work",
       "open": "Open",
@@ -59,6 +61,7 @@
       "title": "Inbox",
       "undo": "Undo",
       "unread": "Mark unread",
+      "unreadOnly": "Unread only",
       "unreadState": "Unread"
     },
     "list": {
