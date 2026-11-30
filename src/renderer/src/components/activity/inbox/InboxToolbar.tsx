@@ -31,8 +31,6 @@ export function InboxToolbar({
   query,
   onQueryChange,
   searchRef,
-  label,
-  onClearLabel,
   archive,
   onArchiveChange,
   canUndo,
@@ -54,8 +52,6 @@ export function InboxToolbar({
   query: string
   onQueryChange: (value: string) => void
   searchRef: RefObject<HTMLInputElement | null>
-  label: string | null
-  onClearLabel: () => void
   archive: boolean
   onArchiveChange: (value: boolean) => void
   canUndo: boolean
@@ -133,12 +129,6 @@ export function InboxToolbar({
           <InboxShortcut keyLabel="/" />
         </span>
       </div>
-      {label && (
-        <Button size="xs" variant="outline" onClick={onClearLabel}>
-          <InboxShortcut keyLabel="l" />
-          {label} ×
-        </Button>
-      )}
       <Button
         size="xs"
         variant={archive ? 'secondary' : 'ghost'}

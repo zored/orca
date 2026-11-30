@@ -29,7 +29,8 @@ export type InboxRow = {
   key: string
   place: InboxPlace
   title: string
-  labels: readonly string[]
+  project?: { id?: string; name: string }
+  branch?: string
   at: number
   activityAt: number
   status: AgentListStatus | 'item' | 'sign-in' | 'open'
@@ -65,6 +66,10 @@ export function inboxPlace(
   }
 }
 
+export function inboxMessage(row: Pick<InboxRow, 'tldr' | 'preview'>): string {
+  return (row.tldr ?? row.preview).replace(/^\s*(?:\*\*tldr:\*\*|\*\*tldr\*\*:|tldr:)\s*/i, '')
+}
+
 export function visibleInboxRows(
   rows: readonly InboxRow[],
   {
@@ -72,14 +77,12 @@ export function visibleInboxRows(
     needsMe,
     unreadOnly,
     host,
-    label,
     query
   }: {
     archive: boolean
     needsMe: boolean
     unreadOnly: boolean
     host: string | null
-    label: string | null
     query: string
   },
   marks: { archived: (row: InboxRow) => boolean; unread: (row: InboxRow) => boolean | null }
@@ -92,9 +95,8 @@ export function visibleInboxRows(
         (!needsMe || row.waiting) &&
         (!unreadOnly || marks.unread(row) === true) &&
         (host === null || row.place.key === host) &&
-        (label === null || row.labels.includes(label)) &&
         (!search ||
-          [row.title, ...row.labels, row.tldr ?? row.preview].some((text) =>
+          [row.title, row.project?.name ?? '', row.branch ?? '', inboxMessage(row)].some((text) =>
             text.toLocaleLowerCase().includes(search)
           ))
     )

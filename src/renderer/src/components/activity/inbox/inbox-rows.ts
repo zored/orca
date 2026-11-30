@@ -21,17 +21,13 @@ import {
   type InboxSource
 } from './inbox-model'
 
-function workspaceLabels(
-  workspace: RuntimeWorktreePsSummary | undefined,
-  agent: string | null
-): string[] {
-  return [
-    ...new Set(
-      [workspace?.bot, workspace?.displayName, workspace?.repo, agent].filter(
-        (value): value is string => Boolean(value)
-      )
-    )
-  ]
+function workspaceProject(workspace?: RuntimeWorktreePsSummary): InboxRow['project'] {
+  if (!workspace) {
+    return undefined
+  }
+  const name =
+    workspace.workspaceKind === 'folder-workspace' ? workspace.displayName : workspace.repo
+  return name ? { id: workspace.repoId, name } : undefined
 }
 
 function unreadFrom(row?: RuntimeWorktreeAgentRow): boolean | null {
@@ -88,7 +84,8 @@ function nativeRow(
       agent?.taskTitle ||
       (agent?.activity?.listed ? agent.activity.title : '') ||
       chat.agent,
-    labels: workspaceLabels(workspace, chat.agent),
+    project: workspaceProject(workspace),
+    branch: workspace?.branch,
     at: chat.updatedAt,
     activityAt: chat.statusStartedAt ?? chat.updatedAt,
     status,
@@ -150,7 +147,8 @@ function terminalAgentRow(
       terminal?.title ||
       agent.agentType ||
       workspace.displayName,
-    labels: workspaceLabels(workspace, agent.agentType),
+    project: workspaceProject(workspace),
+    branch: workspace.branch || terminal?.branch,
     at: Math.max(agent.updatedAt, terminal?.lastOutputAt ?? 0),
     activityAt: agent.updatedAt,
     status,
@@ -189,7 +187,8 @@ function terminalRow(
     key: inboxKey(place, 'terminal', paneKey),
     place,
     title: terminal.paneTitle || terminal.title || workspace?.displayName || 'Terminal',
-    labels: workspaceLabels(workspace, terminal.agentIdentity ?? null),
+    project: workspaceProject(workspace),
+    branch: workspace?.branch || terminal.branch,
     at: terminal.lastOutputAt ?? 0,
     activityAt: terminal.lastOutputAt ?? 0,
     status: terminal.connected

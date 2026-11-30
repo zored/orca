@@ -8,7 +8,6 @@
       "all": "All",
       "allHosts": "All hosts",
       "archive": "Archive",
-      "back": "Back",
       "children": "Background",
       "clear": "Clear completed",
       "coverage": {
@@ -33,7 +32,6 @@
       "readFailed": "Could not update read status on this host",
       "readState": "Read",
       "readUnknown": "Unread status unknown",
-      "respond": "Respond",
       "restore": "Restore",
       "retry": "Retry",
       "rows": "Inbox rows",

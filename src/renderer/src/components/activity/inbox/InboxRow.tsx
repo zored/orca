@@ -1,13 +1,16 @@
-import type { Ref } from 'react'
-import { Check, Circle, CircleHelp } from 'lucide-react'
+import { memo, type Ref } from 'react'
+import { Check, Circle, CircleHelp, FolderGit2 } from 'lucide-react'
+import Markdown, { type Components } from 'react-markdown'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import { Button } from '@/components/ui/button'
+import { RepoMark } from '@/components/repo/RepoMark'
+import { useAppStore } from '@/store'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { cn } from '@/lib/class-names'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { formatRelativeTime } from '../threads/activity-thread-presentation'
-import type { InboxCoverage, InboxRow as Row } from './inbox-model'
+import { inboxMessage, type InboxCoverage, type InboxRow as Row } from './inbox-model'
 
-export function statusLabel(status: Row['status'], t: Translate): string {
+function statusLabel(status: Row['status'], t: Translate): string {
   switch (status) {
     case 'working':
       return t('activity.inbox.status.working', 'Working')
@@ -48,6 +51,46 @@ export function InboxShortcut({ keyLabel }: { keyLabel: string }): React.JSX.Ele
   )
 }
 
+const previewComponents: Components = {
+  a: ({ children }) => <span className="underline">{children}</span>,
+  code: ({ children }) => <code className="rounded bg-muted font-mono">{children}</code>
+}
+
+const InboxMessage = memo(function InboxMessage({ text }: { text: string }): React.JSX.Element {
+  return (
+    <span className="line-clamp-2 min-w-0 break-words text-muted-foreground">
+      <Markdown
+        skipHtml
+        unwrapDisallowed
+        allowedElements={['a', 'br', 'strong', 'em', 'code', 'del']}
+        components={previewComponents}
+      >
+        {text}
+      </Markdown>
+    </span>
+  )
+})
+
+function InboxProject({
+  project,
+  hostId
+}: {
+  project: NonNullable<Row['project']>
+  hostId: Row['place']['hostId']
+}): React.JSX.Element {
+  const repo = useAppStore((state) =>
+    state.repos.find(
+      (candidate) => candidate.id === project.id && getRepoExecutionHostId(candidate) === hostId
+    )
+  )
+  return (
+    <span className="flex min-w-0 items-center gap-1" title={project.name}>
+      {repo ? <RepoMark repo={repo} size="sm" /> : <FolderGit2 className="size-3 shrink-0" />}
+      <span className="truncate">{project.name}</span>
+    </span>
+  )
+}
+
 export function InboxRow({
   row,
   now,
@@ -56,9 +99,7 @@ export function InboxRow({
   compact = false,
   buttonRef,
   onSelect,
-  onOpen,
-  onHost,
-  onLabel
+  onOpen
 }: {
   row: Row
   now: number
@@ -68,8 +109,6 @@ export function InboxRow({
   buttonRef?: Ref<HTMLButtonElement>
   onSelect: () => void
   onOpen: () => void
-  onHost: () => void
-  onLabel: (label: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -80,24 +119,11 @@ export function InboxRow({
       : unread
         ? t('activity.inbox.unreadState', 'Unread')
         : t('activity.inbox.readState', 'Read')
+  const status = statusLabel(row.status, t)
+  const branch = row.branch?.replace(/^refs\/heads\//, '')
+  const message = inboxMessage(row)
   return (
-    <li
-      key={row.key}
-      data-current={current}
-      className={cn(
-        'min-w-0 items-center gap-x-1.5 border-b border-border px-3 text-xs',
-        compact
-          ? 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-y-0.5 py-1 hover:bg-sidebar-accent data-[current=true]:bg-sidebar-accent'
-          : 'flex h-8 hover:bg-accent data-[current=true]:bg-accent'
-      )}
-    >
-      <span
-        title={readLabel}
-        aria-label={readLabel}
-        className={cn('shrink-0 text-muted-foreground', unread && 'text-foreground')}
-      >
-        <UnreadIcon className={cn('size-3', unread && 'fill-current')} />
-      </span>
+    <li data-current={current} className="min-w-0 border-b border-border">
       <button
         type="button"
         data-inbox-row=""
@@ -105,63 +131,52 @@ export function InboxRow({
         tabIndex={current ? 0 : -1}
         aria-current={current}
         onFocus={onSelect}
-        onClick={onSelect}
-        onDoubleClick={onOpen}
+        onClick={onOpen}
         className={cn(
-          'min-w-0 truncate rounded-sm text-left font-medium focus-visible:ring-1 focus-visible:ring-ring',
-          !compact && 'w-1/4 min-w-20 shrink-0'
+          'grid w-full min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 text-left text-xs focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+          compact
+            ? 'hover:bg-sidebar-accent aria-[current=true]:bg-sidebar-accent'
+            : 'hover:bg-accent aria-[current=true]:bg-accent'
         )}
       >
-        {row.title}
-      </button>
-      <div
-        className={cn(
-          'flex min-w-0 items-center gap-1',
-          compact && 'col-span-2 col-start-2 row-start-2'
-        )}
-      >
-        <Button variant="ghost-muted" size="xs" className="min-w-0 max-w-32" onClick={onHost}>
-          {current && <InboxShortcut keyLabel="f" />}
-          <span className="truncate">{row.place.label}</span>
-        </Button>
-        {row.labels[0] && (
-          <Button
-            variant="ghost-muted"
-            size="xs"
-            className="min-w-0 max-w-32"
-            onClick={() => onLabel(row.labels[0])}
+        <span
+          title={readLabel}
+          aria-label={readLabel}
+          className={cn('text-muted-foreground', unread && 'text-foreground')}
+        >
+          <UnreadIcon className={cn('size-3', unread && 'fill-current')} />
+        </span>
+        <span className="truncate font-medium">{row.title}</span>
+        <span className="text-right text-muted-foreground tabular-nums">
+          {row.at ? formatRelativeTime(Math.min(row.at, now), now, locale) : '—'}
+        </span>
+        <span className="col-span-2 col-start-2 flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          {row.project && <InboxProject project={row.project} hostId={row.place.hostId} />}
+          <span className="truncate" title={row.place.label}>
+            {row.place.label}
+          </span>
+          {branch && (
+            <span className="truncate" title={branch}>
+              {branch}
+            </span>
+          )}
+          <span
+            className={cn(
+              'shrink-0',
+              row.status === 'done' && 'text-status-success',
+              row.waiting && 'text-agent-question-text'
+            )}
+            title={status}
           >
-            {current && <InboxShortcut keyLabel="l" />}
-            <span className="truncate">{row.labels[0]}</span>
-          </Button>
+            {status}
+          </span>
+        </span>
+        {message && (
+          <span className="col-span-2 col-start-2 min-w-0">
+            <InboxMessage text={message} />
+          </span>
         )}
-      </div>
-      <span
-        className={cn(
-          'shrink-0',
-          compact && 'col-start-2 row-start-3 truncate',
-          row.waiting ? 'text-agent-question-text' : 'text-muted-foreground'
-        )}
-      >
-        {statusLabel(row.status, t)}
-      </span>
-      <span
-        className={cn(
-          'min-w-0 flex-1 truncate text-muted-foreground',
-          compact && 'col-span-2 col-start-2 row-start-4 empty:hidden'
-        )}
-        title={row.tldr ?? row.preview}
-      >
-        {row.tldr ?? row.preview}
-      </span>
-      <span
-        className={cn(
-          'shrink-0 text-muted-foreground tabular-nums',
-          compact && 'col-start-3 row-start-1 text-right'
-        )}
-      >
-        {row.at ? formatRelativeTime(Math.min(row.at, now), now, locale) : '—'}
-      </span>
+      </button>
     </li>
   )
 }

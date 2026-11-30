@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { findKeybindingConflicts } from '../../../../../shared/keybindings/formatting'
 import { keybindingMatchesAction } from '../../../../../shared/keybindings/matching'
 import { inboxKeyCommand } from './inbox-keyboard'
-import { visibleInboxRows, type InboxRow } from './inbox-model'
+import { inboxMessage, visibleInboxRows, type InboxRow } from './inbox-model'
 
 function row(
   key: string,
@@ -16,7 +16,6 @@ function row(
     key,
     title: key,
     place: { key: host, label: host, hostId: host, target: { kind: 'local' } },
-    labels: [],
     at,
     activityAt: at,
     status: waiting ? 'waiting' : 'done',
@@ -42,7 +41,6 @@ test('orders every match by recency and intersects unread, Needs me and host', (
     needsMe: false,
     unreadOnly: false,
     host: null,
-    label: null,
     query: ''
   }
   const marks = {
@@ -82,7 +80,7 @@ test('Inbox commands leave text input, native controls and modified app shortcut
   inbox.append(search, button)
   let command: ReturnType<typeof inboxKeyCommand>
   inbox.addEventListener('keydown', (event) => {
-    command = inboxKeyCommand(event, inbox, search)
+    command = inboxKeyCommand(event, inbox)
   })
   function press(target: HTMLElement, key: string, options?: KeyboardEventInit) {
     command = null
@@ -101,7 +99,8 @@ test('Inbox commands leave text input, native controls and modified app shortcut
   expect(press(inbox, 'z')).toBe('undo')
   expect(press(button, 'Enter')).toBeNull()
   expect(press(search, 'u')).toBeNull()
-  expect(press(search, 'Escape')).toBe('back')
+  expect(press(search, 'Escape')).toBeNull()
+  expect(press(inbox, 'Escape')).toBeNull()
   expect(press(inbox, 'u', { metaKey: true })).toBeNull()
   expect(press(inbox, 'u', { ctrlKey: true })).toBeNull()
   expect(press(inbox, 'u', { repeat: true })).toBeNull()
@@ -128,4 +127,10 @@ test('Focus Inbox has a conflict-free chord that works in terminal-first mode', 
       })
     ).toEqual([])
   }
+})
+
+test('strips only a leading TLDR header and preserves Markdown in the body', () => {
+  expect(inboxMessage({ tldr: '**TLDR:** ✅ Fixed `main`', preview: '' })).toBe('✅ Fixed `main`')
+  expect(inboxMessage({ preview: 'tldr: **Fixed**' })).toBe('**Fixed**')
+  expect(inboxMessage({ preview: 'Document the TLDR: format' })).toBe('Document the TLDR: format')
 })

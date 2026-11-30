@@ -43,7 +43,7 @@ function botRow(
     title,
     at,
     activityAt: at,
-    labels: [bot.name],
+    project: { name: bot.name },
     status: 'waiting',
     waiting: true,
     unread: null,
@@ -244,7 +244,7 @@ export function mergeInboxRows(
     if (existing) {
       rows.set(existing.key, {
         ...existing,
-        labels: [...new Set([...existing.labels, ...botRow.labels])]
+        project: existing.project ?? botRow.project
       })
     } else if (botRow.waiting || botRow.destination.kind === 'chat') {
       const key = botRow.replaces ?? botRow.key

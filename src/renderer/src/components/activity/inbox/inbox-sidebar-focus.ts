@@ -32,7 +32,7 @@ export function forgetInboxSidebarFocus(): void {
   updateVisit(null)
 }
 
-export function restoreInboxSidebarFocus(): boolean {
+function restoreInboxSidebarFocus(): boolean {
   const previous = visit
   if (!previous) {
     return false

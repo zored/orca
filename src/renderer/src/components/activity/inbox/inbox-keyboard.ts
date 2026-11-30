@@ -11,7 +11,6 @@ const LAYOUT_KEYS: Record<string, string> = {
   л: 'k',
   с: 'c',
   а: 'f',
-  д: 'l',
   к: 'r',
   ы: 's',
   п: 'g',
@@ -29,9 +28,7 @@ const COMMANDS = {
   u: 'unread',
   h: 'hosts',
   f: 'row-host',
-  l: 'label',
   '/': 'search',
-  escape: 'back',
   z: 'undo',
   c: 'clear',
   r: 'retry',
@@ -52,11 +49,7 @@ const COMMANDS = {
 type InboxCommand = (typeof COMMANDS)[keyof typeof COMMANDS] | 'archive'
 const keyCommands = new Map<string, InboxCommand>(Object.entries(COMMANDS))
 
-export function inboxKeyCommand(
-  event: KeyboardEvent,
-  scope: Element,
-  search: HTMLInputElement | null = null
-): InboxCommand | null {
+export function inboxKeyCommand(event: KeyboardEvent, scope: Element): InboxCommand | null {
   const target = event.target
   if (
     event.defaultPrevented ||
@@ -69,9 +62,6 @@ export function inboxKeyCommand(
     hasVisibleOverlay({ ignoreDismissed: true })
   ) {
     return null
-  }
-  if (target === search && event.key === 'Escape') {
-    return 'back'
   }
   if (isEditableTarget(target) || target.closest(`${INPUT_PROXY_SELECTOR}, .monaco-editor`)) {
     return null

@@ -5,12 +5,11 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { acknowledgeInboxRow, canSleepInboxRow, openInboxRow, sleepInboxRow } from './inbox-actions'
 import { inboxKeyCommand } from './inbox-keyboard'
-import { restoreInboxSidebarFocus } from './inbox-sidebar-focus'
 import { ALL_HOSTS, InboxToolbar } from './InboxToolbar'
 import { useInboxMarks } from './inbox-local-state'
 import { visibleInboxRows, type InboxCoverage, type InboxPlace, type InboxRow } from './inbox-model'
 
-import { coverageLabel, InboxRow as InboxRowView, InboxShortcut, statusLabel } from './InboxRow'
+import { coverageLabel, InboxRow as InboxRowView, InboxShortcut } from './InboxRow'
 
 export function InboxPanel({
   rows,
@@ -36,7 +35,6 @@ export function InboxPanel({
   const [hostPickerOpen, setHostPickerOpen] = useState(false)
   const [archive, setArchive] = useState(false)
   const [host, setHost] = useState(ALL_HOSTS)
-  const [label, setLabel] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [showChildren, setShowChildren] = useState(false)
@@ -54,7 +52,6 @@ export function InboxPanel({
       needsMe,
       unreadOnly,
       host: effectiveHost === ALL_HOSTS ? null : effectiveHost,
-      label,
       query
     },
     marks
@@ -110,31 +107,8 @@ export function InboxPanel({
   const toggleHost = (key: string): void => {
     setHost(effectiveHost === key ? ALL_HOSTS : key)
   }
-  const toggleLabel = (value: string): void => {
-    setLabel(label === value ? null : value)
-  }
-  const clearLayer = (): void => {
-    if (showChildren) {
-      setShowChildren(false)
-    } else if (query || document.activeElement === search.current) {
-      setQuery('')
-      list.current?.focus()
-    } else if (label) {
-      setLabel(null)
-    } else if (effectiveHost !== ALL_HOSTS) {
-      setHost(ALL_HOSTS)
-    } else if (archive) {
-      setArchive(false)
-    } else if (unreadOnly) {
-      setUnreadOnly(false)
-    } else if (needsMe) {
-      setNeedsMe(false)
-    } else {
-      onBack?.()
-    }
-  }
   const handleKey = (event: KeyboardEvent): void => {
-    const command = inboxKeyCommand(event.nativeEvent, event.currentTarget, search.current)
+    const command = inboxKeyCommand(event.nativeEvent, event.currentTarget)
     switch (command) {
       case 'all':
         setNeedsMe(false)
@@ -154,17 +128,9 @@ export function InboxPanel({
           toggleHost(focused.place.key)
         }
         break
-      case 'label':
-        setLabel(label ? null : (focused?.labels[0] ?? null))
-        break
       case 'search':
         search.current?.focus()
         search.current?.select()
-        break
-      case 'back':
-        if (event.target === search.current || !sidebar || !restoreInboxSidebarFocus()) {
-          clearLayer()
-        }
         break
       case 'archive':
         setArchive(!archive)
@@ -270,8 +236,6 @@ export function InboxPanel({
         query={query}
         onQueryChange={setQuery}
         searchRef={search}
-        label={label}
-        onClearLabel={() => setLabel(null)}
         archive={archive}
         onArchiveChange={setArchive}
         canUndo={marks.canUndo}
@@ -295,14 +259,37 @@ export function InboxPanel({
           </Button>
         </div>
       )}
+      <div
+        ref={list}
+        data-sidebar-inbox-list={sidebar ? '' : undefined}
+        tabIndex={0}
+        aria-label={t('activity.inbox.rows', 'Inbox rows')}
+        className="min-h-0 flex-1 overflow-auto scrollbar-sleek focus:outline-none"
+      >
+        {visible.length === 0 && (
+          <p className="p-3 text-xs text-muted-foreground">
+            {t('activity.inbox.empty', 'No matching activity')}
+          </p>
+        )}
+        <ul>
+          {visible.map((row) => (
+            <InboxRowView
+              key={row.key}
+              row={row}
+              now={now}
+              unread={marks.unread(row)}
+              current={row.key === focused?.key}
+              compact={sidebar}
+              buttonRef={row.key === focused?.key ? selected : undefined}
+              onSelect={() => setSelectedKey(row.key)}
+              onOpen={() => open(row)}
+            />
+          ))}
+        </ul>
+      </div>
       {focused && (
-        <div className="shrink-0 border-b border-border bg-card px-3 py-2 text-card-foreground">
+        <div className="shrink-0 border-t border-border px-3 py-1">
           <div className="flex flex-wrap items-center gap-1">
-            <h2
-              className={cn('min-w-0 flex-1 truncate text-sm font-medium', sidebar && 'basis-full')}
-            >
-              {focused.title}
-            </h2>
             <Button
               variant="ghost"
               size="xs"
@@ -334,16 +321,7 @@ export function InboxPanel({
                 {t('activity.inbox.sleep', 'Sleep pane')}
               </Button>
             )}
-            <Button variant="secondary" size="xs" onClick={() => open(focused)}>
-              <InboxShortcut keyLabel="↵" />
-              {focused.waiting
-                ? t('activity.inbox.respond', 'Respond')
-                : t('activity.inbox.open', 'Open')}
-            </Button>
           </div>
-          <p className="mt-1 max-h-16 overflow-auto whitespace-pre-wrap break-words text-xs text-muted-foreground scrollbar-sleek">
-            {focused.preview || statusLabel(focused.status, t)}
-          </p>
           {showChildren && (
             <ul className="mt-1 max-h-24 overflow-auto text-xs scrollbar-sleek">
               {focused.children.length > 0 ? (
@@ -359,42 +337,14 @@ export function InboxPanel({
           )}
         </div>
       )}
-      <div
-        ref={list}
-        data-sidebar-inbox-list={sidebar ? '' : undefined}
-        tabIndex={0}
-        aria-label={t('activity.inbox.rows', 'Inbox rows')}
-        className="min-h-0 flex-1 overflow-auto scrollbar-sleek focus:outline-none"
-      >
-        {visible.length === 0 && (
-          <p className="p-3 text-xs text-muted-foreground">
-            {t('activity.inbox.empty', 'No matching activity')}
-          </p>
-        )}
-        <ul>
-          {visible.map((row) => (
-            <InboxRowView
-              key={row.key}
-              row={row}
-              now={now}
-              unread={marks.unread(row)}
-              current={row.key === focused?.key}
-              compact={sidebar}
-              buttonRef={row.key === focused?.key ? selected : undefined}
-              onSelect={() => setSelectedKey(row.key)}
-              onOpen={() => open(row)}
-              onHost={() => toggleHost(row.place.key)}
-              onLabel={toggleLabel}
-            />
-          ))}
-        </ul>
-      </div>
       <div className="flex shrink-0 items-center gap-1.5 border-t border-border px-3 py-1 text-2xs text-muted-foreground">
         <InboxShortcut keyLabel="j / k" />
         <InboxShortcut keyLabel="↓ / ↑" />
         {t('activity.inbox.move', 'Move')}
-        <InboxShortcut keyLabel="Esc" />
-        {t('activity.inbox.back', 'Back')}
+        <InboxShortcut keyLabel="↵" />
+        {t('activity.inbox.open', 'Open')}
+        <InboxShortcut keyLabel="f" />
+        {t('activity.inbox.host', 'Host')}
       </div>
     </section>
   )
