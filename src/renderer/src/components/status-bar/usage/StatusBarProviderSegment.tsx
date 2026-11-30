@@ -33,8 +33,8 @@ import { useTranslate, useIntlLocale, type Translate } from '@/i18n/use-translat
 import { getStatusBarUsageSections } from '../composition/status-bar-usage-sections'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import {
-  ClaudeStatusBarMeter,
   getStatusBarResetTimes,
+  ProviderStatusBarMeter,
   StatusBarResetCountdowns
 } from './status-bar-usage-window'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -331,6 +331,11 @@ export function ProviderSegment({
     !isUsageStatusNotice(p) &&
     (!calm || calmClock - p.updatedAt > CALM_STALE_USAGE_MAX_AGE_MS)
   const showBalance = isExtraUsageActive(p)
+  const showWindowMeter =
+    !template &&
+    !compact &&
+    sections.length > 0 &&
+    (provider === 'claude' || (compactBar && provider === 'codex'))
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
@@ -346,8 +351,8 @@ export function ProviderSegment({
       title={compactTitle}
     >
       <ProviderIcon provider={provider} />
-      {!template && !compact && p.provider === 'claude' && sections.length > 0 ? (
-        <ClaudeStatusBarMeter limits={p} display={display} now={now} compact={compactBar} />
+      {showWindowMeter ? (
+        <ProviderStatusBarMeter limits={p} display={display} now={now} compact={compactBar} />
       ) : !template && mode === 'verbose' && tightest && !compact ? (
         <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
       ) : null}

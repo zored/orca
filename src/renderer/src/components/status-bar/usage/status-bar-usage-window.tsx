@@ -44,12 +44,12 @@ export function StatusBarResetCountdowns({
   ) : null
 }
 
-export function StatusBarWindowMeter({
+function StatusBarWindowMeter({
   window,
   label,
   display,
   now,
-  compact = false,
+  compact,
   scopedWindow,
   className
 }: {
@@ -57,9 +57,9 @@ export function StatusBarWindowMeter({
   label: string
   display: UsagePercentageDisplay
   now: number
-  compact?: boolean
+  compact: boolean
   scopedWindow?: { window: RateLimitWindow; label: string }
-  className?: string
+  className: string
 }): React.JSX.Element {
   const t = useTranslate()
   const pace = usagePace(window, now)
@@ -74,25 +74,20 @@ export function StatusBarWindowMeter({
     .filter(Boolean)
     .join(' · ')
   return (
-    <span
-      title={title}
-      className={cn(
-        'inline-grid self-stretch',
-        className ?? (compact ? METER_COLUMNS.compact : METER_COLUMNS.detailed)
-      )}
-    >
+    <span title={title} className="inline-grid w-full self-stretch">
       <UsageBar
         usedPercent={window.usedPercent}
         display={display}
         paceUsedPercent={pace}
         scopedUsedPercent={scopedWindow?.window.usedPercent}
-        className="min-h-1.5 w-full rounded-none"
+        compact={compact}
+        className={className}
       />
     </span>
   )
 }
 
-export function ClaudeStatusBarMeter({
+export function ProviderStatusBarMeter({
   limits: { session, weekly, fableWeekly },
   display,
   now,
@@ -106,12 +101,14 @@ export function ClaudeStatusBarMeter({
   const t = useTranslate()
   const fableLabel = t('auto.components.status.bar.StatusBar.a79c64f87e', 'Fable')
   const weeklyTrack = weekly ?? fableWeekly
+  const trackClass = compact ? 'h-1.5' : 'min-h-1.5 rounded-none'
   return (
     <span
       className={cn(
-        'inline-grid gap-px self-stretch',
+        'inline-grid gap-px',
+        compact ? 'self-center' : 'self-stretch',
         compact ? METER_COLUMNS.compact : METER_COLUMNS.detailed,
-        session && weeklyTrack && 'grid-rows-[minmax(6px,3fr)_minmax(6px,1fr)]'
+        !compact && session && weeklyTrack && 'grid-rows-[minmax(6px,3fr)_minmax(6px,1fr)]'
       )}
     >
       {session ? (
@@ -120,7 +117,8 @@ export function ClaudeStatusBarMeter({
           label={formatRateLimitWindowChipLabel(session)}
           display={display}
           now={now}
-          className="w-full"
+          compact={compact}
+          className={trackClass}
         />
       ) : null}
       {weeklyTrack ? (
@@ -132,7 +130,8 @@ export function ClaudeStatusBarMeter({
           }
           display={display}
           now={now}
-          className="w-full"
+          compact={compact}
+          className={compact && session ? 'h-0.75' : trackClass}
         />
       ) : null}
     </span>

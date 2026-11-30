@@ -24,6 +24,7 @@ export function UsageBar({
   tone = 'plain',
   paceUsedPercent,
   scopedUsedPercent,
+  compact = false,
   className,
   trackClassName = 'bg-muted'
 }: {
@@ -32,6 +33,7 @@ export function UsageBar({
   tone?: UsageBarTone
   paceUsedPercent?: number
   scopedUsedPercent?: number
+  compact?: boolean
   className?: string
   trackClassName?: string
 }): React.JSX.Element {
@@ -48,12 +50,18 @@ export function UsageBar({
     >
       {pace !== undefined ? (
         <span
-          className="absolute inset-y-0 start-0 bg-muted-foreground/15"
+          className={cn(
+            'absolute inset-y-0 start-0',
+            compact ? 'z-10 border-e border-muted-foreground/50' : 'bg-muted-foreground/15'
+          )}
           style={{ width: `${pace}%` }}
         />
       ) : null}
       <span
-        className={`relative block h-full rounded-[inherit] transition-[width] duration-300 motion-reduce:transition-none ${usageBarClass(usedPercent, tone)}`}
+        className={cn(
+          'relative block h-full rounded-[inherit] transition-[width] duration-300 motion-reduce:transition-none',
+          compact ? 'bg-muted-foreground/70' : usageBarClass(usedPercent, tone)
+        )}
         style={{ width: `${getDisplayedUsagePercentage(usedPercent, display)}%` }}
       />
       {scopedUsedPercent !== undefined ? (
