@@ -15,7 +15,10 @@ import type { SimulatorPaletteSearchResult } from '@/lib/simulator/search/simula
 import type { WorkspaceTabPaletteSearchResult } from '@/lib/workspace/search/tabs/workspace-tab-palette-results'
 import type { CmdJActionResult, CmdJSettingsResult } from '@/components/cmd-j/palette-results'
 import type { CmdJProjectSearchResult } from '@/components/cmd-j/palette-project-results'
-import { getUnavailableQuickActionMessage } from '../../cmd-j/quick-action-context'
+import {
+  getQuickActionErrorMessage,
+  getUnavailableQuickActionMessage
+} from '../../cmd-j/quick-action-context'
 import { getSettingsTargetFromSectionId } from '../worktree-jump-palette-settings-target'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { useAppStore } from '@/store/index'
@@ -189,32 +192,25 @@ export function useWorktreeJumpPaletteSelectionActions({
       dismissForSelection()
       const context = buildQuickActionContext()
       void action
-        .run(context)
+        .run({ ...context, focusOrigin: previousFocusElementRef.current })
         .then((result) => {
           if (result.status === 'unavailable') {
             toast.error(getUnavailableQuickActionMessage(action.title, result.reason))
-            return
-          }
-          if (action.id === 'create-workspace') {
-            recordFeatureInteraction('cmd-j-create-workspace')
-            return
-          }
-          recordFeatureInteraction('cmd-j-quick-action')
-        })
-        .catch((error: unknown) => {
-          if (!action.id.startsWith('plugin:')) {
-            toast.error(error instanceof Error ? error.message : String(error))
-            return
-          }
-          toast.error(
-            translate(
-              'auto.components.WorktreeJumpPalette.pluginCommandFailed',
-              'Could not run the plugin command.'
+          } else {
+            recordFeatureInteraction(
+              action.id === 'create-workspace' ? 'cmd-j-create-workspace' : 'cmd-j-quick-action'
             )
-          )
+          }
         })
+        .catch((error: unknown) => toast.error(getQuickActionErrorMessage(action.id, error)))
     },
-    [buildQuickActionContext, dismissForSelection, liveQueryRef, recordFeatureInteraction]
+    [
+      buildQuickActionContext,
+      dismissForSelection,
+      liveQueryRef,
+      previousFocusElementRef,
+      recordFeatureInteraction
+    ]
   )
   const handleSelectProjectTarget = useCallback(
     (result: CmdJProjectSearchResult) => {

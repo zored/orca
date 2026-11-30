@@ -5,6 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { SidebarHeaderActions } from './sidebar-header-actions'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/group-keys'
+import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -41,6 +42,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   projectsCollapseTarget
 }: SidebarHeaderProps) {
   const t = useTranslate()
+  const inboxFocusShortcut = useOptionalShortcutLabel('sidebar.inbox.focus')
   // Subscribe this memoized header to locale changes before using translate().
   useTranslation()
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
@@ -146,6 +148,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6}>
                   {activityLabel}
+                  {inboxFocusShortcut && (
+                    <span className="ml-1.5 text-background/60">{inboxFocusShortcut}</span>
+                  )}
                 </TooltipContent>
               </Tooltip>
               {hasOpenedIntro ? (

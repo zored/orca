@@ -1,5 +1,6 @@
 import React, { useId } from 'react'
 import { Bell } from 'lucide-react'
+import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
 import { useActivityInboxDot } from '@/components/activity/inbox/use-activity-inbox-dot'
 import {
@@ -26,8 +27,16 @@ export function ActivityRailButton({
   const t = useTranslate()
   const label = t('appRail.activity', 'Activity')
   const dotId = useId()
+  const inboxFocusShortcut = useOptionalShortcutLabel('sidebar.inbox.focus')
   return (
-    <RailItem tooltip={label}>
+    <RailItem
+      tooltip={
+        <>
+          {label}
+          {inboxFocusShortcut && <span className="text-background/60">{inboxFocusShortcut}</span>}
+        </>
+      }
+    >
       <AppRailButton
         itemId="activity"
         className="relative"

@@ -26,10 +26,15 @@ export function getWorktreeCommandItems(
         icon: Command,
         verbKeywords: [definition.title, ...definition.searchKeywords],
         isAvailable: () => ({ available: true as const }),
-        run: async () =>
-          dispatchAppCommand(actionId, 'app-palette')
+        run: async ({ focusOrigin }: CmdJQuickActionContext) => {
+          if (actionId === 'sidebar.inbox.focus') {
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+            focusOrigin?.focus({ preventScroll: true })
+          }
+          return dispatchAppCommand(actionId, 'app-palette')
             ? { status: 'ok' as const }
             : { status: 'unavailable' as const, reason: 'client-action-unsupported' as const }
+        }
       }
     }),
     ...buildPluginQuickActions(pluginCommands).filter(

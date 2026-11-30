@@ -219,7 +219,8 @@ export function useGlobalKeybindings(args: {
       for (const actionId of [
         'sidebar.childWorkspaces.toggle',
         'sidebar.revealCurrent',
-        'sidebar.activity.toggle'
+        'sidebar.activity.toggle',
+        'sidebar.inbox.focus'
       ] as const) {
         if (matchAppShortcut(actionId) && handlers.get(actionId)?.()) {
           return

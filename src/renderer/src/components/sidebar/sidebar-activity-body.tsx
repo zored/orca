@@ -3,6 +3,10 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { selectRailPageHidesWorkspaceList } from '@/components/app-rail/app-rail-layout'
+import {
+  forgetInboxSidebarFocus,
+  useInboxSidebarVisit
+} from '../activity/inbox/inbox-sidebar-focus'
 import { InboxViewTabs } from '../activity/inbox/inbox-view-tabs'
 import type { SidebarAgentsListProps } from '../activity/sidebar/SidebarAgentsList'
 
@@ -16,7 +20,14 @@ export function SidebarActivityBody({
 }: SidebarAgentsListProps & { inbox: boolean }): React.JSX.Element | null {
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const t = useTranslate()
-  const [showInbox, setShowInbox] = useState(true)
+  const [inboxSelected, setInboxSelected] = useState(true)
+  const showInbox = useInboxSidebarVisit() || inboxSelected
+  const setShowInbox = (selected: boolean): void => {
+    if (!selected) {
+      forgetInboxSidebarFocus()
+    }
+    setInboxSelected(selected)
+  }
   const activityTab = useRef<HTMLButtonElement>(null)
   const active = props.active && !hiddenByRailPage
   return (
@@ -33,7 +44,7 @@ export function SidebarActivityBody({
           />
           {showInbox ? (
             <RobboActivityInbox
-              compact
+              sidebar
               onBack={() => {
                 setShowInbox(false)
                 activityTab.current?.focus()

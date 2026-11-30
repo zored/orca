@@ -32,6 +32,7 @@ export type CmdJActiveGroupSnapshot = {
 }
 
 export type CmdJQuickActionContext = {
+  focusOrigin?: HTMLElement | null
   activeView: AppState['activeView']
   activeWorktreeId: string | null
   activeWorktree: Worktree | null
@@ -259,4 +260,14 @@ export function getUnavailableQuickActionMessage(
         options
       )
   }
+}
+
+export function getQuickActionErrorMessage(actionId: string, error: unknown): string {
+  if (actionId.startsWith('plugin:')) {
+    return translate(
+      'auto.components.WorktreeJumpPalette.pluginCommandFailed',
+      'Could not run the plugin command.'
+    )
+  }
+  return error instanceof Error ? error.message : String(error)
 }

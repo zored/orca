@@ -274,5 +274,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     scope: 'global',
     searchKeywords: ['shortcut', 'sidebar', 'activity', 'agents'],
     defaultBindings: platformBindings([])
+  },
+  {
+    id: 'sidebar.inbox.focus',
+    title: 'Focus Inbox',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'activity', 'inbox', 'focus'],
+    defaultBindings: { darwin: ['Mod+Shift+U'], linux: ['Mod+Shift+F8'], win32: ['Mod+Shift+F8'] },
+    allowInTerminal: true,
+    runsInChatPrompt: true
   }
 ]

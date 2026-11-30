@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from 'vitest'
+import { findKeybindingConflicts } from '../../../../../shared/keybindings/formatting'
+import { keybindingMatchesAction } from '../../../../../shared/keybindings/matching'
 import { inboxKeyCommand } from './inbox-keyboard'
 import { visibleInboxRows, type InboxRow } from './inbox-model'
 
@@ -104,4 +106,26 @@ test('Inbox commands leave text input, native controls and modified app shortcut
   expect(press(inbox, 'u', { ctrlKey: true })).toBeNull()
   expect(press(inbox, 'u', { repeat: true })).toBeNull()
   expect(press(outside, 'u')).toBeNull()
+})
+
+test('Focus Inbox has a conflict-free chord that works in terminal-first mode', () => {
+  const id = 'sidebar.inbox.focus'
+  for (const platform of ['darwin', 'linux', 'win32'] as const) {
+    const chord =
+      platform === 'darwin'
+        ? { key: 'U', code: 'KeyU', shiftKey: true, metaKey: true }
+        : { key: 'F8', code: 'F8', shiftKey: true, ctrlKey: true }
+    expect(
+      keybindingMatchesAction(id, chord, platform, undefined, {
+        context: 'terminal',
+        terminalShortcutPolicy: 'terminal-first'
+      })
+    ).toBe(true)
+    expect(
+      findKeybindingConflicts(platform, undefined, {
+        includeMainProcessInterception: true,
+        relevantActionIds: [id]
+      })
+    ).toEqual([])
+  }
 })

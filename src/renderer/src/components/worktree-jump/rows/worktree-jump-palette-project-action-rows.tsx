@@ -1,5 +1,7 @@
 import type React from 'react'
 import { FolderTree } from 'lucide-react'
+import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { CommandItem } from '@/components/ui/command'
 import { RepoMark } from '@/components/repo/RepoMark'
 import { getPaletteHostBadge } from '@/components/cmd-j/palette-host-badge'
@@ -115,6 +117,12 @@ export function WorktreeJumpPaletteActionRow({
           {result.description}
         </div>
       </div>
+      {result.id === 'sidebar.inbox.focus' && <InboxFocusShortcut />}
     </CommandItem>
   )
+}
+
+function InboxFocusShortcut(): React.JSX.Element | null {
+  const [shortcut] = useShortcutKeyComboDetails('sidebar.inbox.focus')
+  return shortcut ? <ShortcutKeyCombo {...shortcut} size="compact" /> : null
 }

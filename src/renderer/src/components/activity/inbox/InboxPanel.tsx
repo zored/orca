@@ -5,6 +5,7 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { acknowledgeInboxRow, canSleepInboxRow, openInboxRow, sleepInboxRow } from './inbox-actions'
 import { inboxKeyCommand } from './inbox-keyboard'
+import { restoreInboxSidebarFocus } from './inbox-sidebar-focus'
 import { ALL_HOSTS, InboxToolbar } from './InboxToolbar'
 import { useInboxMarks } from './inbox-local-state'
 import { visibleInboxRows, type InboxCoverage, type InboxPlace, type InboxRow } from './inbox-model'
@@ -16,7 +17,7 @@ export function InboxPanel({
   coverage,
   now,
   onRetry,
-  compact = false,
+  sidebar = false,
   onBack,
   onOpen = openInboxRow
 }: {
@@ -24,7 +25,7 @@ export function InboxPanel({
   coverage: ReadonlyMap<string, { place: InboxPlace; status: InboxCoverage }>
   now: number
   onRetry: () => void
-  compact?: boolean
+  sidebar?: boolean
   onBack?: () => void
   onOpen?: (row: InboxRow) => Promise<boolean>
 }): React.JSX.Element {
@@ -154,18 +155,16 @@ export function InboxPanel({
         }
         break
       case 'label':
-        if (label) {
-          setLabel(null)
-        } else if (focused?.labels[0]) {
-          toggleLabel(focused.labels[0])
-        }
+        setLabel(label ? null : (focused?.labels[0] ?? null))
         break
       case 'search':
         search.current?.focus()
         search.current?.select()
         break
       case 'back':
-        clearLayer()
+        if (event.target === search.current || !sidebar || !restoreInboxSidebarFocus()) {
+          clearLayer()
+        }
         break
       case 'archive':
         setArchive(!archive)
@@ -253,10 +252,11 @@ export function InboxPanel({
     <section
       aria-label={t('activity.inbox.title', 'Inbox')}
       onKeyDown={handleKey}
-      className={cn('flex min-h-0 flex-1 flex-col', !compact && 'bg-background')}
+      data-sidebar-inbox={sidebar ? '' : undefined}
+      className={cn('flex min-h-0 flex-1 flex-col', !sidebar && 'bg-background')}
     >
       <InboxToolbar
-        compact={compact}
+        compact={sidebar}
         needsMe={needsMe}
         onNeedsMeChange={setNeedsMe}
         unreadOnly={unreadOnly}
@@ -299,7 +299,7 @@ export function InboxPanel({
         <div className="shrink-0 border-b border-border bg-card px-3 py-2 text-card-foreground">
           <div className="flex flex-wrap items-center gap-1">
             <h2
-              className={cn('min-w-0 flex-1 truncate text-sm font-medium', compact && 'basis-full')}
+              className={cn('min-w-0 flex-1 truncate text-sm font-medium', sidebar && 'basis-full')}
             >
               {focused.title}
             </h2>
@@ -361,6 +361,7 @@ export function InboxPanel({
       )}
       <div
         ref={list}
+        data-sidebar-inbox-list={sidebar ? '' : undefined}
         tabIndex={0}
         aria-label={t('activity.inbox.rows', 'Inbox rows')}
         className="min-h-0 flex-1 overflow-auto scrollbar-sleek focus:outline-none"
@@ -378,7 +379,7 @@ export function InboxPanel({
               now={now}
               unread={marks.unread(row)}
               current={row.key === focused?.key}
-              compact={compact}
+              compact={sidebar}
               buttonRef={row.key === focused?.key ? selected : undefined}
               onSelect={() => setSelectedKey(row.key)}
               onOpen={() => open(row)}

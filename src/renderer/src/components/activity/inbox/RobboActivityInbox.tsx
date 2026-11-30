@@ -13,10 +13,10 @@ import { inboxKey, type InboxCoverage, type InboxPlace } from './inbox-model'
 import { InboxPanel } from './InboxPanel'
 
 export default function RobboActivityInbox({
-  compact = false,
+  sidebar = false,
   onBack
 }: {
-  compact?: boolean
+  sidebar?: boolean
   onBack?: () => void
 }): React.JSX.Element {
   const sources = useInboxSources()
@@ -104,7 +104,7 @@ export default function RobboActivityInbox({
         rows={rows}
         coverage={coverage}
         now={now}
-        compact={compact}
+        sidebar={sidebar}
         onBack={onBack}
         onRetry={() => {
           setAttempt((value) => value + 1)

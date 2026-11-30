@@ -33,6 +33,7 @@ export type KeybindingActionId =
   | 'worktree.commands'
   | 'sidebar.revealCurrent'
   | 'sidebar.activity.toggle'
+  | 'sidebar.inbox.focus'
   | 'worktree.navigateUp'
   | 'worktree.navigateDown'
   | 'app.settings'

@@ -1,3 +1,4 @@
+import { toggleInboxSidebarFocus } from '@/components/activity/inbox/inbox-sidebar-focus'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import {
@@ -50,6 +51,14 @@ export function createSidebarAppCommandHandlers({
           )
           store.setSidebarOpen(true)
         })
+    ],
+    [
+      'sidebar.inbox.focus',
+      () =>
+        !creationLayoutActive &&
+        modalOutsidePalette() === 'none' &&
+        useAppStore.getState().activeView === 'terminal' &&
+        claim('sidebar.inbox.focus', toggleInboxSidebarFocus)
     ],
     [
       'sidebar.childWorkspaces.toggle',
