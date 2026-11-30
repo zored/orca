@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store/index'
+import { cn } from '@/lib/class-names'
 import { resolveStatusBarUsageTemplate } from '../../../../../shared/status-bar/status-bar-usage-format'
 import { buildUsageFormatValues, renderUsageFormatTemplate } from './usage-format-template'
 import { AlertTriangle } from 'lucide-react'
@@ -233,7 +234,10 @@ type ProviderSegmentProps = {
 export function ClippedRowProviderSegment(props: ProviderSegmentProps): React.JSX.Element {
   const [ref, onScreen] = useSectionOnScreen('viewport')
   return (
-    <span ref={ref} className="inline-flex items-center">
+    <span
+      ref={ref}
+      className={cn('inline-flex items-center', props.barMode === 'compact' && 'self-stretch')}
+    >
       <ProviderSegment {...props} countdownActive={onScreen} showResetCountdowns />
     </span>
   )
@@ -346,7 +350,9 @@ export function ProviderSegment({
   return (
     <span
       className={
-        compactBar ? 'inline-flex items-center gap-[5px]' : 'inline-flex items-center gap-1.5'
+        compactBar
+          ? 'inline-flex items-center gap-[5px] self-stretch'
+          : 'inline-flex items-center gap-1.5'
       }
       title={compactTitle}
     >

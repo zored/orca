@@ -16,7 +16,7 @@ import { usagePace, usagePaceLabel } from './usage-pace'
 import { formatLocalizedResetDuration } from './usage-reset-caption'
 
 const METER_COLUMNS = {
-  compact: 'grid-cols-[var(--usage-meter-width,250px)]',
+  compact: 'grid-cols-[125px]',
   detailed: 'grid-cols-[minmax(1.75rem,var(--usage-meter-width,1.75rem))]'
 }
 
@@ -50,8 +50,7 @@ function StatusBarWindowMeter({
   display,
   now,
   compact,
-  scopedWindow,
-  className
+  scopedWindow
 }: {
   window: RateLimitWindow
   label: string
@@ -59,7 +58,6 @@ function StatusBarWindowMeter({
   now: number
   compact: boolean
   scopedWindow?: { window: RateLimitWindow; label: string }
-  className: string
 }): React.JSX.Element {
   const t = useTranslate()
   const pace = usagePace(window, now)
@@ -81,7 +79,7 @@ function StatusBarWindowMeter({
         paceUsedPercent={pace}
         scopedUsedPercent={scopedWindow?.window.usedPercent}
         compact={compact}
-        className={className}
+        className={compact ? undefined : 'min-h-1.5 rounded-none'}
       />
     </span>
   )
@@ -101,14 +99,14 @@ export function ProviderStatusBarMeter({
   const t = useTranslate()
   const fableLabel = t('auto.components.status.bar.StatusBar.a79c64f87e', 'Fable')
   const weeklyTrack = weekly ?? fableWeekly
-  const trackClass = compact ? 'h-1.5' : 'min-h-1.5 rounded-none'
   return (
     <span
       className={cn(
-        'inline-grid gap-px',
-        compact ? 'self-center' : 'self-stretch',
+        'inline-grid gap-px self-stretch',
         compact ? METER_COLUMNS.compact : METER_COLUMNS.detailed,
-        !compact && session && weeklyTrack && 'grid-rows-[minmax(6px,3fr)_minmax(6px,1fr)]'
+        session &&
+          weeklyTrack &&
+          (compact ? 'grid-rows-[2fr_1fr]' : 'grid-rows-[minmax(6px,3fr)_minmax(6px,1fr)]')
       )}
     >
       {session ? (
@@ -118,7 +116,6 @@ export function ProviderStatusBarMeter({
           display={display}
           now={now}
           compact={compact}
-          className={trackClass}
         />
       ) : null}
       {weeklyTrack ? (
@@ -131,7 +128,6 @@ export function ProviderStatusBarMeter({
           display={display}
           now={now}
           compact={compact}
-          className={compact && session ? 'h-0.75' : trackClass}
         />
       ) : null}
     </span>

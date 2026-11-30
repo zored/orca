@@ -112,10 +112,14 @@ export function StatusBarUsageArea({
       data-usage-area=""
       className={cn(
         'relative flex flex-1 items-center overflow-clip [overflow-clip-margin:3px]',
+        compactBar && 'self-stretch',
         hasVisibleUsageMeters ? 'min-w-16' : 'min-w-0'
       )}
     >
-      <div data-usage-row="" className="flex shrink-0 items-center gap-3">
+      <div
+        data-usage-row=""
+        className={cn('flex shrink-0 items-center gap-3', compactBar && 'self-stretch')}
+      >
         {isEmptyUsageState ? (
           showEmptyUsageCta ? (
             <StatusBarUsageEmptyCta remoteOwner={remoteOwner} />
@@ -132,8 +136,8 @@ export function StatusBarUsageArea({
                   type="button"
                   data-usage-trigger=""
                   className={cn(
-                    'inline-flex items-center rounded px-1 py-0.5 hover:bg-accent/70',
-                    compactBar ? 'gap-3.5' : 'gap-3'
+                    'inline-flex items-center rounded px-1 hover:bg-accent/70',
+                    compactBar ? 'gap-3.5 self-stretch' : 'gap-3 py-0.5'
                   )}
                   aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
                   aria-describedby={alertDescription ? alertDescriptionId : undefined}
