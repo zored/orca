@@ -150,7 +150,7 @@ export function InboxRow({
         <span className="text-right text-muted-foreground tabular-nums">
           {row.at ? formatRelativeTime(Math.min(row.at, now), now, locale) : '—'}
         </span>
-        <span className="col-span-2 col-start-2 flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <span className="col-span-2 col-start-2 flex min-w-0 items-center gap-1.5 text-muted-foreground opacity-80">
           {row.project && <InboxProject project={row.project} hostId={row.place.hostId} />}
           <span className="truncate" title={row.place.label}>
             {row.place.label}
