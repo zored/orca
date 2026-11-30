@@ -10,6 +10,7 @@ import {
 import { subscribeRuntimeHostContactRegained } from '@/runtime/hosts/connections/runtime-host-contact-regained'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { subscribeStructuredAgentSessionStatus } from '@/runtime/native-chat/requests/structured-agent-session-subscriptions'
+import { applyAgentSessionStatusEvent } from '../../../../../shared/agent-session/view/agent-session-status-snapshot-fold'
 import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
@@ -286,10 +287,8 @@ function followInboxHost(source: InboxSource, report: (read: InboxHostRead) => v
           lostChats()
           return
         }
-        const chats =
-          event.type === 'snapshot'
-            ? new Map(event.sessions.map((chat) => [chat.sessionId, chat]))
-            : new Map(snapshot.chats).set(event.session.sessionId, event.session)
+        const chats = new Map(event.type === 'snapshot' ? undefined : snapshot.chats)
+        applyAgentSessionStatusEvent(chats, event)
         snapshot = { ...snapshot, chats }
         chatsLive = true
         chatsFailed = false
