@@ -1,6 +1,7 @@
 // Keep disclosures outside windowed rows so scrolling cannot erase reader choices; standalone rows fall back to local state.
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { useNativeChatFindOpen } from '../../viewport/find/native-chat-find-query'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import {
   KEPT_TRANSCRIPTS_PER_TAB,
@@ -73,8 +74,11 @@ export function useNativeChatDisclosure(
   key: string | undefined,
   initialOpen: boolean,
   /** A key prefix whose disclosures open one at a time. */
-  group?: string
+  group?: string,
+  revealOnFind = true
 ): NativeChatDisclosure {
+  const findOpen = useNativeChatFindOpen()
+  const revealing = revealOnFind && findOpen
   const store = useContext(NativeChatDisclosureContext)
   const [local, setLocal] = useState({ key, initialOpen, open: initialOpen })
   const write = store?.write
@@ -84,12 +88,15 @@ export function useNativeChatDisclosure(
   const open = isStored ? (store.read(key) ?? localOpen) : localOpen
   const setOpen = useCallback(
     (next: boolean) => {
+      if (revealing) {
+        return
+      }
       setLocal({ key, initialOpen, open: next })
       if (key !== undefined && write) {
         write(key, next, group)
       }
     },
-    [group, initialOpen, key, write]
+    [group, initialOpen, key, revealing, write]
   )
-  return { open, setOpen }
+  return { open: open || revealing, setOpen }
 }

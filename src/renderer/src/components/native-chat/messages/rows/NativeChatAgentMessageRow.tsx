@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
+import { useNativeChatFindOpen } from '../../viewport/find/native-chat-find-query'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
 import {
   NativeChatEventDetails,
@@ -117,7 +118,9 @@ export function NativeChatAgentMessageRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
-  const { findActive } = useContext(NativeChatToolRunWindowContext)
+  const findOpen = useNativeChatFindOpen()
+  const { findActive: toolFindActive } = useContext(NativeChatToolRunWindowContext)
+  const findActive = findOpen || toolFindActive
   const time = useNativeChatMessageTimeLabel(timestamp)
   const detailsId = useId()
   const rowRef = useRef<HTMLDivElement | null>(null)
@@ -191,7 +194,9 @@ export function NativeChatAgentMessageRow({
             className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               disclosure.setOpen(!open)
-              onOpenChange?.(!open)
+              if (!findActive) {
+                onOpenChange?.(!open)
+              }
             }}
           >
             <span className="sr-only">

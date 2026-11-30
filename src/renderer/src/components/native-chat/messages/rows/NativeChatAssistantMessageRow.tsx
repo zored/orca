@@ -1,9 +1,10 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { useContext, useState } from 'react'
+import { useContext } from 'react'
 import { useAppStore } from '@/store'
 import { findNativeChatTldr } from '../../../../../../shared/native-chat/transcript/folding/native-chat-tldr'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
 import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
@@ -86,12 +87,12 @@ export function NativeChatAssistantMessageRow({
   })
   const shownWords = withLegacyNativeChatIdeasAsList(quiet.words)
   const collapseTldr = useAppStore((state) => state.settings?.nativeChatCollapseTldr === true)
-  const [expandedMessageId, setExpandedMessageId] = useState<string | null>(null)
+  const tldrDisclosure = useNativeChatDisclosure(`assistant-tldr:${message.id}`, false)
   const tldr =
     collapseTldr && message.role === 'assistant' && !activeTurnIsWorking
       ? findNativeChatTldr(shownWords)
       : undefined
-  const folded = tldr !== undefined && expandedMessageId !== message.id
+  const folded = tldr !== undefined && !tldrDisclosure.open
   const TldrIcon = folded ? EyeOff : Eye
   const tldrActionLabel =
     tldr === undefined
@@ -152,7 +153,7 @@ export function NativeChatAssistantMessageRow({
               size="icon-xs"
               aria-label={tldrActionLabel}
               aria-expanded={!folded}
-              onClick={() => setExpandedMessageId(folded ? message.id : null)}
+              onClick={() => tldrDisclosure.setOpen(folded)}
             >
               <TldrIcon aria-hidden className="size-3.5" />
             </Button>

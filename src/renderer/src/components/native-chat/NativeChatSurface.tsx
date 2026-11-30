@@ -3,7 +3,10 @@ import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import { NATIVE_CHAT_APPEARANCE_ROOT_CLASS } from './appearance/native-chat-appearance-style'
 import { NativeChatFindBar } from './viewport/find/NativeChatFindBar'
-import { NativeChatFindQueryContext } from './viewport/find/native-chat-find-query'
+import {
+  NativeChatFindOpenContext,
+  NativeChatFindQueryContext
+} from './viewport/find/native-chat-find-query'
 import { NativeChatSessionHistoryScopeContext } from './native-chat-session-history-scope'
 import { NativeChatLinkClickContext } from './links/actions/native-chat-link-click-context'
 import type { NativeChatSurfaceState } from './use-native-chat-surface'
@@ -52,9 +55,11 @@ export function NativeChatSurface({
     >
       <NativeChatLinkClickContext value={onLinkClick}>
         <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
-          <NativeChatFindQueryContext value={find.isOpen ? find.query : ''}>
-            {children}
-          </NativeChatFindQueryContext>
+          <NativeChatFindOpenContext value={find.isOpen}>
+            <NativeChatFindQueryContext value={find.isOpen ? find.query : ''}>
+              {children}
+            </NativeChatFindQueryContext>
+          </NativeChatFindOpenContext>
         </NativeChatSessionHistoryScopeContext.Provider>
       </NativeChatLinkClickContext>
 

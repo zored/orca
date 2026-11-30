@@ -23,7 +23,7 @@ export function NativeChatToolRunWindowProvider({
   find: Pick<NativeChatFind, 'isOpen' | 'query'>
   children: React.ReactNode
 }): React.JSX.Element {
-  const findActive = find.isOpen && find.query !== ''
+  const findActive = find.isOpen
   const facts = useMemo(() => ({ isVisible, findActive }), [findActive, isVisible])
   return (
     <NativeChatToolRunWindowContext.Provider value={facts}>

@@ -1,6 +1,7 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { ChevronRight } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { useNativeChatDisclosure } from './messages/disclosure/native-chat-disclosure-store'
 import { openBotSettings } from '@/components/bots/bot-settings-open'
 import {
   BOT_MEMORY_UPDATED_COPY as COPY,
@@ -50,8 +51,13 @@ export function NativeChatMemoryUpdatedRow({
   note: BotMemoryUpdatedNote
 }): React.JSX.Element {
   const t = useTranslate()
+  const disclosure = useNativeChatDisclosure(undefined, false)
   return (
-    <Collapsible className="min-w-0 max-w-full">
+    <Collapsible
+      className="min-w-0 max-w-full"
+      open={disclosure.open}
+      onOpenChange={disclosure.setOpen}
+    >
       <CollapsibleTrigger variant="chat">
         <span className="min-w-0">{botMemoryUpdatedSummary(note)}</span>
         <ChevronRight

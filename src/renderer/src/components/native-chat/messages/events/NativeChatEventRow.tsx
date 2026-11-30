@@ -10,6 +10,7 @@ import {
 } from '../rows/NativeChatMessageTimestamp'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
+import { useNativeChatFindOpen } from '../../viewport/find/native-chat-find-query'
 
 /** Hidden until the row is hovered or holds keyboard focus; kept on touch, where nothing hovers.
  *  Same reveal as a message's time and copy, so nothing shifts when it shows. */
@@ -204,7 +205,9 @@ export function NativeChatEventRow({
   className?: string
 }): React.JSX.Element {
   const disclosure = useNativeChatDisclosure(disclosureKey, defaultOpen)
-  const { findActive } = useContext(NativeChatToolRunWindowContext)
+  const findOpen = useNativeChatFindOpen()
+  const { findActive: toolFindActive } = useContext(NativeChatToolRunWindowContext)
+  const findActive = findOpen || toolFindActive
   const t = useTranslate()
   const time = useNativeChatMessageTimeLabel(timestamp)
   const state =
@@ -233,6 +236,9 @@ export function NativeChatEventRow({
             title={label}
             className="absolute -inset-x-1 -inset-y-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
+              if (findActive) {
+                return
+              }
               if (openProp === undefined) {
                 disclosure.setOpen(!open)
               }

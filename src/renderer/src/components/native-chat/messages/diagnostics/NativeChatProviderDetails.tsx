@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useNativeChatFindOpen } from '../../viewport/find/native-chat-find-query'
 import { cn } from '../../../../lib/class-names'
 import { useTranslate } from '../../../../i18n/use-translate'
 import type { NativeChatBlock } from '../../../../../../shared/native-chat/native-chat-types'
@@ -74,15 +76,26 @@ export function NativeChatDetailsDisclosure({
   bodyClassName?: string
   children: React.ReactNode
 } & DisclosureOpenProps): React.JSX.Element {
+  const findOpen = useNativeChatFindOpen()
+  const [localOpen, setLocalOpen] = useState(false)
+  const shown = findOpen || (open ?? localOpen)
   return (
     <details
       className="group text-xs text-chat-foreground-faint"
-      open={open}
-      onToggle={
-        onOpenChange
-          ? (event) => onOpenChange(event.currentTarget.open, event.currentTarget)
-          : undefined
-      }
+      open={shown}
+      onClick={(event) => {
+        if (findOpen && event.target instanceof Element && event.target.closest('summary')) {
+          event.preventDefault()
+        }
+      }}
+      onToggle={(event) => {
+        const details = event.currentTarget
+        if (findOpen || details.open === shown) {
+          return
+        }
+        setLocalOpen(details.open)
+        onOpenChange?.(details.open, details)
+      }}
     >
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 font-mono hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="transition-transform motion-reduce:transition-none group-open:rotate-90">
