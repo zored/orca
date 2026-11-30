@@ -16,7 +16,7 @@ import { usagePace, usagePaceLabel } from './usage-pace'
 import { formatLocalizedResetDuration } from './usage-reset-caption'
 
 const METER_COLUMNS = {
-  compact: 'grid-cols-[minmax(1rem,var(--usage-meter-width,1rem))]',
+  compact: 'grid-cols-[var(--usage-meter-width,250px)]',
   detailed: 'grid-cols-[minmax(1.75rem,var(--usage-meter-width,1.75rem))]'
 }
 

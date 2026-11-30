@@ -46,13 +46,18 @@ export function UsageBar({
   return (
     <span
       data-usage-bar
-      className={cn('relative block overflow-hidden rounded-full', trackClassName, className)}
+      className={cn(
+        'relative block overflow-hidden',
+        compact ? 'rounded-none' : 'rounded-full',
+        trackClassName,
+        className
+      )}
     >
       {pace !== undefined ? (
         <span
           className={cn(
             'absolute inset-y-0 start-0',
-            compact ? 'z-10 border-e border-muted-foreground/50' : 'bg-muted-foreground/15'
+            compact ? 'bg-muted-foreground/10' : 'bg-muted-foreground/15'
           )}
           style={{ width: `${pace}%` }}
         />
