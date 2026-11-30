@@ -109,8 +109,17 @@ export function NativeChatComposerEditorView({ editor }: { editor: Editor }): nu
     if (disposedEditors.has(editor) || !editor.isDestroyed) {
       return
     }
+    const focus = (): void => window.api.ui.setMarkdownEditorFocused(true)
+    const blur = (): void => window.api.ui.setMarkdownEditorFocused(false)
+    editor.on('focus', focus)
+    editor.on('blur', blur)
     editor.mount(document.createElement('div'))
     return () => {
+      if (editor.isFocused) {
+        blur()
+      }
+      editor.off('focus', focus)
+      editor.off('blur', blur)
       // Without its stylesheet handle, unmount skips a whole-page `.tiptap` query and leaves the
       // shared stylesheet in place; removing and re-adding it would restyle the page each switch.
       Reflect.set(editor, 'css', null)

@@ -122,7 +122,10 @@ function toggleMarkdownList(view: EditorView, ordered: boolean): boolean {
   const lines: { start: number; marker: string }[] = []
   state.doc.nodesBetween($from.start() - 1, to, (node, pos) => {
     if (node.isTextblock) {
-      lines.push({ start: pos + 1, marker: node.textContent.match(marker)?.[0] ?? '' })
+      lines.push({
+        start: pos + 1,
+        marker: node.textBetween(0, node.content.size, '', PILL).match(marker)?.[0] ?? ''
+      })
     }
   })
   if (lines.length === 0) {
@@ -149,6 +152,7 @@ export const NativeChatComposerMarkdownStyling = Extension.create({
       'Mod-b': () => toggleInlineMarkdown(this.editor.view, '**'),
       'Mod-i': () => toggleInlineMarkdown(this.editor.view, '_'),
       'Mod-e': () => toggleInlineMarkdown(this.editor.view, '`'),
+      'Mod-Alt-e': () => toggleInlineMarkdown(this.editor.view, '`'),
       'Mod-Shift-7': () => toggleMarkdownList(this.editor.view, true),
       'Mod-Shift-8': () => toggleMarkdownList(this.editor.view, false)
     }
