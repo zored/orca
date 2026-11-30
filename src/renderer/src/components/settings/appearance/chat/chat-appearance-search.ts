@@ -88,6 +88,17 @@ const getChatAppearanceCatalog = createLocalizedCatalog(
           ...getChatWidthOptions().map((option) => option.label)
         ]
       },
+      showMessagesOnlyWhenComplete: {
+        targetSectionId: 'chat-show-messages-only-when-complete',
+        title: translate(
+          'settings.appearance.chat.showMessagesOnlyWhenComplete',
+          'Show messages only when complete'
+        ),
+        description: translate(
+          'settings.appearance.chat.showMessagesOnlyWhenCompleteDescription',
+          'Hide partial replies while the agent is writing. Tool activity still appears live.'
+        )
+      },
       reset: {
         targetSectionId: 'chat-reset',
         title: translate('settings.appearance.chat.resetAppearance', 'Reset chat appearance'),

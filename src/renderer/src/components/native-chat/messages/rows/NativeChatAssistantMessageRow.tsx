@@ -73,6 +73,9 @@ export function NativeChatAssistantMessageRow({
   // The same words slot construction chooses the turn's action holder by; Copy needs them.
   const words = nativeChatAgentRowWords(message, t)
   const streaming = messageIsStreaming(message, activeTurnIsWorking, trailingRun)
+  const showMessagesOnlyWhenComplete = useAppStore(
+    (state) => state.settings?.nativeChatShowMessagesOnlyWhenComplete !== false
+  )
   const inBotHome = useBotForWorkspace(useNativeChatVisualOwner()?.worktreeId ?? null) !== null
   const inBotChat = useContext(NativeChatBotAnswerContext) || inBotHome
   const quiet = quietBotAnswer(words, {
@@ -125,7 +128,7 @@ export function NativeChatAssistantMessageRow({
           enablePreview={runtimeContext !== undefined}
         />
       ) : null}
-      {shownWords ? (
+      {shownWords && !(streaming && showMessagesOnlyWhenComplete) ? (
         <NativeChatPacedMarkdown
           rowKey={message.id}
           savedRevision={message.journalRevision}

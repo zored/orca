@@ -1025,6 +1025,8 @@
         "resetAppearance": "Reset chat appearance",
         "resetDescription": "Restore the defaults above.",
         "resetKeyword": "reset",
+        "showMessagesOnlyWhenComplete": "Show messages only when complete",
+        "showMessagesOnlyWhenCompleteDescription": "Hide partial replies while the agent is writing. Tool activity still appears live.",
         "comfortable": "Comfortable",
         "wide": "Wide",
         "full": "Full",

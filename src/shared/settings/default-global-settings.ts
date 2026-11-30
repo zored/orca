@@ -169,6 +169,7 @@ export function buildDefaultSettings(args: {
     nativeChatOpenedPullRequests: true,
     nativeChatScrollToLatestOnSend: true,
     nativeChatTurnDiffSummary: true,
+    nativeChatShowMessagesOnlyWhenComplete: true,
     nativeChatInheritShellEnvironment: true,
     nativeChatShellEnvironmentVariables: [],
     nativeChatSessionOptions: {},

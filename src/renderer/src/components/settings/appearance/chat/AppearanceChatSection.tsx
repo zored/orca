@@ -15,7 +15,8 @@ import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import {
   NumberField,
   SettingsRow,
-  SettingsSegmentedControl
+  SettingsSegmentedControl,
+  SettingsSwitchRow
 } from '../../form-controls/SettingsFormControls'
 import {
   chatTerminalControlledHint,
@@ -48,6 +49,8 @@ export function AppearanceChatSection({
   const increase = formatPrimaryShortcutLabel('zoom.in', keybindings)
   const decrease = formatPrimaryShortcutLabel('zoom.out', keybindings)
   const entries = getChatAppearanceEntriesByKey({ increase, decrease }, t)
+  const completeMessages = entries.showMessagesOnlyWhenComplete
+  const completeMessagesEnabled = settings.nativeChatShowMessagesOnlyWhenComplete !== false
   const update = (updates: NativeChatAppearanceSettings): void => {
     void writeNativeChatAppearance(
       (current) => normalizeNativeChatAppearanceSettings({ ...current, ...updates }),
@@ -142,6 +145,21 @@ export function AppearanceChatSection({
             >
               {t('settings.appearance.chat.reset', 'Reset')}
             </Button>
+          }
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        id={completeMessages.targetSectionId}
+        {...completeMessages}
+        forceVisible={forceVisiblePrimary}
+      >
+        <SettingsSwitchRow
+          label={completeMessages.title}
+          description={completeMessages.description}
+          checked={completeMessagesEnabled}
+          ariaLabel={completeMessages.title}
+          onChange={() =>
+            updateSettings({ nativeChatShowMessagesOnlyWhenComplete: !completeMessagesEnabled })
           }
         />
       </SearchableSetting>
