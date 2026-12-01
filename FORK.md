@@ -1,6 +1,6 @@
 # Robbo's Orca fork
 
-Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.282`.
+Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.283`.
 See the [fork feature map and merge checklist](docs/fork/README.md).
 
 Every new or changed fork feature must add or update its `docs/fork/` page in the
@@ -66,6 +66,15 @@ The existing `~/Applications/Robbo Orca.app` launcher already points to the `rob
 where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
+
+### `v1.4.283-robbo.1`
+
+- Activity Inbox is available from the sidebar as well as the full page. A global shortcut focuses
+  Inbox and returns to your previous view; working threads are hidden by default.
+- Desktop chat can hide streaming answer text until it completes while keeping tool progress
+  visible. Find reveals matches inside folded transcript content.
+- The chat composer supports keyboard formatting shortcuts; desktop overlays no longer blur
+  the background.
 
 ### `v1.4.282-robbo.1`
 

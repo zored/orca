@@ -2,16 +2,16 @@
 
 Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca) stable tag. [FORK.md](../../FORK.md) is the runbook and changelog. Each feature page records behavior to preserve, where the fork hooks in, and what to check after a merge.
 
-| Area                   | Feature                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Status bar             | [Usage bars](usage-bars.md)                                                                                                                                        |
-| Native chat            | [TLDR-first replies](tldr-fold.md), [completion-only replies](complete-replies.md), [live activity folding](live-activity-fold.md), [Find reveal](find-reveal.md)  |
-| Composer and controls  | [Live Markdown](live-markdown-composer.md), [model/effort shortcuts](chat-model-shortcuts.md), [plugin presets](agent-presets.md)                                  |
-| Activity and attention | [Inbox](activity-inbox.md), [regular Activity navigation](activity-navigation.md), [worker mute](worker-mute.md), [mobile TLDR notifications](mobile-tldr-push.md) |
-| Search                 | [Instant ⌘J](instant-search.md), [commands-only palette](command-palette.md), [session title and UUID](history-search.md)                                          |
-| Mobile                 | [Larger list rows](larger-list-rows.md), [iOS dev client](ios-dev-client.md)                                                                                       |
-| Distribution           | [Fork release workflow](release-workflow.md), [headless orcad/PL](headless-pl.md)                                                                                  |
-| Appearance             | [No backdrop blur](no-backdrop-blur.md)                                                                                                                            |
+| Area                   | Feature                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status bar             | [Usage bars](usage-bars.md)                                                                                                                                                                               |
+| Native chat            | [TLDR-first replies](tldr-fold.md), [completion-only replies](complete-replies.md), [live activity folding](live-activity-fold.md), [Find reveal](find-reveal.md)                                         |
+| Composer and controls  | [Live Markdown](live-markdown-composer.md), [model/effort shortcuts](chat-model-shortcuts.md), [plugin presets](agent-presets.md)                                                                         |
+| Activity and attention | [Inbox](activity-inbox.md), [hide working](inbox-hide-working.md), [regular Activity navigation](activity-navigation.md), [worker mute](worker-mute.md), [mobile TLDR notifications](mobile-tldr-push.md) |
+| Search                 | [Instant ⌘J](instant-search.md), [commands-only palette](command-palette.md), [session title and UUID](history-search.md)                                                                                 |
+| Mobile                 | [Larger list rows](larger-list-rows.md), [iOS dev client](ios-dev-client.md)                                                                                                                              |
+| Distribution           | [Fork release workflow](release-workflow.md), [headless orcad/PL](headless-pl.md)                                                                                                                         |
+| Appearance             | [No backdrop blur](no-backdrop-blur.md)                                                                                                                                                                   |
 
 ## Inventory baseline
 

@@ -8,7 +8,7 @@ import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-st
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
 import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
-import { NativeChatBotAnswerContext } from './native-chat-bot-answer-context'
+import { useNativeChatBotAnswers } from './native-chat-bot-answer-context'
 import { nativeChatAgentRowWords } from './native-chat-message-row-words'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
@@ -17,8 +17,6 @@ import { withLegacyNativeChatIdeasAsList } from '../../../../../../shared/native
 import { NativeChatPacedMarkdown } from '../../markdown/NativeChatPacedMarkdown'
 import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { NativeChatToolRun } from '../../tools/runs/NativeChatToolRun'
-import { useBotForWorkspace } from '../../../bots/bot-workspace'
-import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import {
   NativeChatCodeBlock,
   NativeChatPlainCodeBlock
@@ -77,8 +75,7 @@ export function NativeChatAssistantMessageRow({
   const showMessagesOnlyWhenComplete = useAppStore(
     (state) => state.settings?.nativeChatShowMessagesOnlyWhenComplete !== false
   )
-  const inBotHome = useBotForWorkspace(useNativeChatVisualOwner()?.worktreeId ?? null) !== null
-  const inBotChat = useContext(NativeChatBotAnswerContext) || inBotHome
+  const inBotChat = useNativeChatBotAnswers()
   const quiet = quietBotAnswer(words, {
     botAnswer: inBotChat && message.role === 'assistant',
     streaming,
