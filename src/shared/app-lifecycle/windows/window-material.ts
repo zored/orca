@@ -8,7 +8,7 @@ export type WindowMaterialSettings = {
   windowMaterial?: WindowMaterial
   /** Legacy switch, read only when `windowMaterial` is unset (see windowMaterialPreference). */
   windowBackgroundBlur?: boolean
-  /** Drops modal/backdrop blur and the window material for remote or GPU-less sessions (#20936). */
+  /** Drops the window material for remote or GPU-less sessions. */
   reduceVisualEffects?: boolean
 }
 

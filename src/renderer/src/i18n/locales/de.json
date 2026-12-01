@@ -985,7 +985,7 @@
         "description": "Blendet die Schaltflächen zum Minimieren und Maximieren aus und verschiebt die Arbeitsbereich-Tabs an den oberen Rand. Verschiebe und skaliere das Fenster mit deinem Fenstermanager."
       },
       "reduceVisualEffects": {
-        "description": "Schaltet die Unschärfe hinter Dialogen und Menüs sowie nach einem Neustart die Fenstertransparenz aus. Hilft bei Remote-Desktops und Computern ohne GPU.",
+        "description": "Schaltet nach einem Neustart die Fenstertransparenz aus. Hilft bei Remote-Desktops und Computern ohne GPU.",
         "keywords": {
           "blur": "Unschärfe",
           "transparency": "Transparenz",

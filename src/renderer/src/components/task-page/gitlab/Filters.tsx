@@ -25,7 +25,7 @@ function FilterChip({
       className={cn(
         'rounded-md border px-2 py-1 text-xs transition',
         active
-          ? 'border-border/50 bg-foreground/90 text-background backdrop-blur-md'
+          ? 'border-border/50 bg-foreground text-background'
           : 'border-border/50 bg-transparent text-foreground hover:bg-muted/50'
       )}
     >

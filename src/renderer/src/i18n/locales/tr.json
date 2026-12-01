@@ -985,7 +985,7 @@
         "description": "Simge durumuna küçültme ve ekranı kaplama düğmelerini gizler, çalışma alanı sekmelerini üst kenara taşır. Pencereyi pencere yöneticinizle taşıyıp yeniden boyutlandırın."
       },
       "reduceVisualEffects": {
-        "description": "Yeniden başlatınca iletişim kutularının ve menülerin arkasındaki bulanıklığı ve pencere saydamlığını kapatır. Uzak masaüstlerinde ve GPU’su olmayan cihazlarda yardımcı olur.",
+        "description": "Yeniden başlatınca pencere saydamlığını kapatır. Uzak masaüstlerinde ve GPU’su olmayan cihazlarda yardımcı olur.",
         "keywords": {
           "blur": "bulanıklık",
           "transparency": "saydamlık",

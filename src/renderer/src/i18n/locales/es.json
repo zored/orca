@@ -243,7 +243,7 @@
         "description": "Oculta los botones de minimizar y maximizar y lleva las pestañas de espacios de trabajo al borde superior. Mueve y cambia el tamaño de la ventana con tu gestor de ventanas."
       },
       "reduceVisualEffects": {
-        "description": "Desactiva el desenfoque detrás de diálogos y menús, y la translucidez de la ventana tras reiniciar. Ayuda en escritorios remotos y equipos sin GPU.",
+        "description": "Desactiva la translucidez de la ventana tras reiniciar. Ayuda en escritorios remotos y equipos sin GPU.",
         "keywords": {
           "blur": "desenfoque",
           "transparency": "transparencia",

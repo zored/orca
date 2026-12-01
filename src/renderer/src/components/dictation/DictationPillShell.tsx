@@ -23,7 +23,7 @@ export function DictationPillShell({
       data-testid={testId}
       className={cn(
         'flex h-10 items-center gap-2 rounded-full px-2 text-[13px]',
-        'border border-border bg-popover/95 text-popover-foreground shadow-floating backdrop-blur',
+        'border border-border bg-popover text-popover-foreground shadow-floating',
         'transition-[opacity,translate] duration-180 ease-out starting:translate-y-1.5 starting:opacity-0 motion-reduce:transition-opacity',
         !inline && 'fixed z-50 -translate-x-1/2',
         !inline && !box && 'bottom-12 left-1/2 w-[min(440px,calc(100vw-2rem))]',

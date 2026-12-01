@@ -957,7 +957,7 @@
         "description": "隱藏最小化和最大化按鈕，並將工作區分頁移到頂端邊緣。請使用你的視窗管理員移動視窗及調整其大小。"
       },
       "reduceVisualEffects": {
-        "description": "關閉對話方塊和選單後方的模糊效果，並在重新啟動後關閉視窗半透明效果。有助於遠端桌面和沒有 GPU 的電腦。",
+        "description": "重新啟動後關閉視窗半透明效果。有助於遠端桌面和沒有 GPU 的電腦。",
         "keywords": {
           "blur": "模糊",
           "transparency": "透明度",

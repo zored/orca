@@ -895,7 +895,6 @@
   border-radius: 0;
   color: var(--muted-foreground);
   pointer-events: auto;
-  backdrop-filter: blur(8px);
 }
 
 .rich-markdown-table-control::before {
@@ -1548,9 +1547,8 @@
   padding: 4px 6px;
   border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--background) 92%, transparent);
+  background: var(--floating-surface);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(16px);
 }
 
 .rich-markdown-link-url {

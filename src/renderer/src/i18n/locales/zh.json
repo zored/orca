@@ -248,7 +248,7 @@
         "description": "隐藏最小化和最大化按钮，并将工作区标签页移到顶部边缘。使用你的窗口管理器移动窗口和调整窗口大小"
       },
       "reduceVisualEffects": {
-        "description": "关闭对话框和菜单背后的模糊效果，并在重启后关闭窗口半透明效果，适用于远程桌面和没有 GPU 的计算机",
+        "description": "重启后关闭窗口半透明效果，适用于远程桌面和没有 GPU 的计算机。",
         "keywords": {
           "blur": "模糊",
           "transparency": "透明度",

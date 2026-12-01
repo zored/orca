@@ -1772,7 +1772,7 @@
         "description": "Oculta os botões de minimizar e maximizar e leva as abas dos espaços de trabalho para a borda superior. Mova e redimensione a janela com o seu gerenciador de janelas."
       },
       "reduceVisualEffects": {
-        "description": "Desative o desfoque atrás de caixas de diálogo e menus e a translucidez da janela após reiniciar. Ajuda desktops e máquinas remotas sem GPU.",
+        "description": "Desativa a translucidez da janela após reiniciar. Útil em desktops remotos e máquinas sem GPU.",
         "keywords": {
           "blur": "desfoque",
           "transparency": "transparência",

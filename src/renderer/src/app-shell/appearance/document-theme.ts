@@ -163,17 +163,6 @@ function documentBuiltIns(): Record<string, string> {
   }
 }
 
-// Why: menus and dialogs paint a fixed glass tint, which would ignore the theme's --popover
-// (a true-black theme got grey dialogs).
-const FLOATING_SURFACE_TOKENS = ['--floating-surface', '--dialog-surface'] as const
-
-function withFloatingSurfaces(tokens: Record<string, string>): Record<string, string> {
-  const popover = tokens['--popover']
-  return popover
-    ? { ...tokens, ...Object.fromEntries(FLOATING_SURFACE_TOKENS.map((token) => [token, popover])) }
-    : tokens
-}
-
 /** Paints tokens that stay readable over this mode's built-ins; returns what was painted. */
 function paintPluginTokens(
   { tokens, base }: Pick<CachedPluginAppTheme, 'tokens' | 'base'>,
@@ -186,7 +175,7 @@ function paintPluginTokens(
   const probe = options.probe ?? browserColorProbe
   const safe = safePluginThemeTokens(tokens, base, builtIns, probe)
   setPluginTokens(root, {
-    ...withFloatingSurfaces(safe),
+    ...safe,
     [HOST_PILL_OUTLINE_MIX_TOKEN]: `${hostPillOutlineMix(safe, base, builtIns, probe)}%`,
     [CHAT_SELECTION_MIX_TOKEN]: `${chatSelectionMix(safe, base, builtIns, probe)}%`,
     ...tabContrastTokens(safe, base, builtIns, probe),

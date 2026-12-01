@@ -621,7 +621,7 @@
         "description": "Masquer les boutons Réduire et Agrandir et placer les onglets des espaces de travail en haut. Déplacez et redimensionnez la fenêtre avec votre gestionnaire de fenêtres."
       },
       "reduceVisualEffects": {
-        "description": "Désactiver le flou derrière les boîtes de dialogue et les menus, et la translucidité de la fenêtre après un redémarrage. Utile pour les bureaux à distance et les machines sans GPU.",
+        "description": "Désactive la translucidité de la fenêtre après un redémarrage. Utile pour les bureaux à distance et les machines sans GPU.",
         "keywords": {
           "blur": "flou",
           "transparency": "transparence",

@@ -33,8 +33,6 @@
 
 /* Gate hover hiding behind can-hover so touch controls remain visible. */
 @custom-variant can-hover (@media (hover: hover));
-/* Set by use-reduce-visual-effects for the setting or OS reduced transparency. */
-@custom-variant reduce-effects (&:where(:root[data-reduce-effects] *));
 
 .theme-transition-disabled *,
 .theme-transition-disabled *::before,
@@ -244,12 +242,6 @@
   inherits: false;
 }
 
-/* Why: non-inherited and keyed on .app-layout, so a modal toggle restyles only its direct children, not the whole app. */
-@property --app-layout-modal-blur {
-  syntax: '*';
-  inherits: false;
-}
-
 :root {
   --workspace-tab-row-height: 32px;
   /* How far a split divider's invisible grab area reaches past its visible line. */
@@ -279,8 +271,6 @@
   --orca-security-border: #e5e5e5;
   --orca-security-input: #e5e5e5;
   --orca-security-ring: #a1a1a1;
-  --orca-security-floating-surface: rgba(255, 255, 255, 0.82);
-  --orca-security-dialog-surface: rgba(255, 255, 255, 0.96);
   --background: #fff;
   --editor-surface: #ffffff;
   --foreground: #0a0a0a;
@@ -309,9 +299,8 @@
   --brand-mark-foreground: #0a0a0a;
   --popover: #fff;
   --popover-foreground: #0a0a0a;
-  /* Glass tints for menus and dialogs; a plugin theme replaces both with its --popover. */
-  --floating-surface: rgba(255, 255, 255, 0.82);
-  --dialog-surface: color-mix(in srgb, var(--background) 96%, transparent);
+  --floating-surface: var(--popover);
+  --dialog-surface: var(--popover);
   --primary: #171717;
   --primary-foreground: #fafafa;
   --secondary: #f5f5f5;
@@ -442,8 +431,6 @@
   --orca-security-border: rgb(255 255 255 / 0.07);
   --orca-security-input: rgb(255 255 255 / 0.15);
   --orca-security-ring: #737373;
-  --orca-security-floating-surface: rgba(0, 0, 0, 0.72);
-  --orca-security-dialog-surface: rgba(23, 23, 23, 0.96);
   --background: #0a0a0a;
   --editor-surface: #1e1e1e;
   --foreground: #f0f0f0;
@@ -469,8 +456,8 @@
   --brand-mark-foreground: #0a0a0a;
   --popover: #171717;
   --popover-foreground: #f0f0f0;
-  --floating-surface: rgba(0, 0, 0, 0.72);
-  --dialog-surface: rgba(23, 23, 23, 0.96);
+  --floating-surface: var(--popover);
+  --dialog-surface: var(--popover);
   --primary: #e5e5e5;
   --primary-foreground: #171717;
   --secondary: #262626;
@@ -656,9 +643,8 @@
   --border: var(--orca-security-border);
   --input: var(--orca-security-input);
   --ring: var(--orca-security-ring);
-  /* A plugin theme copies its --popover into these, so trust dialogs would paint on it. */
-  --floating-surface: var(--orca-security-floating-surface);
-  --dialog-surface: var(--orca-security-dialog-surface);
+  --floating-surface: var(--orca-security-popover);
+  --dialog-surface: var(--orca-security-popover);
 }
 
 .linear-priority-bars {
@@ -1465,7 +1451,7 @@ body[data-modal-overlay-open]
   background-color: var(--background);
 }
 
-/* The modal blur samples transparent pixels past the window edge; keep it over an opaque base. */
+/* Keep the desktop material out of the view behind a modal. */
 :root[data-window-material] body:is([data-modal-overlay-open], [data-onboarding-overlay-open]) {
   background-color: var(--background);
 }
@@ -1474,44 +1460,6 @@ body[data-modal-overlay-open]
 :root:is([data-window-material], [data-theme-background]) .workspace-sidebar-seam {
   background: linear-gradient(var(--background), var(--background)) left / 1px 100% no-repeat
     border-box;
-}
-
-/* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
-:root:not([data-reduce-effects])
-  body:is([data-modal-overlay-open], [data-onboarding-overlay-open])
-  .app-layout {
-  --app-layout-modal-blur: blur(2px);
-}
-
-/* Always applies, so it overrides any filter utility on a direct child of .app-layout. */
-.app-layout > :not(.window-controls) {
-  --app-layout-modal-blur: inherit;
-  filter: var(--app-layout-modal-blur);
-}
-
-:root:not([data-reduce-effects])
-  body
-  > :is(
-    [data-slot='dialog-content'],
-    [data-slot='command-dialog-content'],
-    [data-slot='sheet-content'],
-    [data-onboarding-overlay]
-  ):has(
-    ~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']):not([data-state='closed'])
-  ) {
-  filter: blur(2px);
-}
-
-/* Reduce visual effects (#20936): no blur passes over the workspace, and solid floating surfaces. */
-:root[data-reduce-effects] {
-  --floating-surface: var(--popover);
-  --dialog-surface: var(--background);
-}
-
-:root[data-reduce-effects] *,
-:root[data-reduce-effects] *::before,
-:root[data-reduce-effects] *::after {
-  backdrop-filter: none !important;
 }
 
 /* Why: native windows have a stable content box and need no wake-time viewport reflow. */
@@ -3040,10 +2988,8 @@ html.native-shell .app-layout {
   animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
 }
 
-/* Attached sidebar boards need no floating Sheet haze. */
 .workspace-kanban-sheet-content {
   box-shadow: inset 1px 0 0 color-mix(in srgb, var(--worktree-sidebar-border) 80%, transparent);
-  backdrop-filter: none;
 }
 
 /* Why: a sidebar-card drag should advertise the board as a possible drop

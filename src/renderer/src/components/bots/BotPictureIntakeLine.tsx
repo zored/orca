@@ -78,7 +78,7 @@ export function BotPictureIntakeLine({
 export function BotPictureVeil(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-background/60 text-xs font-medium text-foreground ring-[1.5px] ring-foreground/70 backdrop-blur-[2px] ring-inset">
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-background/90 text-xs font-medium text-foreground ring-[1.5px] ring-foreground/70 ring-inset">
       <ArrowDownToLine className="size-4" />
       {t('bots.avatar.intake.drop', 'Drop to use')}
     </span>
