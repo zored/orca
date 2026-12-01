@@ -1,7 +1,12 @@
 # Robbo's Orca fork
 
 Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.282`.
-Features land here first; each gets a section below.
+See the [fork feature map and merge checklist](docs/fork/README.md).
+
+Every new or changed fork feature must add or update its `docs/fork/` page in the
+same commit. Add new pages to the index. If upstream ignores new Markdown under
+`docs/`, stage the new page by its exact path with `git add -f`. Keep the
+changelog for release notes.
 
 ## Run
 
