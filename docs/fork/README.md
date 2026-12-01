@@ -12,7 +12,6 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 | Mobile                 | [Larger list rows](larger-list-rows.md), [iOS dev client](ios-dev-client.md)                                                                                       |
 | Distribution           | [Fork release workflow](release-workflow.md), [headless orcad/PL](headless-pl.md)                                                                                  |
 | Appearance             | [No backdrop blur](no-backdrop-blur.md)                                                                                                                            |
-| Planned                | [Inbox hide working](inbox-hide-working.md)                                                                                                                        |
 
 ## Inventory baseline
 

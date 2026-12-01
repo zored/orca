@@ -47,7 +47,7 @@ test('orders every match by recency and intersects unread, Needs me and host', (
     archived: () => false,
     unread: (entry: InboxRow) => (entry.key === 'manually marked unread' ? true : entry.unread)
   }
-  expect(visibleInboxRows(rows, filters, marks).map((entry) => entry.key)).toEqual([
+  expect(visibleInboxRows(rows, filters, marks).visible.map((entry) => entry.key)).toEqual([
     'new read',
     'other host',
     'unknown read state',
@@ -59,10 +59,10 @@ test('orders every match by recency and intersects unread, Needs me and host', (
       rows,
       { ...filters, needsMe: true, unreadOnly: true, host: 'local' },
       marks
-    ).map((entry) => entry.key)
+    ).visible.map((entry) => entry.key)
   ).toEqual(['manually marked unread', 'old waiting'])
   expect(
-    visibleInboxRows(rows, { ...filters, query: 'match' }, marks).map((entry) => entry.key)
+    visibleInboxRows(rows, { ...filters, query: 'match' }, marks).visible.map((entry) => entry.key)
   ).toEqual([
     'new read',
     'other host',
@@ -70,6 +70,30 @@ test('orders every match by recency and intersects unread, Needs me and host', (
     'manually marked unread',
     'old waiting'
   ])
+})
+
+test('hides only matching working rows by default and restores them when toggled', () => {
+  const local = { ...row('working local', 4, false, true), status: 'working' as const }
+  const rows = [
+    local,
+    { ...local, key: 'working read', unread: false },
+    { ...row('working remote', 3, false, true, 'ssh:remote'), status: 'working' as const },
+    { ...row('monitoring', 2, false, true), status: 'monitoring' as const },
+    row('waiting', 1, true, true)
+  ]
+  const filters = { archive: false, needsMe: false, unreadOnly: true, host: 'local', query: '' }
+  const marks = { archived: () => false, unread: (entry: InboxRow) => entry.unread }
+  const hidden = visibleInboxRows(rows, filters, marks)
+  expect(hidden.visible.map((entry) => entry.key)).toEqual(['monitoring', 'waiting'])
+  expect(hidden.hiddenWorking).toBe(1)
+  const shown = visibleInboxRows(rows, { ...filters, showWorking: true }, marks)
+  expect(shown.visible.map((entry) => entry.key)).toEqual([
+    'working local',
+    'monitoring',
+    'waiting'
+  ])
+  expect(shown.hiddenWorking).toBe(0)
+  expect(visibleInboxRows(rows, { ...filters, needsMe: true }, marks).hiddenWorking).toBe(0)
 })
 
 test('Inbox commands leave text input, native controls and modified app shortcuts alone', () => {

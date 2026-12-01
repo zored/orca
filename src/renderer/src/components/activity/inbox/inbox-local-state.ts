@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { inboxRowVersion, type InboxRow } from './inbox-model'
@@ -6,6 +6,42 @@ import { inboxRowVersion, type InboxRow } from './inbox-model'
 type Mark = { archived?: string; read?: { version: string; value: boolean } }
 type Marks = Record<string, Mark>
 const STORAGE_KEY = 'orca.activity-inbox.marks.v1'
+const SHOW_WORKING_KEY = 'orca.activity-inbox.show-working'
+
+let workingPreference: boolean | undefined
+const workingListeners = new Set<() => void>()
+
+function subscribeToWorkingPreference(listener: () => void): () => void {
+  workingListeners.add(listener)
+  return () => workingListeners.delete(listener)
+}
+
+function readWorkingPreference(): boolean {
+  if (workingPreference === undefined) {
+    try {
+      workingPreference = localStorage.getItem(SHOW_WORKING_KEY) === 'true'
+    } catch (error) {
+      console.warn('Cannot load Activity Inbox working filter', error)
+      workingPreference = false
+    }
+  }
+  return workingPreference
+}
+
+export function useInboxShowWorking() {
+  const t = useTranslate()
+  const showWorking = useSyncExternalStore(subscribeToWorkingPreference, readWorkingPreference)
+  const setShowWorking = (value: boolean): void => {
+    workingPreference = value
+    workingListeners.forEach((listener) => listener())
+    try {
+      localStorage.setItem(SHOW_WORKING_KEY, String(value))
+    } catch {
+      toast.error(t('activity.inbox.showWorkingFailed', 'Could not save the working filter'))
+    }
+  }
+  return { showWorking, setShowWorking }
+}
 
 function readMarks(): Marks {
   try {

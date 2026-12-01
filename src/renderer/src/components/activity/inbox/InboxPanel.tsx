@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { acknowledgeInboxRow, canSleepInboxRow, openInboxRow, sleepInboxRow } from './inbox-actions'
 import { inboxKeyCommand } from './inbox-keyboard'
 import { ALL_HOSTS, InboxToolbar } from './InboxToolbar'
-import { useInboxMarks } from './inbox-local-state'
+import { useInboxMarks, useInboxShowWorking } from './inbox-local-state'
 import { visibleInboxRows, type InboxCoverage, type InboxPlace, type InboxRow } from './inbox-model'
 
 import { coverageLabel, InboxRow as InboxRowView, InboxShortcut } from './InboxRow'
@@ -30,6 +30,7 @@ export function InboxPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const marks = useInboxMarks()
+  const { showWorking, setShowWorking } = useInboxShowWorking()
   const [needsMe, setNeedsMe] = useState(false)
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [hostPickerOpen, setHostPickerOpen] = useState(false)
@@ -44,13 +45,20 @@ export function InboxPanel({
   const list = useRef<HTMLDivElement>(null)
   const focusRow = useRef(false)
   const selected = useRef<HTMLButtonElement>(null)
+  const setSelectedButton = useCallback((button: HTMLButtonElement | null) => {
+    if (!button && selected.current === document.activeElement) {
+      list.current?.focus({ preventScroll: true })
+    }
+    selected.current = button
+  }, [])
   const effectiveHost = coverage.has(host) ? host : ALL_HOSTS
-  const visible = visibleInboxRows(
+  const { visible, hiddenWorking } = visibleInboxRows(
     rows,
     {
       archive,
       needsMe,
       unreadOnly,
+      showWorking,
       host: effectiveHost === ALL_HOSTS ? null : effectiveHost,
       query
     },
@@ -118,6 +126,9 @@ export function InboxPanel({
         break
       case 'unread':
         setUnreadOnly(!unreadOnly)
+        break
+      case 'show-working':
+        setShowWorking(!showWorking)
         break
       case 'hosts':
         hosts.current?.focus()
@@ -227,6 +238,9 @@ export function InboxPanel({
         onNeedsMeChange={setNeedsMe}
         unreadOnly={unreadOnly}
         onUnreadOnlyChange={setUnreadOnly}
+        showWorking={showWorking}
+        hiddenWorking={hiddenWorking}
+        onShowWorkingChange={setShowWorking}
         host={effectiveHost}
         onHostChange={setHost}
         hostPickerOpen={hostPickerOpen}
@@ -280,7 +294,7 @@ export function InboxPanel({
               unread={marks.unread(row)}
               current={row.key === focused?.key}
               compact={sidebar}
-              buttonRef={row.key === focused?.key ? selected : undefined}
+              buttonRef={row.key === focused?.key ? setSelectedButton : undefined}
               onSelect={() => setSelectedKey(row.key)}
               onOpen={() => open(row)}
             />

@@ -22,6 +22,9 @@ export function InboxToolbar({
   onNeedsMeChange,
   unreadOnly,
   onUnreadOnlyChange,
+  showWorking,
+  hiddenWorking,
+  onShowWorkingChange,
   host,
   onHostChange,
   hostPickerOpen,
@@ -43,6 +46,9 @@ export function InboxToolbar({
   onNeedsMeChange: (value: boolean) => void
   unreadOnly: boolean
   onUnreadOnlyChange: (value: boolean) => void
+  showWorking: boolean
+  hiddenWorking: number
+  onShowWorkingChange: (value: boolean) => void
   host: string
   onHostChange: (value: string) => void
   hostPickerOpen: boolean
@@ -88,6 +94,19 @@ export function InboxToolbar({
       >
         <InboxShortcut keyLabel="u" />
         {t('activity.inbox.unreadOnly', 'Unread only')}
+      </Button>
+      <Button
+        size="xs"
+        variant={showWorking ? 'secondary' : 'ghost'}
+        aria-pressed={showWorking}
+        onClick={() => onShowWorkingChange(!showWorking)}
+      >
+        <InboxShortcut keyLabel="v" />
+        {showWorking
+          ? t('activity.inbox.showWorking', 'Show working')
+          : t('activity.inbox.showWorkingCount', 'Show working ({{value0}})', {
+              value0: hiddenWorking
+            })}
       </Button>
       <Select
         value={host}

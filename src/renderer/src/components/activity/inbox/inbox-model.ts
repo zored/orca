@@ -76,19 +76,22 @@ export function visibleInboxRows(
     archive,
     needsMe,
     unreadOnly,
+    showWorking = false,
     host,
     query
   }: {
     archive: boolean
     needsMe: boolean
     unreadOnly: boolean
+    showWorking?: boolean
     host: string | null
     query: string
   },
   marks: { archived: (row: InboxRow) => boolean; unread: (row: InboxRow) => boolean | null }
-): InboxRow[] {
+): { visible: InboxRow[]; hiddenWorking: number } {
   const search = query.trim().toLocaleLowerCase()
-  return rows
+  let hiddenWorking = 0
+  const visible = rows
     .filter(
       (row) =>
         marks.archived(row) === archive &&
@@ -100,7 +103,15 @@ export function visibleInboxRows(
             text.toLocaleLowerCase().includes(search)
           ))
     )
+    .filter((row) => {
+      if (showWorking || row.status !== 'working') {
+        return true
+      }
+      hiddenWorking += 1
+      return false
+    })
     .sort((a, b) => b.at - a.at || a.key.localeCompare(b.key))
+  return { visible, hiddenWorking }
 }
 
 export function inboxRowVersion(row: InboxRow): string {
