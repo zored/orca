@@ -64,6 +64,69 @@ jobs:
             dist/orca-macos-arm64.zip
           if-no-files-found: error
 
+  windows:
+    if: github.repository == 'zored/orca'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+      - name: Resolve electron-builder download versions
+        id: eb-versions
+        shell: bash
+        run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: electron-builder-win-${{ steps.eb-versions.outputs.versions }}
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build desktop and native helpers
+        shell: bash
+        run: |
+          pnpm run build:release
+          pnpm run ensure:electron-runtime
+
+      - name: Package unsigned Windows x64 installer and ZIP
+        shell: bash
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          version="$(node -p 'require("./package.json").version')-robbo.dev.${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          test "$(node -p 'require("semver").valid(process.argv[1])' "$version")" = "$version"
+          ORCA_LOCAL_BUILD_VERSION="$version" pnpm exec electron-builder \
+            --config config/robbo-windows-builder.config.cjs --win nsis zip --x64 --publish never
+          test -s dist/orca-windows-x64-setup.exe
+          test -s dist/orca-windows-x64.zip
+          node -e 'const { extractFile } = require("@electron/asar"); const p = JSON.parse(extractFile(process.argv[1], "package.json")); if (p.version !== process.argv[2]) process.exit(1)' dist/win-unpacked/resources/app.asar "$version"
+          test ! -e dist/win-unpacked/resources/app-update.yml
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: robbo-windows-x64
+          path: |
+            dist/orca-windows-x64-setup.exe
+            dist/orca-windows-x64.zip
+          if-no-files-found: error
+
   server:
     if: github.repository == 'zored/orca'
     runs-on: ubuntu-latest
@@ -107,7 +170,7 @@ jobs:
 
   release:
     if: github.repository == 'zored/orca' && github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [build, server]
+    needs: [build, windows, server]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -117,12 +180,16 @@ jobs:
           name: robbo-macos-arm64
       - uses: actions/download-artifact@v8
         with:
+          name: robbo-windows-x64
+      - uses: actions/download-artifact@v8
+        with:
           name: robbo-server-linux-x64
       - name: Publish the tagged release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" orca-macos-arm64.dmg orca-macos-arm64.zip \
+            orca-windows-x64-setup.exe orca-windows-x64.zip \
             orca-server-linux-x64.tar.gz orca-server-linux-x64.tar.gz.sha256 orca-server-linux-x64.commit \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes "Orca for Apple silicon (ad-hoc signed, not notarized) and a headless Linux x64 server with bundled Node. Update by installing a newer fork release."
+            --notes "Orca for Apple silicon (ad-hoc signed, not notarized), Windows x64 (unsigned; SmartScreen may warn), and a headless Linux x64 server with bundled Node. Update by installing a newer fork release."

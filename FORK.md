@@ -25,7 +25,7 @@ The dev instance runs next to the regular Orca with its own data in
 settings and SSH targets from the regular install once, while the dev profile is empty.
 Terminal sessions, automations and chat history stay in the regular install.
 
-## macOS builds from GitHub
+## Builds from GitHub
 
 Build the tip of `robbo`:
 
@@ -33,9 +33,10 @@ Build the tip of `robbo`:
 gh workflow run robbo-mac-build.yml -R zored/orca --ref robbo
 ```
 
-Download `robbo-macos-arm64` from the [workflow run](https://github.com/zored/orca/actions/workflows/robbo-mac-build.yml).
-A push to a `v*-robbo.*` tag publishes the DMG, ZIP, and Linux x64 server archive in
-[Releases](https://github.com/zored/orca/releases).
+Download `robbo-macos-arm64`, `robbo-windows-x64`, or `robbo-server-linux-x64` from the
+[workflow run](https://github.com/zored/orca/actions/workflows/robbo-mac-build.yml).
+A push of a `v*-robbo.*` tag publishes the same files in [Releases](https://github.com/zored/orca/releases).
+See the [release workflow notes](docs/fork/release-workflow.md) for Windows installation and signing.
 
 Copy `Orca.app` from the DMG or ZIP to Applications. If you already have official Orca there, use
 `~/Applications` for the fork and run the command against that copy instead. The build has no
