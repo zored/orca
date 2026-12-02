@@ -1,0 +1,24 @@
+# Beads bridge
+
+Optional standalone Python 3 adapter for macOS and Linux. Install Beads 1.3.4 or newer with `bd update --claim`, and use an existing Orca CLI and workspace. Run the adapter on the **execution host** that owns the native Orca Run; in a paired environment run it inside that environment, not via `worker-start --on`. The adapter pins RPCs to that host's local runtime.
+
+Use a dedicated embedded Beads queue, not an application's product checkout. Set `ORCA_CLI_COMMAND` to the executable for the active runtime, `BEADS_BRIDGE_BD` if `bd` is not on PATH, and `ORCA_BACKGROUND_LAUNCH=1` for background smoke tests. The queue must already be initialized with `bd init`; use `bd --sandbox create` to create a bead. Beads metrics and automatic pushes are disabled for adapter calls.
+
+## Existing coordinator owns dispatch
+
+Run `register` from the Run's coordinating Orca session. The bridge claims the ready bead and registers just one native Task. It stores the Run, Task, caller and runtime ID in the queue. Give the coordinator the IDs; it uses Orca's own gate and dispatch commands. Any gate should be created before handing off the Task; the adapter does not approve gates.
+
+```sh
+python3 bridge.py --queue "$QUEUE" register "$BEAD" --run-id "$RUN" --repo "$REPO" --workspace "$WORKSPACE" --owner "$ORCA_SESSION"
+python3 bridge.py --queue "$QUEUE" track "$BEAD"
+python3 bridge.py --queue "$QUEUE" status "$BEAD"
+python3 bridge.py --queue "$QUEUE" accept "$BEAD" --run-id "$RUN" --attempt "$ATTEMPT" --revision "$REVISION" --dispatch-id "$DISPATCH"
+```
+
+`track` only reads that Run and adopts a unique native Dispatch for the registered Task; it never launches work. `accept` is explicit and only closes a claim after native success for the matching Dispatch, attempt and revision. Repeating acceptance returns the recorded result.
+
+## Adapter starts a worker
+
+Use `start` instead of `register`, with `--agent codex`. To run a pre-created native Task, add `--task-id`; the Task must be ready before an adapter claim. `--item N` requires an open item on the same runtime and an eligible bot chat. It does not link a card on a different runtime.
+
+Retry `start` or `register` with identical parameters after an adapter crash. If no unique native receipt can be found, the adapter stops without creating another Task or Dispatch. A changed runtime also stops recovery; work is never automatically reclaimed or moved. Rotate an adapter-started revision with `supersede` (same inputs as `accept` except Dispatch) only after it is safe to start again.
