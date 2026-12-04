@@ -50,12 +50,13 @@ async function readCloneOrigin(
   unbornBranch: string | null
 ): Promise<string | null> {
   if (unbornBranch === null) {
-    return (await probe(['config', '--get-all', 'remote.origin.url'])).trim()
+    return (await probe(['config', '--local', '--get-all', 'remote.origin.url'])).trim()
   }
   const branchKey = `branch.${unbornBranch}`
   const escapedKey = branchKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const config = await probe([
     'config',
+    '--local',
     '--get-regexp',
     `^(remote\\.origin\\.url|${escapedKey}\\.(remote|merge))$`
   ])

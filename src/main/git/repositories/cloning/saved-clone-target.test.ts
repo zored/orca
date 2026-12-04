@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,9 +28,7 @@ function checkout(originUrl: string, { finished = true, commits = true } = {}): 
     execFileSync('git', ['init', '-q', path])
     git(path, 'remote', 'add', 'origin', originUrl)
   }
-  if (!finished) {
-    writeFileSync(join(path, '.git', 'HEAD'), 'ref: refs/heads/.invalid\n')
-  } else if (commits) {
+  if (finished && commits) {
     git(path, 'commit', '-q', '--allow-empty', '-m', 'init')
   }
   return path
@@ -52,6 +50,7 @@ const decide = (project: Repo, requested = url) =>
   reuseSavedCloneTarget(() => project, requested, LOCAL_EXECUTION_HOST_ID)
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true, force: true })
   }
@@ -72,6 +71,21 @@ describe('reuseSavedCloneTarget', () => {
     const path = checkout(url, { finished: false })
     git(path, 'symbolic-ref', 'HEAD', 'refs/heads/master')
     await expect(decide(saved(path))).rejects.toThrow('already an Orca project')
+  })
+
+  it('uses only tracking and origin metadata written by the clone', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'orca-saved-clone-config-'))
+    roots.push(root)
+    const config = join(root, 'gitconfig')
+    writeFileSync(
+      config,
+      '[init]\n\tdefaultBranch = master\n[branch "master"]\n\tremote = origin\n\tmerge = refs/heads/master\n'
+    )
+    vi.stubEnv('GIT_CONFIG_GLOBAL', config)
+    const finished = saved(checkout(url, { commits: false }))
+    const interrupted = saved(checkout(url, { finished: false }))
+    await expect(decide(finished)).resolves.toBe(finished)
+    await expect(decide(interrupted)).rejects.toThrow('already an Orca project')
   })
 
   it('matches the exact unborn branch when its name contains regex metacharacters', async () => {

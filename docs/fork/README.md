@@ -15,6 +15,9 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
+Clone recovery checks the saved folder's repository-local Git config. Global Git
+settings do not count as proof that a clone finished.
+
 ## Inventory baseline
 
 Read-only snapshot on 2026-12-01: local `robbo` at `1e4b2adb817` carries upstream stable `v1.4.282` via `90fd9222386`; the local tracking ref `fork/robbo` at `fe17fd5cced` already merges `v1.4.283`. Neither ref was changed or fetched to build the inventory. Match features to patch content, not the repeated `robbo` subject.
