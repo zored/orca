@@ -155,11 +155,13 @@ def reconcile(args, root, lock, db):
 
 def main():
     parser = argparse.ArgumentParser(description="Mirror native Orca Items into their local project graph.")
-    parser.add_argument("--project", required=True, help="Exact Orca projectId")
+    parser.add_argument("--project", dest="projects", action="append", required=True, help="Exact Orca projectId; repeat for reconciliation")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--item-uid", type=lambda value: str(UUID(value)))
-    mode.add_argument("--reconcile", action="store_true", help="Refresh existing bindings for this project only")
+    mode.add_argument("--reconcile", action="store_true", help="Refresh existing bindings for the listed projects")
     args = parser.parse_args()
+    if not args.reconcile and len(args.projects) != 1:
+        parser.error("--item-uid requires exactly one --project")
     require(sys.platform == "darwin", "Graph authority is on Mac; do not create a replica.")
     os.umask(0o077)
     root = Path.home() / "Library" / "Application Support" / "orca" / "beads"
@@ -170,7 +172,11 @@ def main():
             db.execute("CREATE TABLE IF NOT EXISTS items (uid TEXT PRIMARY KEY, project TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS tasks (run TEXT, task TEXT, uid TEXT NOT NULL, PRIMARY KEY(run, task))")
             if args.reconcile:
-                return reconcile(args, root, lock.fileno(), db)
+                failed = 0
+                for args.project in dict.fromkeys(args.projects):
+                    failed |= reconcile(args, root, lock.fileno(), db)
+                return failed
+            args.project = args.projects[0]
             print(json.dumps(sync(args, root, lock.fileno(), db)))
 
 

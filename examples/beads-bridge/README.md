@@ -35,6 +35,8 @@ Re-attach verifies the coordinator's bound Run, exact Task and title nonce, work
 
 ## Native Items to Beads (Mac)
 
-Use the coordinator skill to bind a new native Item to its exact project when planning it. `rollout.py --reconcile --project <projectId>` refreshes existing bindings after missed lifecycle updates. It can run periodically for a single approved project; it neither guesses a project for a new Item nor starts native work. Data stays under `~/Library/Application Support/orca/beads`.
+Use the coordinator skill to bind a new native Item to its exact project when planning it. `rollout.py --reconcile --project <projectId>` refreshes existing bindings after missed lifecycle updates. Repeat `--project` to cover multiple approved projects in one scheduled job. Reconcile only visits known bindings and never starts native work. Data stays under `~/Library/Application Support/orca/beads`.
 
 For a canceled Item with an existing project binding, reconciliation reports settled Dispatches from other projects in `ignoredForeignDispatches` and does not mirror them. It keeps the native links intact and never treats an unknown workspace as proof of a foreign project.
+
+See [Windows execution](WINDOWS.md) for running personal project tasks on a paired Windows host while keeping the graph on Mac.
