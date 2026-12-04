@@ -40,8 +40,39 @@ jobs:
           pnpm run ensure:electron-runtime
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
 
-      - name: Package arm64 without Developer ID or notarization
+      - name: Package arm64 with the fork signing certificate
+        shell: bash
+        env:
+          CSC_NAME: D4B756F45001BABD7BD554DF7C420E2F13985FC7
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
         run: |
+          test -n "$CSC_LINK"
+          test -n "$CSC_KEY_PASSWORD"
+          umask 077
+          signing_dir="$(mktemp -d)"
+          export CSC_KEYCHAIN="$signing_dir/orca-signing.keychain-db"
+          trap 'security delete-keychain "$CSC_KEYCHAIN" || true; rm -rf "$signing_dir"' EXIT
+          printf '%s' "$CSC_LINK" | base64 -D > "$signing_dir/orca.p12"
+          cert="$signing_dir/orca.pem"
+          openssl pkcs12 -in "$signing_dir/orca.p12" -clcerts -nokeys -passin env:CSC_KEY_PASSWORD |
+            openssl x509 -out "$cert"
+          fingerprint="$(openssl x509 -in "$cert" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')"
+          test "$fingerprint" = "$CSC_NAME"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$cert"
+          # Import before afterPack, with the actual keychain password for the partition ACL.
+          keychain_password="$(openssl rand -hex 32)"
+          security create-keychain -p "$keychain_password" "$CSC_KEYCHAIN"
+          security unlock-keychain -p "$keychain_password" "$CSC_KEYCHAIN"
+          security set-keychain-settings "$CSC_KEYCHAIN"
+          security import "$signing_dir/orca.p12" -k "$CSC_KEYCHAIN" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$CSC_KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$CSC_KEYCHAIN" /Library/Keychains/System.keychain
+          security find-identity -v -p codesigning "$CSC_KEYCHAIN" | grep -F "$CSC_NAME"
+          rm -f "$signing_dir/orca.p12"
+          unset CSC_LINK CSC_KEY_PASSWORD keychain_password
+          umask 022
+
           version="$(node -p 'require("./package.json").version')-robbo.dev.${GITHUB_RUN_NUMBER}"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version="${GITHUB_REF_NAME#v}"
@@ -53,6 +84,12 @@ jobs:
           test -s dist/orca-macos-arm64.zip
           app=dist/mac-arm64/Orca.app
           codesign --verify --deep --strict "$app"
+          requirement="certificate leaf = H\"$CSC_NAME\""
+          for signed in "$app" "$app/Contents/Helpers/Orca Agents.app" \
+            "$app/Contents/Resources/Orca Computer Use.app" "$app/Contents/Resources/Orca Menu Bar.app"; do
+            codesign --verify --strict -R "=$requirement" "$signed"
+            codesign -d -r- "$signed" 2>&1 | grep -Eiq "^designated => .*certificate leaf = H\"$CSC_NAME\""
+          done
           test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = dev.robbo.orca
           node -e 'const { extractFile } = require("@electron/asar"); const p = JSON.parse(extractFile(process.argv[1], "package.json")); if (p.version !== process.argv[2]) process.exit(1)' "$app/Contents/Resources/app.asar" "$version"
           test -z "$(find dist -name app-update.yml -print -quit)"
@@ -193,4 +230,4 @@ jobs:
             orca-windows-x64-setup.exe orca-windows-x64.zip \
             orca-server-linux-x64.tar.gz orca-server-linux-x64.tar.gz.sha256 orca-server-linux-x64.commit \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes "Orca for Apple silicon (ad-hoc signed, not notarized), Windows x64 (unsigned; SmartScreen may warn), and a headless Linux x64 server with bundled Node. Update by installing a newer fork release."
+            --notes "Orca for Apple silicon (signed with the fork certificate, not notarized), Windows x64 (unsigned; SmartScreen may warn), and a headless Linux x64 server with bundled Node. Update by installing a newer fork release."

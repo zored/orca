@@ -36,7 +36,8 @@ gh workflow run robbo-mac-build.yml -R zored/orca --ref robbo
 Download `robbo-macos-arm64`, `robbo-windows-x64`, or `robbo-server-linux-x64` from the
 [workflow run](https://github.com/zored/orca/actions/workflows/robbo-mac-build.yml).
 A push of a `v*-robbo.*` tag publishes the same files in [Releases](https://github.com/zored/orca/releases).
-See the [release workflow notes](docs/fork/release-workflow.md) for Windows installation and signing.
+See the [release workflow notes](docs/fork/release-workflow.md) for Windows installation and
+[macOS signing and permission migration](docs/fork/release-workflow.md#macos-signing).
 
 Copy `Orca.app` from the DMG or ZIP to Applications. If you already have official Orca there, use
 `~/Applications` for the fork and run the command against that copy instead. The build has no

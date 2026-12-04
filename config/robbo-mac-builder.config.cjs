@@ -1,20 +1,22 @@
-const { execFileSync } = require('node:child_process')
-const { join } = require('node:path')
 const upstream = require('./electron-builder.config.cjs')
+
+const identity = process.env.CSC_NAME
+if (!identity || !/^[0-9a-f]{40}$/i.test(identity)) {
+  throw new Error('CSC_NAME must be the fork signing certificate fingerprint')
+}
 
 module.exports = {
   ...upstream,
   appId: 'dev.robbo.orca',
   publish: null,
-  async afterPack(context) {
-    await upstream.afterPack(context)
-    const app = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
-    execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' })
-  },
+  forceCodeSigning: true,
   mac: {
     ...upstream.mac,
     artifactName: 'orca-macos-${arch}.${ext}',
-    identity: null,
+    identity,
+    hardenedRuntime: false,
+    preAutoEntitlements: false,
+    timestamp: 'none',
     notarize: false
   }
 }
