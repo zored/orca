@@ -16,7 +16,7 @@ env:
 jobs:
   build:
     if: github.repository == 'zored/orca'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -36,6 +36,7 @@ jobs:
           pnpm run build:keyboard-layout-macos --single-arch
           pnpm run build:process-footprint-macos --single-arch
           pnpm run build:notification-status-macos --single-arch
+          pnpm run build:menu-bar-macos
           pnpm run ensure:electron-runtime
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
 
