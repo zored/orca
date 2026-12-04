@@ -10,10 +10,17 @@ import type {
   NotificationSettings
 } from '../../notifications/notification-settings-types'
 
+/** A context with no parent (a coordinator's self-dispatch) is the person's own agent. */
+export function reportsToCoordinator(
+  orchestration: AgentStatusOrchestrationContext | undefined
+): boolean {
+  return Boolean(orchestration?.parentPaneKey || orchestration?.parentTerminalHandle)
+}
+
 export function coordinatorWorkerDispatchId(
   context: AgentStatusOrchestrationContext | undefined
 ): string | undefined {
-  return context?.parentPaneKey || context?.parentTerminalHandle ? context.dispatchId : undefined
+  return reportsToCoordinator(context) ? context?.dispatchId : undefined
 }
 
 export function isCoordinatorWorkerNotificationMuted(

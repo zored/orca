@@ -23,6 +23,10 @@ import {
   readLastTerminalInputAt
 } from '../../terminal/input/terminal-input-activity-coalescing'
 import {
+  mergeKeyedTerminalInputActivity,
+  readKeyedTerminalInputAt
+} from '@/store/keyed-subscriptions/terminal-input-activity-store'
+import {
   collectHostPtyEvidence,
   getRuntimeLivenessTargetWorktrees,
   resolveAgentHibernationRuntimeOwner
@@ -119,12 +123,22 @@ function snapshotFromState(
       ? new Map([[pane.paneKey, state.agentStatusByPaneKey.get(pane.paneKey)]])
       : state.agentStatusByPaneKey,
     sleepingAgentSessionsByPaneKey: state.sleepingAgentSessionsByPaneKey,
-    // Why: input stamps are coalesced, so planning must see the not-yet-flushed keystroke.
+    // Why: input stamps live in the keyed input store (plus any legacy pending stamps), so planning sees every keystroke without global store broadcasts.
     lastTerminalInputAtByPaneKey: pane
       ? {
-          [pane.paneKey]: readLastTerminalInputAt(state.lastTerminalInputAtByPaneKey, pane.paneKey)
+          [pane.paneKey]: readKeyedTerminalInputAt(
+            {
+              [pane.paneKey]: readLastTerminalInputAt(
+                state.lastTerminalInputAtByPaneKey,
+                pane.paneKey
+              )
+            },
+            pane.paneKey
+          )
         }
-      : mergePendingTerminalInputActivity(state.lastTerminalInputAtByPaneKey),
+      : mergeKeyedTerminalInputActivity(
+          mergePendingTerminalInputActivity(state.lastTerminalInputAtByPaneKey)
+        ),
     attentionByWorktreeId: hostEvidence.attentionByWorktreeId,
     foregroundTerminalLastSeenAtByTabId: getForegroundTerminalTabLastSeenAtById(pane?.tabId),
     ptyBindingFirstSeenAtByPaneKey: getHibernationPtyBindingFirstSeenAtByPaneKey(pane?.paneKey),
@@ -190,7 +204,7 @@ async function hibernatePaneIfStillEligible(
   confirmedCandidate: AgentHibernationCandidate,
   explicit = false
 ): Promise<boolean> {
-  const { id, worktreeId } = confirmedCandidate
+  const { id, worktreeId, tabId, paneKey, signature } = confirmedCandidate
   const refused = coordinator.refusedCandidates.get(id)
   if (
     coordinator.shuttingDownCandidateIds.has(id) ||
@@ -203,16 +217,8 @@ async function hibernatePaneIfStillEligible(
   // admission doesn't settle a two-host workspace's owner again.
   const owner = resolveAgentHibernationRuntimeOwner(useAppStore.getState(), worktreeId)
   const stillEligible = async () =>
-    (
-      await currentCandidates(coordinator.now(), worktreeId, {
-        tabId: confirmedCandidate.tabId,
-        paneKey: confirmedCandidate.paneKey,
-        owner
-      })
-    ).some(
-      (candidate) =>
-        candidate.id === confirmedCandidate.id &&
-        candidate.signature === confirmedCandidate.signature
+    (await currentCandidates(coordinator.now(), worktreeId, { tabId, paneKey, owner })).some(
+      (candidate) => candidate.id === id && candidate.signature === signature
     )
   if (!(await stillEligible()) || coordinator.shuttingDownCandidateIds.has(id)) {
     return false

@@ -14,15 +14,20 @@ import {
   normalizeOptionalField,
   normalizePromptField
 } from '../../../shared/agent-status/contracts/agent-status-field-normalization'
-import { isQuietBotResult } from '../../../shared/bot-quiet-result'
+import { isQuietBotResult, stripQuietBotMarker } from '../../../shared/bot-quiet-result'
 import {
   readAgentSessionFailureFact,
   type AgentSessionFailureFact
 } from '../../../shared/agent-session/failures/agent-session-failure'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { codexBrowserCompletionTitle } from '../../../shared/agent-session/journal/codex-browser-completion'
 import type { JournalSqlStatusContext } from './journal-sql-status-context'
 import { compareJournalStatusPositions, type JournalStatusItem } from './journal-status-items'
 import { activityTurnTldr } from '../../../shared/agent-status/contracts/activity-turn-tldr'
+import {
+  extendTaskTeardown,
+  type TaskTeardownSuffix
+} from '../../../shared/agent-session/requests/turn-reply-task-teardown'
 
 export type JournalRequestStatus = {
   hasRequest: boolean
@@ -116,11 +121,16 @@ export function readJournalSqlRequestStatus(
   }
   let assistant = ''
   let turnTldr: string | undefined
-  for (const { item } of newestCandidates(
+  let assistantRow: JournalStatusItem | undefined
+  for (const row of newestCandidates(
     selects({ kind: 'assistant-prose', floor }),
     selects({ kind: 'users', floor })
   )) {
-    if (isStructuredAgentSessionCommandRow(item, commands)) {
+    const { item } = row
+    if (
+      isStructuredAgentSessionCommandRow(item, commands) ||
+      codexBrowserCompletionTitle(item) !== null
+    ) {
       continue
     }
     if (item.body.kind === 'message' && item.body.role === 'user') {
@@ -140,23 +150,50 @@ export function readJournalSqlRequestStatus(
     ) {
       turnTldr = activityTurnTldr(assistant)
     }
+    assistantRow = row
     break
   }
-  const quietAnswer = isQuietBotResult(assistant)
-  if (quietAnswer && botSession) {
+  let quietAnswer = botSession && isQuietBotResult(assistant)
+  if (quietAnswer) {
     // After a bot's quiet answer, its preview is its newest answer that said something.
     assistant = ''
-    for (const { item } of selects({ kind: 'assistant-prose', floor })) {
+    for (const { item, position } of selects({ kind: 'assistant-prose', floor })) {
       const prose = isStructuredAgentSessionCommandRow(item, commands)
         ? ''
         : latestStructuredAgentSessionAssistantMessage([item], bodyOf)
       if (prose.trim() && !isQuietBotResult(prose)) {
         assistant = prose
+        const scope = assistantRow?.item.turnScope
+        if (
+          assistantRow &&
+          scope?.kind === 'turn' &&
+          item.turnScope?.kind === 'turn' &&
+          item.turnScope.turnItemId === scope.turnItemId
+        ) {
+          // Execution turns run serially, even when local commands interleave with an active turn.
+          const nextTurn = selects({
+            kind: 'next-execution-turn',
+            after: assistantRow.position
+          })
+            [Symbol.iterator]()
+            .next().value
+          quietAnswer = markerFollowsWork(
+            selects({
+              kind: 'tools',
+              after: position,
+              before: nextTurn?.position,
+              turnItemId: scope.turnItemId
+            })
+          )
+        }
         break
       }
     }
   }
-  const lastAssistantMessage = normalizeOptionalField(assistant, AGENT_STATUS_MAX_FIELD_LENGTH)
+  const lastAssistantMessage = normalizeOptionalField(
+    botSession ? stripQuietBotMarker(assistant) : assistant,
+    AGENT_STATUS_MAX_FIELD_LENGTH
+  )
   return {
     hasRequest: true,
     latestPrompt: normalizePromptField(prompt ? latestStructuredAgentSessionPrompt([prompt]) : ''),
@@ -165,6 +202,18 @@ export function readJournalSqlRequestStatus(
     ...(turnTldr ? { turnTldr } : {}),
     ...(quietAnswer ? { quietAnswer: true as const } : {})
   }
+}
+
+/** Completed task teardown can follow an answer without turning it into commentary. */
+function markerFollowsWork(tools: Iterable<JournalStatusItem>): boolean {
+  let suffix: TaskTeardownSuffix | undefined
+  for (const { item } of tools) {
+    suffix = item.body.kind === 'tool-call' ? extendTaskTeardown(suffix, item.body) : undefined
+    if (!suffix) {
+      return true
+    }
+  }
+  return suffix?.kind === 'lookup'
 }
 
 /** Why the settled latest request failed: a refused send's rejection, else the newest failure status

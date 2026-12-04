@@ -225,7 +225,15 @@ export function SortableTabContextMenu({
           tabId={unifiedTabId}
         />
       ) : null}
-      <CopyTabIdMenuItem menuKind="context" unifiedTabId={unifiedTabId} />
+      <CopyTabIdMenuItem
+        menuKind="context"
+        reference={{
+          unifiedTabId,
+          kind: nativeChat ? 'chat' : 'terminal',
+          terminalTabId: nativeChat ? null : tab.id,
+          orcaSessionId: nativeChat?.sessionId ?? null
+        }}
+      />
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => canClose && onClose(tab.id)} disabled={!canClose}>
         <X className="size-3.5" />

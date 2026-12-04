@@ -43,7 +43,6 @@ import {
 export { AGENT_MODEL_CATALOG_FAILURE_TTL_MS, AGENT_MODEL_CATALOG_PICKER_WAIT_MS }
 export type { AgentModelCatalogFailure }
 
-export { AGENT_MODEL_CATALOG_MAX_ENTRIES_PER_AGENT } from './agent-model-catalog-entry-lifetime'
 export const AGENT_MODEL_CATALOG_MAX_ENTRIES = 256
 
 import {
@@ -175,17 +174,12 @@ export class AgentModelCatalogStore {
     this.failures.expireAgent(agent)
   }
 
-  observeInputs(fingerprint: string, stamp: string): void {
+  observeInputs = (fingerprint: string, stamp: string): void =>
     this.inputs.observeInputs(fingerprint, stamp)
-  }
 
-  refreshInputs(userInitiated: boolean): void {
-    this.inputs.refreshInputs(userInitiated)
-  }
+  refreshInputs = (userInitiated: boolean): void => this.inputs.refreshInputs(userInitiated)
 
-  expireScopes(agent?: string): void {
-    this.inputs.expireScopes(agent)
-  }
+  expireScopes = (agent?: string): void => this.inputs.expireScopes(agent)
 
   /** A user's Refresh of one catalog: a listing already running for it stands, else its next read
    *  lists again past any failure hold. Its agent's other catalogs and chats are untouched. */
@@ -198,9 +192,10 @@ export class AgentModelCatalogStore {
   /** The listings running now, for a later forgetSeenRows to tell from newer ones. */
   runningListings = (): ReadonlySet<InFlightListing> => new Set(this.refreshes.values())
 
-  expireFailure(fingerprint: string): void {
-    this.failures.expire(fingerprint)
-  }
+  expireFailure = (fingerprint: string): void => this.failures.expire(fingerprint)
+
+  clearAgentUnavailable: AgentModelCatalogFailures['clearAgentUnavailable'] = (...args) =>
+    this.failures.clearAgentUnavailable(...args)
 
   expireAgent(agent: string): void {
     this.retireListings(agent)

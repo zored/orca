@@ -1,6 +1,6 @@
 # Robbo's Orca fork
 
-Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.283`.
+Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.289`.
 See the [fork feature map and merge checklist](docs/fork/README.md).
 
 Every new or changed fork feature must add or update its `docs/fork/` page in the

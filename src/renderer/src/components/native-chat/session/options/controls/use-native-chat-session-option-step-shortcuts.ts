@@ -30,15 +30,16 @@ type StepShortcutArgs = {
   isWorking: boolean
   pendingIds: ReadonlySet<string>
   onSet: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
-  /** The picker's trigger; its chat root bounds which key events this picker answers. */
-  triggerRef: React.RefObject<HTMLElement | null>
 }
 
 /** Model and effort step keys for the chat that holds focus, through the picker's own write path. */
-export function useNativeChatSessionOptionStepShortcuts(args: StepShortcutArgs): void {
-  const latest = useRef(args)
+export function useNativeChatSessionOptionStepShortcuts(
+  args: StepShortcutArgs,
+  triggerRef: React.RefObject<HTMLElement | null>
+): void {
+  const latest = useRef({ args, triggerRef })
   useEffect(() => {
-    latest.current = args
+    latest.current = { args, triggerRef }
   })
   useEffect(() => {
     const platform = getShortcutPlatform()
@@ -46,7 +47,10 @@ export function useNativeChatSessionOptionStepShortcuts(args: StepShortcutArgs):
       if (event.defaultPrevented || !(event.target instanceof Node)) {
         return
       }
-      const { model, options, isWorking, pendingIds, onSet, triggerRef } = latest.current
+      const {
+        args: { model, options, isWorking, pendingIds, onSet },
+        triggerRef
+      } = latest.current
       const root = triggerRef.current?.closest('[data-native-chat-root]')
       if (!root?.contains(event.target)) {
         return

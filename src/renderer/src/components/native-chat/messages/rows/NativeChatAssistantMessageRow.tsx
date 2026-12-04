@@ -129,6 +129,7 @@ export function NativeChatAssistantMessageRow({
       {shownWords && !(streaming && showMessagesOnlyWhenComplete) ? (
         <NativeChatPacedMarkdown
           rowKey={message.id}
+          data-native-chat-find-entry={isSystem ? undefined : message.id}
           savedRevision={message.journalRevision}
           content={folded ? tldr : shownWords}
           variant="document"

@@ -17,6 +17,8 @@ import {
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { formatCurrencyAmount } from '../../../../../shared/agent-usage/display/currency-format'
 import { formatCreditCount } from '../../../../../shared/agent-usage/display/credit-count-format'
+import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
+import { hasUsageData } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { ProviderIcon } from './provider-usage-panel'
 import { USAGE_WARNING_PERCENT } from './usage-health-tone'
 import { UsageBar } from './usage-meter'
@@ -32,6 +34,12 @@ import { formatUsageChipTitle } from './usage-chip-title'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, useIntlLocale, type Translate } from '@/i18n/use-translate'
 import { getStatusBarUsageSections } from '../composition/status-bar-usage-sections'
+import { GroupedPoolUsage } from './usage-grouped-pools'
+import { formatStatusBarSectionLabel } from './usage-pool-label'
+import {
+  createPoolGroupLabelIndex,
+  isGroupedUsagePool
+} from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import {
   getStatusBarResetTimes,
@@ -111,7 +119,7 @@ function WindowLabel({
 
 // Share badge markup and data detection between the roster trigger and provider details.
 export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX.Element {
-  const hasData = Boolean(p.session || p.weekly || p.fableWeekly || p.monthly || p.buckets?.length)
+  const hasData = hasUsageData(p)
   return (
     <span className="inline-flex items-center gap-1 text-muted-foreground">
       <span
@@ -139,16 +147,22 @@ function getProviderLetter(provider: ProviderRateLimits['provider']): string {
       return 'O'
     case 'kimi':
       return 'K'
+    case 'antigravity':
+      return 'A'
     case 'minimax':
       return 'M'
     case 'grok':
       return 'R'
     case 'cursor':
       return 'U'
+    case 'copilot':
+      return 'P'
     case 'zcode':
       return 'Z'
     case 'muse':
       return 'S'
+    case 'deepseek':
+      return 'D'
     case 'codex':
       return 'X'
   }
@@ -268,6 +282,7 @@ export function ProviderSegment({
       : getTightestUsageSection(p, t, 'all')
     : null
   const sections = getStatusBarUsageSections(p, mode, t)
+  const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
   const showLabels = mode === 'verbose' || !compact
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const resetTimes = showResetCountdowns ? getStatusBarResetTimes(p) : []
@@ -276,13 +291,21 @@ export function ProviderSegment({
       ? []
       : template && p
         ? [p.session?.resetsAt, p.weekly?.resetsAt, p.fableWeekly?.resetsAt, p.monthly?.resetsAt]
-        : resetTimes
+        : [
+            ...resetTimes,
+            ...(mode === 'verbose'
+              ? groupedBuckets
+                  .filter((bucket) => clampUsedPercent(bucket.usedPercent) >= USAGE_WARNING_PERCENT)
+                  .map((bucket) => bucket.resetsAt)
+              : [])
+          ]
   )
 
   const compactBar = barMode === 'compact'
+  const hasData = p ? hasUsageData(p) : false
 
   // Why static: unfocused windows never poll, so a pending chip's pulse would redraw the compositor indefinitely.
-  if (!p || p.status === 'idle' || (p.status === 'fetching' && !tightest)) {
+  if (!p || p.status === 'idle' || (p.status === 'fetching' && !hasData)) {
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
         <ProviderIcon provider={provider} size={12} />
@@ -319,7 +342,7 @@ export function ProviderSegment({
   }
 
   // Why text: only a calm CLI wait reaches here, and it is not a problem to flag.
-  if (p.status === 'error' && !tightest) {
+  if (p.status === 'error' && !hasData) {
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
         <ProviderIcon provider={provider} size={12} />
@@ -340,10 +363,16 @@ export function ProviderSegment({
     !compact &&
     sections.length > 0 &&
     (provider === 'claude' || (compactBar && provider === 'codex'))
+  const showGroupedPools =
+    mode === 'verbose' && groupedBuckets.length > 0 && groupedBuckets.length === sections.length
+  const sectionPoolLabels =
+    !template && !showGroupedPools && mode !== 'compact' && p.buckets?.length
+      ? createPoolGroupLabelIndex(p.buckets)
+      : undefined
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
-    mode === 'compact' && tightest && !measuring
+    mode === 'compact' && (tightest || p.prepaidBalance) && !measuring
       ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
       : undefined
 
@@ -364,13 +393,28 @@ export function ProviderSegment({
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={now} />
+      ) : showGroupedPools ? (
+        <GroupedPoolUsage
+          visibleBuckets={groupedBuckets}
+          allBuckets={p.buckets ?? []}
+          display={display}
+          now={now}
+        />
+      ) : sections.length === 0 && p.prepaidBalance ? (
+        <span className={compactBar ? 'tabular-nums text-foreground' : 'tabular-nums'}>
+          {formatPrepaidBalanceSummary(p.prepaidBalance)}
+        </span>
       ) : (
         sections.map((section, index) => (
           <React.Fragment key={section.key}>
             {index > 0 ? <span className="text-muted-foreground">·</span> : null}
             <WindowLabel
               w={section.window}
-              label={section.label}
+              label={
+                mode === 'compact'
+                  ? section.label
+                  : formatStatusBarSectionLabel(p, section, now, t, sectionPoolLabels)
+              }
               display={display}
               showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
               labelFirst={section.labelFirst}

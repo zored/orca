@@ -8,7 +8,7 @@ import {
   NativeChatFindQueryContext
 } from './viewport/find/native-chat-find-query'
 import { NativeChatSessionHistoryScopeContext } from './native-chat-session-history-scope'
-import { NativeChatLinkClickContext } from './links/actions/native-chat-link-click-context'
+import { NativeChatLinkProviders } from './links/actions/NativeChatLinkProviders'
 import type { NativeChatSurfaceState } from './use-native-chat-surface'
 
 /** Every chat screen's root: the surface's handlers, appearance, context menu, link popover, and
@@ -31,6 +31,7 @@ export function NativeChatSurface({
     rootProps,
     appearance,
     onLinkClick,
+    openFile,
     sessionHistory,
     find,
     menu,
@@ -53,7 +54,7 @@ export function NativeChatSurface({
       style={appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <NativeChatLinkClickContext value={onLinkClick}>
+      <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
         <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
           <NativeChatFindOpenContext value={find.isOpen}>
             <NativeChatFindQueryContext value={find.isOpen ? find.query : ''}>
@@ -61,7 +62,7 @@ export function NativeChatSurface({
             </NativeChatFindQueryContext>
           </NativeChatFindOpenContext>
         </NativeChatSessionHistoryScopeContext.Provider>
-      </NativeChatLinkClickContext>
+      </NativeChatLinkProviders>
 
       {menu}
       <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />

@@ -9,9 +9,12 @@ export const STATUS_BAR_USAGE_PROVIDERS: readonly StatusBarUsageProvider[] = [
   'kimi',
   'minimax',
   'grok',
+  'antigravity',
   'cursor',
+  'copilot',
   'zcode',
-  'muse'
+  'muse',
+  'deepseek'
 ]
 
 /** User-defined footer usage text. Empty `template` means Orca's built-in rendering. */

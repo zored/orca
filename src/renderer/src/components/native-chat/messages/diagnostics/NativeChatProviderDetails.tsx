@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNativeChatFindOpen } from '../../viewport/find/native-chat-find-query'
+import { ChevronRight } from 'lucide-react'
 import { cn } from '../../../../lib/class-names'
 import { useTranslate } from '../../../../i18n/use-translate'
 import type { NativeChatBlock } from '../../../../../../shared/native-chat/native-chat-types'
@@ -9,6 +10,8 @@ export function ProviderFrameRow({
   block,
   summary,
   detail,
+  showProvider = true,
+  summaryClassName,
   bodyClassName,
   open,
   onOpenChange
@@ -16,6 +19,8 @@ export function ProviderFrameRow({
   block: NativeChatBlock
   summary?: string
   detail?: string
+  showProvider?: boolean
+  summaryClassName?: string
   bodyClassName?: string
 } & DisclosureOpenProps): React.JSX.Element | null {
   const t = useTranslate()
@@ -27,9 +32,10 @@ export function ProviderFrameRow({
     <NativeChatDetailsDisclosure
       open={open}
       onOpenChange={onOpenChange}
+      summaryClassName={summaryClassName}
       bodyClassName={bodyClassName}
       lead={
-        frame ? (
+        showProvider && frame ? (
           <span className="font-medium text-chat-foreground-strong">{frame.provider}</span>
         ) : null
       }
@@ -65,6 +71,7 @@ export function NativeChatDetailsDisclosure({
   summary,
   lead,
   trail,
+  summaryClassName,
   bodyClassName,
   open,
   onOpenChange,
@@ -73,6 +80,7 @@ export function NativeChatDetailsDisclosure({
   summary: string
   lead?: React.ReactNode
   trail?: React.ReactNode
+  summaryClassName?: string
   bodyClassName?: string
   children: React.ReactNode
 } & DisclosureOpenProps): React.JSX.Element {
@@ -97,13 +105,19 @@ export function NativeChatDetailsDisclosure({
         onOpenChange?.(details.open, details)
       }}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 font-mono hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="transition-transform motion-reduce:transition-none group-open:rotate-90">
-          ›
-        </span>
+      <summary
+        className={cn(
+          'flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 font-mono hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden',
+          summaryClassName
+        )}
+      >
         {lead}
         <span className="min-w-0 truncate">{summary}</span>
         {trail}
+        <ChevronRight
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none group-open:rotate-90"
+        />
       </summary>
       <pre
         data-native-chat-code-content

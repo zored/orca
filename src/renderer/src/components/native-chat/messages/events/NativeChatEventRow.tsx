@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import type { WorkerActivityBadge } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import {
   NativeChatMessageTimestamp,
   useNativeChatMessageTimeLabel
@@ -20,7 +21,13 @@ const REVEAL_POINTER =
   'can-hover:pointer-events-none group-hover/event-row:pointer-events-auto group-has-[:focus-visible]/event-row:pointer-events-auto'
 export const NATIVE_CHAT_EVENT_ROW_REVEAL = `${REVEAL_OPACITY} ${REVEAL_POINTER}`
 
-export type NativeChatEventBadge = 'running' | 'failed' | 'needs-input' | 'queued' | 'done'
+export type NativeChatEventBadge =
+  | WorkerActivityBadge
+  | 'running'
+  | 'failed'
+  | 'needs-input'
+  | 'queued'
+  | 'done'
 
 /** The row's 14px mark with its state in a badge at the bottom right: a spinner while it runs, a red ✕ when it failed. */
 export function NativeChatEventIcon({
@@ -37,12 +44,14 @@ export function NativeChatEventIcon({
       {children}
       {badge ? (
         <span
+          aria-hidden
+          data-event-badge={badge}
           className={cn(
             'absolute -right-1 -bottom-1 flex size-2.5 items-center justify-center rounded-full bg-chat-pane',
             badgeClassName
           )}
         >
-          {badge === 'running' ? (
+          {badge === 'running' || badge === 'working' ? (
             <AgentWorkingSpinner className="size-[7px] border-[1.5px]" />
           ) : badge === 'failed' ? (
             <span className="flex size-2 items-center justify-center rounded-full bg-destructive text-chat-pane">
@@ -50,7 +59,9 @@ export function NativeChatEventIcon({
             </span>
           ) : badge === 'needs-input' ? (
             <AgentQuestionIcon className="size-2" />
-          ) : badge === 'queued' ? (
+          ) : badge === 'coordinator' ? (
+            <AgentQuestionIcon className="size-2 text-muted-foreground" />
+          ) : badge === 'queued' || badge === 'idle' ? (
             <span className="size-2 rounded-full border-[1.5px] border-muted-foreground" />
           ) : (
             <span className="size-2 rounded-full bg-status-success" />
@@ -209,7 +220,8 @@ export function NativeChatEventRow({
   const { findActive: toolFindActive } = useContext(NativeChatToolRunWindowContext)
   const findActive = findOpen || toolFindActive
   const t = useTranslate()
-  const time = useNativeChatMessageTimeLabel(timestamp)
+  const toggles = details !== undefined && details !== null && details !== false
+  const time = useNativeChatMessageTimeLabel(toggles ? timestamp : null)
   const state =
     badge === 'running'
       ? t('components.native-chat.eventRow.running', 'Running')
@@ -217,7 +229,6 @@ export function NativeChatEventRow({
         ? t('components.native-chat.eventRow.failed', 'Failed')
         : null
   const detailsId = useId()
-  const toggles = details !== undefined && details !== null && details !== false
   const open = openProp ?? disclosure.open
   const hasTime = timestamp !== undefined && timestamp !== null
   // Find searches drawn text: while it has a query, folded details are drawn so it can reach them.

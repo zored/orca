@@ -42,6 +42,8 @@ export type NativeChatGlobalSettings = {
   nativeChatCollapseTldr?: boolean
   nativeChatShowMessagesOnlyWhenComplete?: boolean
   nativeChatCollapseLiveActivity?: boolean
+  /** The computer, folder, branch and sign-in row under the composer; off for new profiles, on for older ones. */
+  nativeChatComposerDetails?: boolean
 }
 
 /** Not written into default settings, so flipping this reaches everyone who never chose. */

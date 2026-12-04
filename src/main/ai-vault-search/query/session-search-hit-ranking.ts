@@ -36,7 +36,7 @@ export type RankedSession = {
   duplicateCount: number
 }
 
-/** Rank and fold forks across the full candidate list before the engine slices cursor pages. */
+/** Rank and fold duplicates across the full candidate list before the engine slices cursor pages. */
 export function rankSessionHits(
   sessions: readonly SessionRow[],
   matches: ReadonlyMap<number, MessageRow>,
@@ -50,7 +50,7 @@ export function rankSessionHits(
   ]
   const byMetadata = (left: RankedSession, right: RankedSession) =>
     Number(metadataMatches.has(right.session.id)) - Number(metadataMatches.has(left.session.id))
-  const scored = collapseForks(
+  const scored = collapseDuplicates(
     candidates.map((session) => {
       const message = matches.get(session.id) ?? null
       return {
@@ -72,8 +72,8 @@ export function rankSessionHits(
   return scored
 }
 
-/** Fold matching prefixes at query time so per-file indexing cursors and deletion remain independent. */
-function collapseForks(
+/** Fold identical transcripts at query time so per-file indexing cursors and deletion remain independent. */
+function collapseDuplicates(
   scored: RankedSession[],
   byMetadata: (left: RankedSession, right: RankedSession) => number
 ): RankedSession[] {
