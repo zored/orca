@@ -1,0 +1,104 @@
+[data-agent-tree-roots] {
+  --agent-tree-row-height: 1.625rem;
+  --agent-tree-edge: 0.625rem;
+  --agent-tree-link: color-mix(in srgb, var(--muted-foreground) 45%, var(--border));
+  width: max-content;
+}
+
+[data-agent-tree-roots] > [data-agent-tree-branch] + [data-agent-tree-branch] {
+  margin-top: 0.75rem;
+}
+
+[data-agent-tree-branch] {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding-bottom: 0.125rem;
+}
+
+[data-agent-tree-children] {
+  position: relative;
+  padding-left: calc(2 * var(--agent-tree-edge));
+}
+
+[data-agent-tree-children]::before,
+[data-agent-tree-children] > [data-agent-tree-branch]::after {
+  position: absolute;
+  top: calc(var(--agent-tree-row-height) / 2);
+  width: var(--agent-tree-edge);
+  border-top: 1px solid var(--agent-tree-link);
+  content: '';
+}
+
+[data-agent-tree-children]::before {
+  left: 0;
+}
+
+[data-agent-tree-children] > [data-agent-tree-branch]::after,
+[data-agent-tree-children] > [data-agent-tree-branch]::before {
+  left: calc(-1 * var(--agent-tree-edge));
+}
+
+[data-agent-tree-children] > [data-agent-tree-branch]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--agent-tree-link);
+  content: '';
+}
+
+[data-agent-tree-children] > [data-agent-tree-branch]:first-child::before {
+  top: calc(var(--agent-tree-row-height) / 2);
+}
+
+[data-agent-tree-children] > [data-agent-tree-branch]:last-child::before {
+  bottom: auto;
+  height: calc(var(--agent-tree-row-height) / 2);
+}
+
+[data-agent-tree-children] > [data-agent-tree-branch]:only-child::before {
+  display: none;
+}
+
+[data-agent-tree-card] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  width: 20rem;
+  height: var(--agent-tree-row-height);
+  padding-inline: 0.4375rem;
+  border-width: 1px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+[data-agent-tree-card][data-depth='0'] {
+  width: 14.375rem;
+}
+
+[data-agent-tree-card][data-depth='1'] {
+  width: 18rem;
+}
+
+[data-agent-tree-card][data-kind='session'],
+[data-agent-tree-card][data-kind='item'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+[data-agent-tree-card]:hover,
+[data-agent-tree-card]:focus-within {
+  background: var(--accent);
+}
+
+@media (hover: hover) {
+  [data-agent-tree-hover-action] {
+    opacity: 0;
+  }
+
+  [data-agent-tree-card]:hover [data-agent-tree-hover-action],
+  [data-agent-tree-card]:focus-within [data-agent-tree-hover-action] {
+    opacity: 1;
+  }
+}

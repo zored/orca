@@ -92,6 +92,11 @@ function nativeRow(
     waiting,
     unread: unreadFrom(agent),
     tldr,
+    agent: chat.agent,
+    live: Boolean(chat.hostExecutionOwned),
+    sleeping: chat.sleptAt !== undefined,
+    lastTldr: chat.turnTldr,
+    sessionAddress: agent?.orcaSessionId ?? chat.sessionId,
     preview:
       chat.awaitsApproval?.input ||
       chat.awaitsApproval?.tool ||
@@ -155,6 +160,10 @@ function terminalAgentRow(
     waiting: waiting || signal === 'waiting',
     unread: unreadFrom(agent),
     tldr,
+    agent: agent.agentType,
+    live: Boolean(agent.structuredHostOwned || agent.hasLivePty || terminal?.connected),
+    lastTldr: agent.turnTldr,
+    sessionAddress: agent.orcaSessionId ?? agent.address,
     preview: tldr || agent.lastAssistantMessage || agent.prompt || terminal?.preview || '',
     completed:
       status === 'done' &&

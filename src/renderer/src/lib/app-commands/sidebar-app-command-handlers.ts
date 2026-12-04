@@ -1,3 +1,4 @@
+import { openAgentTree } from '@/components/activity/agent-tree/agent-tree-tab'
 import { toggleInboxSidebarFocus } from '@/components/activity/inbox/inbox-sidebar-focus'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
@@ -51,6 +52,13 @@ export function createSidebarAppCommandHandlers({
           )
           store.setSidebarOpen(true)
         })
+    ],
+    [
+      'view.agentTree',
+      () =>
+        !creationLayoutActive &&
+        modalOutsidePalette() === 'none' &&
+        claim('view.agentTree', openAgentTree)
     ],
     [
       'sidebar.inbox.focus',

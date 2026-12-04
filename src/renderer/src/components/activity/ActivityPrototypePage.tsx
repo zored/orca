@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { Network } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { openAgentTree, setAgentTreeTab, useAgentTreeTab } from './agent-tree/agent-tree-tab'
 import { InboxViewTabs } from './inbox/inbox-view-tabs'
 import RobboActivityInbox from './inbox/RobboActivityInbox'
 import { readInboxMode, writeInboxMode } from './inbox/inbox-navigation'
@@ -32,23 +36,39 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
+const AgentTree = lazyWithRetry(() => import('./agent-tree/AgentTree'))
+
 export default function ActivityPrototypePage(): React.JSX.Element {
   const t = useTranslate()
   const [inbox, setInbox] = useState(readInboxMode)
+  const treeTab = useAgentTreeTab((state) => state.tab)
   const activityTab = useRef<HTMLButtonElement>(null)
   const setMode = (value: boolean): void => {
+    if (treeTab === 'selected') {
+      setAgentTreeTab('background')
+    }
     writeInboxMode(value)
     setInbox(value)
   }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <InboxViewTabs
-        inbox={inbox}
-        onChange={setMode}
-        activityRef={activityTab}
-        activityLabel={t('activity.inbox.threads', 'Threads')}
-      />
-      {inbox ? (
+      <div className="flex shrink-0 flex-wrap items-center border-b border-border">
+        <InboxViewTabs
+          inbox={inbox}
+          onChange={setMode}
+          activityRef={activityTab}
+          activityLabel={t('activity.inbox.threads', 'Threads')}
+        />
+        {treeTab === 'background' && (
+          <Button size="xs" variant="ghost" onClick={openAgentTree}>
+            <Network />
+            {t('activity.agentTree.title', 'Agent Tree')}
+          </Button>
+        )}
+      </div>
+      {treeTab === 'selected' ? (
+        <AgentTree onClose={() => setAgentTreeTab('closed')} />
+      ) : inbox ? (
         <RobboActivityInbox
           onBack={() => {
             setMode(false)

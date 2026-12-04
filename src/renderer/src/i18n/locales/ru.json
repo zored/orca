@@ -1,5 +1,40 @@
 {
   "activity": {
+    "agentTree": {
+      "agent": "Агент",
+      "allAgents": "Все агенты",
+      "closeFailed": "Не удалось закрыть сессию",
+      "closeSession": "Закрыть сессию",
+      "closeTab": "Закрыть вкладку «Дерево агентов»",
+      "closedItems": "Закрытые Items",
+      "collapseAll": "Свернуть всё",
+      "collapseBranch": "Свернуть ветку",
+      "coordinators": "Координаторы",
+      "copied": "ID скопирован",
+      "copyFailed": "Не удалось скопировать ID",
+      "dismissGroup": "Скрыть пустую группу",
+      "done": "Готово",
+      "empty": "Нет подходящих агентов или групп.",
+      "expandAll": "Развернуть всё",
+      "expandBranch": "Развернуть ветку",
+      "failed": "Ошибки",
+      "idle": "Неактивные",
+      "items": "Items",
+      "live": "живой",
+      "nonempty": "Без пустых групп",
+      "openInOrca": "Открыть в Orca",
+      "partial": "Неполные данные: {{hosts}}",
+      "recent": "За час",
+      "recursiveHint": "Shift + щелчок: вместе с дочерними ветками",
+      "search": "Имя, TLDR, хост, агент",
+      "sessionCount": "{{shown}} / {{total}} сессий",
+      "sleeping": "Спящие",
+      "title": "Дерево агентов",
+      "unowned": "Без координатора",
+      "unread": "Непрочитанное",
+      "waiting": "Ждут меня",
+      "working": "Работают"
+    },
     "inbox": {
       "all": "Все",
       "allHosts": "Все хосты",
@@ -27650,6 +27685,7 @@
   },
   "keybindings": {
     "title": {
+      "agentTree": "Открыть дерево агентов",
       "chatFind": "Найти в чате",
       "chatNextModel": "Следующая модель",
       "chatPreviousModel": "Предыдущая модель",

@@ -1,3 +1,4 @@
+import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import type { AgentTurnOutcome } from '../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
 import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
@@ -43,6 +44,11 @@ export type InboxRow = {
   destination: InboxDestination
   readPaneKey?: string
   parentKey?: string
+  agent?: AgentType | null
+  live?: boolean
+  sleeping?: boolean
+  lastTldr?: string
+  sessionAddress?: string
 }
 
 export function inboxKey(place: InboxPlace, kind: string, id: string): string {

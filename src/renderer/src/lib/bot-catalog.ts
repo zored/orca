@@ -333,7 +333,7 @@ export function openBotHome(bot: Bot): boolean {
  */
 export async function openBotHomeTab(
   bot: Bot,
-  options?: { draft?: string; rpc?: BotRpcOptions }
+  options?: { draft?: string; rpc?: BotRpcOptions; onChatOpened?: (sessionId: string) => void }
 ): Promise<boolean> {
   cancelPendingBotThreadOpen()
   // Home exists before the page opens, so the page lands on it rather than on a new terminal.
@@ -357,6 +357,7 @@ export async function openBotHomeTab(
     if (!activateStructuredAgentSessionById({ worktreeId, sessionId: chatSessionId })) {
       activateStructuredAgentSessionTabOnOwner(worktreeId, chatSessionId)
     }
+    options?.onChatOpened?.(chatSessionId)
     if (options?.draft) {
       appendNativeChatDraftCache(structuredAgentSessionDraftScopeKey(chatSessionId), options.draft)
       // The draft lands once, here: the cache reaches a mounted composer and seeds one that mounts

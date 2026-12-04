@@ -230,7 +230,8 @@ export function useGlobalKeybindings(args: {
         'sidebar.childWorkspaces.toggle',
         'sidebar.revealCurrent',
         'sidebar.activity.toggle',
-        'sidebar.inbox.focus'
+        'sidebar.inbox.focus',
+        'view.agentTree'
       ] as const) {
         if (matchAppShortcut(actionId) && handlers.get(actionId)?.()) {
           return

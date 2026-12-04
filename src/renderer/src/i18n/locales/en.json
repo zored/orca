@@ -1,5 +1,40 @@
 {
   "activity": {
+    "agentTree": {
+      "agent": "Agent",
+      "allAgents": "All agents",
+      "closeFailed": "Could not close this session",
+      "closeSession": "Close session",
+      "closeTab": "Close Agent Tree tab",
+      "closedItems": "Closed items",
+      "collapseAll": "Collapse all",
+      "collapseBranch": "Collapse branch",
+      "coordinators": "Coordinators",
+      "copied": "ID copied",
+      "copyFailed": "Could not copy the ID",
+      "dismissGroup": "Hide empty group",
+      "done": "Done",
+      "empty": "No matching agents or groups.",
+      "expandAll": "Expand all",
+      "expandBranch": "Expand branch",
+      "failed": "Failed",
+      "idle": "Inactive",
+      "items": "Items",
+      "live": "Live",
+      "nonempty": "Hide empty groups",
+      "openInOrca": "Open in Orca",
+      "partial": "Incomplete data: {{hosts}}",
+      "recent": "Last hour",
+      "recursiveHint": "Shift-click to include descendants",
+      "search": "Search name, TLDR, host, agent",
+      "sessionCount": "{{shown}} / {{total}} sessions",
+      "sleeping": "Sleeping",
+      "title": "Agent Tree",
+      "unowned": "Without coordinator",
+      "unread": "Unread",
+      "waiting": "Needs me",
+      "working": "Working"
+    },
     "groups": {
       "collapseAll": "Collapse all activity groups",
       "expandAll": "Expand all activity groups"
@@ -27643,6 +27678,7 @@
   },
   "keybindings": {
     "title": {
+      "agentTree": "Open Agent Tree",
       "worktreePalette": "Search everything",
       "worktreeCommands": "Show Command Palette",
       "sidebarRevealCurrent": "Reveal Current in Sidebar",

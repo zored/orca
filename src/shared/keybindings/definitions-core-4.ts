@@ -276,6 +276,16 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings([])
   },
   {
+    id: 'view.agentTree',
+    title: 'Open Agent Tree',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'activity', 'agents', 'tree'],
+    defaultBindings: platformBindings(['Alt+Shift+A']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
+  },
+  {
     id: 'sidebar.inbox.focus',
     title: 'Focus Inbox',
     group: 'Global',

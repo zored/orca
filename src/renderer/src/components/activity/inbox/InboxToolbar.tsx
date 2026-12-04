@@ -1,7 +1,9 @@
 import type { RefObject } from 'react'
-import { Search } from 'lucide-react'
+import { Network, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import {
   Select,
   SelectContent,
@@ -13,6 +15,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { InboxShortcut } from './InboxRow'
 import type { InboxPlace } from './inbox-model'
+import { openAgentTree } from '../agent-tree/agent-tree-tab'
 
 export const ALL_HOSTS = 'all'
 
@@ -66,8 +69,16 @@ export function InboxToolbar({
   onClear: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const treeShortcut = useShortcutKeyDetails('view.agentTree')
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-3 py-2">
+      <Button size="xs" variant="outline" onClick={openAgentTree}>
+        <Network />
+        {t('activity.agentTree.title', 'Agent Tree')}
+        {!compact && treeShortcut.keys.length > 0 && (
+          <ShortcutKeyCombo {...treeShortcut} size="compact" />
+        )}
+      </Button>
       <Button
         size="xs"
         variant={needsMe ? 'ghost' : 'secondary'}

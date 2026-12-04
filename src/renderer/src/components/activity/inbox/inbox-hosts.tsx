@@ -32,6 +32,10 @@ export type InboxHostRead = {
   rows: readonly InboxRow[]
   places: readonly InboxPlace[]
   coverage: InboxCoverage
+  workspaces: readonly {
+    place: InboxPlace
+    workspace: RuntimeWorktreePsResult['worktrees'][number]
+  }[]
 }
 
 const keptSnapshots = new Map<string, { revision: number; snapshot: InboxSnapshot }>()
@@ -97,7 +101,11 @@ function hostRead(
     const place = inboxPlace(source, id, labelOf)
     places.set(place.key, place)
   }
-  return { rows, places: [...places.values()], coverage }
+  const workspaces = (snapshot.workspaces?.worktrees ?? []).map((workspace) => ({
+    place: inboxPlace(source, workspace.hostId, labelOf),
+    workspace
+  }))
+  return { rows, places: [...places.values()], coverage, workspaces }
 }
 
 export function readCachedInboxHost(source: InboxSource): InboxHostRead {
@@ -117,11 +125,13 @@ function followInboxHost(source: InboxSource, report: (read: InboxHostRead) => v
   let eventsFailed = false
   let chatsFailed = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  let publishTimer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
   let queued = false
   let detach: (() => void)[] = []
 
-  const publish = (): void => {
+  const publishNow = (): void => {
+    publishTimer = undefined
     if (stopped) {
       return
     }
@@ -144,6 +154,10 @@ function followInboxHost(source: InboxSource, report: (read: InboxHostRead) => v
       keptSnapshots.set(source.key, { revision: source.revision, snapshot })
     }
     report(hostRead(source, snapshot, coverage))
+  }
+
+  const publish = (): void => {
+    publishTimer ??= setTimeout(publishNow, 75)
   }
 
   const scheduleRead = (delay = 450): void => {
@@ -316,6 +330,7 @@ function followInboxHost(source: InboxSource, report: (read: InboxHostRead) => v
   return () => {
     stopped = true
     clearTimeout(timer)
+    clearTimeout(publishTimer)
     controller?.abort()
     detach.splice(0).forEach((stop) => stop())
     stopReconnect()
