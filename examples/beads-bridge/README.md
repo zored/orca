@@ -21,4 +21,20 @@ python3 bridge.py --queue "$QUEUE" accept "$BEAD" --run-id "$RUN" --attempt "$AT
 
 Use `start` instead of `register`, with `--agent codex`. To run a pre-created native Task, add `--task-id`; the Task must be ready before an adapter claim. `--item N` requires an open item on the same runtime and an eligible bot chat. It does not link a card on a different runtime.
 
-Retry `start` or `register` with identical parameters after an adapter crash. If no unique native receipt can be found, the adapter stops without creating another Task or Dispatch. A changed runtime also stops recovery; work is never automatically reclaimed or moved. Rotate an adapter-started revision with `supersede` (same inputs as `accept` except Dispatch) only after it is safe to start again.
+Retry `start` or `register` with identical parameters after an adapter crash. If no unique native receipt can be found, the adapter stops without creating another Task or Dispatch. Work is never automatically reclaimed or moved. Rotate an adapter-started revision with `supersede` (same inputs as `accept` except Dispatch) only after it is safe to start again.
+
+### Explicit re-attach after a runtime ID changes
+
+From the original coordinator chat, use `status` to read the existing Run, attempt, revision and old runtime ID. For an active Task created with `register`, reconnect the **same queue** to the restored runtime on the same host:
+
+```sh
+python3 bridge.py --queue "$QUEUE" reattach "$BEAD" --run-id "$RUN" --attempt "$ATTEMPT" --revision "$REVISION" --previous-runtime-id "$OLD_RUNTIME"
+```
+
+Re-attach verifies the coordinator's bound Run, exact Task and title nonce, workspace and Beads claim. It returns `runtime_reattached` with a receipt stored in `runtimeMigrations`, including old and new runtime IDs. It does not recreate or dispatch work, copy graphs, approve gates, or change the claim.
+
+## Native Items to Beads (Mac)
+
+Use the coordinator skill to bind a new native Item to its exact project when planning it. `rollout.py --reconcile --project <projectId>` refreshes existing bindings after missed lifecycle updates. It can run periodically for a single approved project; it neither guesses a project for a new Item nor starts native work. Data stays under `~/Library/Application Support/orca/beads`.
+
+For a canceled Item with an existing project binding, reconciliation reports settled Dispatches from other projects in `ignoredForeignDispatches` and does not mirror them. It keeps the native links intact and never treats an unknown workspace as proof of a foreign project.

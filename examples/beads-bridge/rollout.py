@@ -42,7 +42,7 @@ def orca(*words):
     return response["result"]
 
 
-def native_item(uid, project_id):
+def native_item(uid, project_id, *, bound):
     item = orca("bot", "item", "show", uid)["item"]
     require(item["uid"] == uid, "Orca did not return the exact item UID.")
     all_setups = orca("project", "setups", "--host", "local")["setups"]
@@ -54,6 +54,7 @@ def native_item(uid, project_id):
     )
     repo_id = setups[0]["repoId"]
     bindings = []
+    foreign_dispatches = []
     for link in item.get("links", []):
         if link["kind"] != "dispatch":
             continue
@@ -61,16 +62,24 @@ def native_item(uid, project_id):
         dispatch = worker.get("dispatch") or {}
         workspace = (worker.get("projection") or {}).get("workspace") or {}
         workspace_id = workspace.get("id") or (worker.get("worker") or {}).get("worktreeId") or ""
+        linked_repo, separator, workspace_path = workspace_id.partition("::")
+        if (separator and linked_repo and workspace_path and linked_repo != repo_id
+                and bound and item["status"] == "canceled"
+                and link.get("state") in ("completed", "failed", "stopped", "canceled")):
+            foreign_dispatches.append(link["ref"])
+            continue
         require(workspace_id.startswith(f"{repo_id}::"), f"Dispatch {link['ref']} does not prove this project.")
         require(dispatch.get("runId") and dispatch.get("taskId"), "Native Dispatch lacks a Run/Task binding.")
         bindings.append((dispatch["runId"], dispatch["taskId"], link["ref"]))
-    return item, sorted(bindings)
+    return item, sorted(bindings), sorted(foreign_dispatches)
 
 
 def sync(args, root, lock, db):
-    item, bindings = native_item(args.item_uid, args.project)
-    db.execute("CREATE TABLE IF NOT EXISTS items (uid TEXT PRIMARY KEY, project TEXT NOT NULL)")
-    db.execute("CREATE TABLE IF NOT EXISTS tasks (run TEXT, task TEXT, uid TEXT NOT NULL, PRIMARY KEY(run, task))")
+    row = db.execute("SELECT project FROM items WHERE uid=?", (args.item_uid,)).fetchone()
+    require(row is None or row == (args.project,), "Item is already bound to a different project.")
+    item, bindings, foreign_dispatches = native_item(args.item_uid, args.project, bound=row is not None)
+    assignee = item["owner"]["name"]
+    require(assignee, "Orca Item has no owner.")
     db.execute("INSERT OR IGNORE INTO items VALUES (?, ?)", (args.item_uid, args.project))
     row = db.execute("SELECT project FROM items WHERE uid=?", (args.item_uid,)).fetchone()
     require(row == (args.project,), "Item is already bound to a different project.")
@@ -107,38 +116,66 @@ def sync(args, root, lock, db):
     }
     rows = bd("list", "--all", "--id", bead_id, "--limit", "0")
     status = ITEM_STATUS[item["status"]]
+    title = "Orca: " + item["title"]
     if not rows:
-        bd("create", "--id", bead_id, "--title", "Orca: " + item["title"], "--metadata", json.dumps(meta))
+        bd("create", "--id", bead_id, "--title", title, "--assignee", assignee, "--metadata", json.dumps(meta))
+        observed = {"status": "open", "title": title, "assignee": assignee, "metadata": meta}
     else:
         require(len(rows) == 1 and rows[0]["id"] == bead_id, "Unexpected Beads lookup result.")
-        old = rows[0].get("metadata") or {}
+        observed = rows[0]
+        old = observed.get("metadata") or {}
         require(old.get("orca_item_uid") == args.item_uid, "Bead ID already belongs to other work.")
-    if not rows or rows[0]["status"] != status or rows[0].get("metadata") != meta:
-        observed = rows[0]["status"] if rows else "open"
+        meta = {**old, **meta}
+    expected = {"status": status, "title": title, "assignee": assignee, "metadata": meta}
+    if any(observed.get(key) != value for key, value in expected.items()):
         bd(
-            "update", bead_id, "--if-status", observed, "--status", status,
-            "--title", "Orca: " + item["title"], "--metadata", json.dumps(meta),
+            "update", bead_id, "--if-status", observed["status"], "--status", status,
+            "--title", title, "--assignee", assignee, "--metadata", json.dumps(meta),
         )
-    return {"bead": bead_id, "project": args.project, "status": status, "bindings": meta["orca_bindings"]}
+    result = {"bead": bead_id, "project": args.project, "status": status,
+              "assignee": assignee, "bindings": meta["orca_bindings"]}
+    if foreign_dispatches:
+        result["ignoredForeignDispatches"] = foreign_dispatches
+    return result
+
+
+def reconcile(args, root, lock, db):
+    rows = db.execute("SELECT uid FROM items WHERE project=? ORDER BY uid", (args.project,)).fetchall()
+    failed = False
+    for (uid,) in rows:
+        args.item_uid = uid
+        try:
+            print(json.dumps(sync(args, root, lock, db)))
+        except (KeyError, OSError, ValueError, sqlite3.Error, subprocess.TimeoutExpired) as error:
+            db.rollback()
+            print(f"{uid}: {error}", file=sys.stderr)
+            failed = True
+    return int(failed)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Mirror one existing native Orca Item into its local project graph.")
+    parser = argparse.ArgumentParser(description="Mirror native Orca Items into their local project graph.")
     parser.add_argument("--project", required=True, help="Exact Orca projectId")
-    parser.add_argument("--item-uid", required=True, type=lambda value: str(UUID(value)))
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--item-uid", type=lambda value: str(UUID(value)))
+    mode.add_argument("--reconcile", action="store_true", help="Refresh existing bindings for this project only")
     args = parser.parse_args()
     require(sys.platform == "darwin", "Graph authority is on Mac; do not create a replica.")
     os.umask(0o077)
-    root = Path.home() / "Library" / "Application Support" / "orca-dev-copy" / "beads"
+    root = Path.home() / "Library" / "Application Support" / "orca" / "beads"
     root.mkdir(parents=True, exist_ok=True)
     with (root / "rollout.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         with sqlite3.connect(root / "rollout.sqlite3") as db:
+            db.execute("CREATE TABLE IF NOT EXISTS items (uid TEXT PRIMARY KEY, project TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS tasks (run TEXT, task TEXT, uid TEXT NOT NULL, PRIMARY KEY(run, task))")
+            if args.reconcile:
+                return reconcile(args, root, lock.fileno(), db)
             print(json.dumps(sync(args, root, lock.fileno(), db)))
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (KeyError, OSError, ValueError, sqlite3.Error, subprocess.TimeoutExpired) as error:
         sys.exit(str(error))

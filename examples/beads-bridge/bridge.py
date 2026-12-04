@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -56,9 +57,7 @@ def recover_task(orca, state):
     return matching[0]
 
 
-def recover_dispatch(orca, state):
-    run = state["runId"]
-    task_id = state.get("taskId") or state["config"].get("nativeTaskId") or recover_task(orca, state)
+def task_dispatches(orca, run, task_id):
     matches = []
     cursor = []
     while True:
@@ -67,8 +66,69 @@ def recover_dispatch(orca, state):
         if not listing.get("nextCursor"):
             break
         cursor = ["--cursor", listing["nextCursor"]]
+    return matches
+
+
+def recover_dispatch(orca, state):
+    task_id = state.get("taskId") or state["config"].get("nativeTaskId") or recover_task(orca, state)
+    matches = task_dispatches(orca, state["runId"], task_id)
     require(len(matches) == 1, "Start outcome uncertain: no unique native Dispatch. No automatic retry.")
     return matches[0]
+
+
+def reattach(args, orca, state, runtime_id, record):
+    config = state["config"]
+    owner = config["from"]
+    session = os.environ.get("ORCA_AGENT_SESSION_ID")
+    require(owner and (owner == os.environ.get("ORCA_TERMINAL_HANDLE") or
+                       (session and owner in (session, f"orca_session_id:{session}"))),
+            "Run re-attach from the original coordinator's chat.")
+    previous = args.previous_runtime_id
+    receipts = state.get("runtimeMigrations", [])
+    require(previous != runtime_id, "Expected two distinct runtime IDs.")
+    if state["runtimeId"] == runtime_id and receipts:
+        last = receipts[-1]
+        require((last["fromRuntimeId"], last["toRuntimeId"]) == (previous, runtime_id),
+                "Previous runtime ID does not match the last migration.")
+        return last
+    require(config.get("registration") and state["phase"] in ("registered", "dispatched"),
+            "Re-attach requires an active, registered bridge Task.")
+    require(state["runtimeId"] == previous, "Previous runtime ID does not match the saved attempt.")
+    current = orca("orchestration", "run-current", "--environment", "local")
+    require(current.get("runId") == state["runId"], "Original coordinator no longer owns this Run.")
+    tasks = orca("orchestration", "task-list", "--run", state["runId"], "--environment", "local", "--full")["tasks"]
+    task_title = f"Beads {args.bead} {state['attempt']}"
+    matches = [task for task in tasks if task["task_title"] == task_title]
+    require(len(matches) == 1 and matches[0]["id"] == state["taskId"] and
+            matches[0]["run_id"] == state["runId"] and state["taskTitle"] == task_title,
+            "Existing Run, Task or title nonce did not match the saved attempt.")
+    target = placement(orca, Path(config["repo"]), Path(config["workspace"]))
+    require(all(state[key] == value for key, value in target.items()), "Orca placement changed.")
+    require(record["status"] == "in_progress" and record.get("assignee") == state["claimActor"],
+            "Bead claim changed. No automatic reclaim.")
+    dispatches = task_dispatches(orca, state["runId"], state["taskId"])
+    require(len(dispatches) <= 1, "Existing Task has multiple Dispatches.")
+    dispatch_id = dispatches[0]["dispatchId"] if dispatches else None
+    require(state["phase"] != "dispatched" or dispatch_id == state["dispatchId"], "Existing Dispatch changed.")
+    if dispatch_id:
+        worker = orca("orchestration", "worker-show", "--dispatch", dispatch_id, "--environment", "local", "--full")
+        native_dispatch = worker["dispatch"]
+        require((native_dispatch["runId"], native_dispatch["taskId"]) == (state["runId"], state["taskId"]),
+                "Existing Dispatch belongs to a different Run or Task.")
+        workspace = (worker.get("projection") or {}).get("workspace") or {}
+        native_worktree = orca("worktree", "show", "--worktree", state["worktree"], "--environment", "local")["worktree"]
+        require(workspace.get("id") == native_worktree["id"], "Existing Dispatch workspace changed.")
+    require(orca("status", "--environment", "local")["runtime"]["runtimeId"] == runtime_id,
+            "Native runtime changed during re-attach.")
+    receipt = {
+        "fromRuntimeId": previous, "toRuntimeId": runtime_id, "bead": args.bead,
+        "runId": state["runId"], "taskId": state["taskId"], "dispatchId": dispatch_id,
+        "attempt": state["attempt"], "revision": state["revision"], "owner": owner,
+        "worktree": target["worktree"], "assignee": state["claimActor"],
+        "recordedAt": datetime.now(timezone.utc).isoformat(),
+    }
+    state.update(runtimeId=runtime_id, runtimeMigrations=[*receipts, receipt])
+    return receipt
 
 
 def settled(orca, state):
@@ -131,8 +191,15 @@ def run(args, queue, lock, db):
 
     runtime_id = orca("status", "--environment", "local")["runtime"]["runtimeId"]
     require(runtime_id, "Could not identify the native Orca runtime.")
+    if args.action == "reattach":
+        require(state is not None, "No local attempt for this bead.")
+        require((args.attempt, args.revision, args.run_id) == (state["attempt"], state["revision"], state["runId"]),
+                "Stale result: attempt, revision or Run does not match.")
+        receipt = reattach(args, orca, state, runtime_id, issue())
+        save(state)
+        return {"event": "runtime_reattached", "receipt": receipt}
     if state:
-        require(state.get("runtimeId") == runtime_id, "Native runtime changed or was not recorded. No automatic retry.")
+        require(state.get("runtimeId") == runtime_id, "Native runtime changed or was not recorded. No automatic retry; inspect reattach --help.")
 
     if args.action == "track":
         require(state is not None and state["config"].get("registration"), "No externally dispatched Task to track.")
@@ -275,7 +342,7 @@ def main():
     parser = argparse.ArgumentParser(description="Local Beads → Orca bridge; no scheduler or failover.")
     parser.add_argument("--queue", required=True, type=Path)
     actions = parser.add_subparsers(required=True, dest="action")
-    for action in ("start", "register", "status", "track", "accept", "supersede"):
+    for action in ("start", "register", "status", "track", "accept", "supersede", "reattach"):
         sub = actions.add_parser(action)
         sub.add_argument("bead")
         if action not in ("status", "track"):
@@ -289,11 +356,13 @@ def main():
                 sub.add_argument("--agent", required=True)
                 sub.add_argument("--item", type=int, help="Open native Orca item in the calling bot chat")
                 sub.add_argument("--task-id", help="Existing ready Orca Task; uses its native spec and gates")
-        if action in ("accept", "supersede"):
+        if action in ("accept", "supersede", "reattach"):
             sub.add_argument("--attempt", required=True)
             sub.add_argument("--revision", required=True, type=int)
         if action == "accept":
             sub.add_argument("--dispatch-id", required=True)
+        if action == "reattach":
+            sub.add_argument("--previous-runtime-id", required=True)
     args = parser.parse_args()
     os.umask(0o077)
     require(sys.platform in ("darwin", "linux"), "Bridge requires a macOS or Linux execution host.")
