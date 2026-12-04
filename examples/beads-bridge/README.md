@@ -33,6 +33,20 @@ python3 bridge.py --queue "$QUEUE" reattach "$BEAD" --run-id "$RUN" --attempt "$
 
 Re-attach verifies the coordinator's bound Run, exact Task and title nonce, workspace and Beads claim. It returns `runtime_reattached` with a receipt stored in `runtimeMigrations`, including old and new runtime IDs. It does not recreate or dispatch work, copy graphs, approve gates, or change the claim.
 
+### Change coordinators without creating a new Run
+
+Use the same queue on the owning host. The owner of the project approves one exact successor session and stops the previous coordinator from issuing commands. Record the bridge status and native `orca orchestration run-show --id "$RUN" --full --json` before changing ownership; a missing heartbeat or matching chat title is not approval. Do not run another native `run-use` while the handoff is in progress.
+
+From the approved successor's chat in the registered workspace, with no other Run bound:
+
+```sh
+python3 bridge.py --queue "$QUEUE" reattach "$BEAD" --run-id "$RUN" --attempt "$ATTEMPT" --revision "$REVISION" --previous-runtime-id "$OLD_RUNTIME" --previous-owner "$OLD_HANDLE" --previous-generation "$GENERATION" --successor "$NEW_SESSION" --item-uid "$ITEM_UID" --task-id "$TASK" --dispatch-id "$DISPATCH"
+```
+
+`OLD_HANDLE` is the native `coordinator_handle` (use the saved `config.from` if the native handle is null); `GENERATION` is the native `consumer_generation`. `NEW_SESSION` is the full `orca_session_id:…` address. The current runtime may equal the previous one. If no Dispatch exists, omit `--dispatch-id`: the bead must already carry the exact `orca_item_uid` and `orca_project`, and the Item must belong to the registered chat. If a Dispatch exists, it must be linked to the Item in native Orca. Do not add links or metadata merely to make an unverified handoff pass.
+
+The bridge records the handoff before calling native `run-use`. It records the new owner only after Orca confirms the new binding. Run `track` and `accept` from the recorded coordinator's chat; the old owner is refused. If interrupted, retry the identical command from the same successor. A completed retry returns the same receipt (old/new handle, runtime and consumer generation) without another `run-use`. A changed binding or conflicting handoff requires inspection, not a new Run.
+
 ## Native Items to Beads (Mac)
 
 Use the coordinator skill to bind a new native Item to its exact project when planning it. `rollout.py --reconcile --project <projectId>` refreshes existing bindings after missed lifecycle updates. Repeat `--project` to cover multiple approved projects in one scheduled job. Reconcile only visits known bindings and never starts native work. Data stays under `~/Library/Application Support/orca/beads`.

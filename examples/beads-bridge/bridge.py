@@ -5,7 +5,9 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
+import stat
 import subprocess
 import sys
 import uuid
@@ -76,28 +78,25 @@ def recover_dispatch(orca, state):
     return matches[0]
 
 
-def reattach(args, orca, state, runtime_id, record):
-    config = state["config"]
-    owner = config["from"]
+def caller_is(owner):
     session = os.environ.get("ORCA_AGENT_SESSION_ID")
-    require(owner and (owner == os.environ.get("ORCA_TERMINAL_HANDLE") or
-                       (session and owner in (session, f"orca_session_id:{session}"))),
-            "Run re-attach from the original coordinator's chat.")
-    previous = args.previous_runtime_id
-    receipts = state.get("runtimeMigrations", [])
-    require(previous != runtime_id, "Expected two distinct runtime IDs.")
-    if state["runtimeId"] == runtime_id and receipts:
-        last = receipts[-1]
-        require((last["fromRuntimeId"], last["toRuntimeId"]) == (previous, runtime_id),
-                "Previous runtime ID does not match the last migration.")
-        return last
-    require(config.get("registration") and state["phase"] in ("registered", "dispatched"),
-            "Re-attach requires an active, registered bridge Task.")
-    require(state["runtimeId"] == previous, "Previous runtime ID does not match the saved attempt.")
-    current = orca("orchestration", "run-current", "--environment", "local")
-    require(current.get("runId") == state["runId"], "Original coordinator no longer owns this Run.")
+    return bool(owner and (owner == os.environ.get("ORCA_TERMINAL_HANDLE") or
+                           (session and owner in (session, f"orca_session_id:{session}"))))
+
+
+def current_run(orca):
+    return orca("orchestration", "run-current", "--environment", "local").get("runId")
+
+
+def require_run_owner(orca, state):
+    require(caller_is(state["config"]["from"]), "Run this command from the recorded coordinator's chat.")
+    require(current_run(orca) == state["runId"], "Recorded coordinator no longer owns this Run.")
+
+
+def reattach_binding(orca, state, record):
+    config = state["config"]
     tasks = orca("orchestration", "task-list", "--run", state["runId"], "--environment", "local", "--full")["tasks"]
-    task_title = f"Beads {args.bead} {state['attempt']}"
+    task_title = f"Beads {record['id']} {state['attempt']}"
     matches = [task for task in tasks if task["task_title"] == task_title]
     require(len(matches) == 1 and matches[0]["id"] == state["taskId"] and
             matches[0]["run_id"] == state["runId"] and state["taskTitle"] == task_title,
@@ -110,23 +109,161 @@ def reattach(args, orca, state, runtime_id, record):
     require(len(dispatches) <= 1, "Existing Task has multiple Dispatches.")
     dispatch_id = dispatches[0]["dispatchId"] if dispatches else None
     require(state["phase"] != "dispatched" or dispatch_id == state["dispatchId"], "Existing Dispatch changed.")
+    native_worktree = orca("worktree", "show", "--worktree", state["worktree"], "--environment", "local")["worktree"]
     if dispatch_id:
         worker = orca("orchestration", "worker-show", "--dispatch", dispatch_id, "--environment", "local", "--full")
         native_dispatch = worker["dispatch"]
-        require((native_dispatch["runId"], native_dispatch["taskId"]) == (state["runId"], state["taskId"]),
+        require((native_dispatch["id"], native_dispatch["runId"], native_dispatch["taskId"])
+                == (dispatch_id, state["runId"], state["taskId"]),
                 "Existing Dispatch belongs to a different Run or Task.")
         workspace = (worker.get("projection") or {}).get("workspace") or {}
-        native_worktree = orca("worktree", "show", "--worktree", state["worktree"], "--environment", "local")["worktree"]
-        require(workspace.get("id") == native_worktree["id"], "Existing Dispatch workspace changed.")
+        worker_workspace = workspace.get("id") or (worker.get("worker") or {}).get("worktreeId")
+        require(worker_workspace == native_worktree["id"], "Existing Dispatch workspace changed.")
+    return dispatch_id, native_worktree["id"]
+
+
+def require_runtime(orca, runtime_id):
     require(orca("status", "--environment", "local")["runtime"]["runtimeId"] == runtime_id,
             "Native runtime changed during re-attach.")
+
+
+def successor_workspace(successor, runtime_id):
+    if sys.platform == "darwin":
+        default_profile = Path.home() / "Library" / "Application Support" / "orca"
+    else:
+        default_profile = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "orca"
+    profile = Path(os.environ.get("ORCA_USER_DATA_PATH") or default_profile)
+    metadata = json.loads((profile / "orca-runtime.json").read_text())
+    require(metadata["runtimeId"] == runtime_id, "Native runtime changed before successor lookup.")
+    transports = metadata.get("transports") or [metadata.get("transport")]
+    endpoints = [Path(transport["endpoint"]) for transport in transports
+                 if transport and transport["kind"] == "unix"]
+    require(len(endpoints) == 1 and endpoints[0].is_absolute() and metadata.get("authToken"),
+            "No authenticated local Orca socket for successor lookup.")
+    endpoint, = endpoints
+    directory = endpoint.parent.lstat()
+    endpoint_info = endpoint.lstat()
+    require(stat.S_ISDIR(directory.st_mode) and directory.st_uid == os.getuid()
+            and not directory.st_mode & 0o022 and stat.S_ISSOCK(endpoint_info.st_mode)
+            and endpoint_info.st_uid == os.getuid(), "Untrusted local Orca socket.")
+    request_id = uuid.uuid4().hex
+    request = {"id": request_id, "authToken": metadata["authToken"], "method": "orchestration.partyLocation",
+               "params": {"address": successor}}
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(10)
+        connection.connect(str(endpoint))
+        connection.sendall((json.dumps(request) + "\n").encode())
+        with connection.makefile("rb") as response:
+            reply = json.loads(response.readline(65536))
+    require(reply.get("id") == request_id and reply.get("ok"), "Native successor lookup failed.")
+    location = reply["result"].get("location") or {}
+    if (location.get("kind") == "chat" and
+            f"orca_session_id:{location.get('sessionId')}" == successor):
+        return location.get("worktreeId")
+    return None
+
+
+def succeed_coordinator(args, orca, state, runtime_id, record, save, dispatch_id, workspace_id):
+    successor = args.successor
+    session = os.environ.get("ORCA_AGENT_SESSION_ID")
+    require(session and successor == f"orca_session_id:{session}",
+            "Run succession from the exact approved successor's Orca session.")
+    require(successor_workspace(successor, runtime_id) == workspace_id,
+            "Successor must be one native chat in the registered workspace.")
+    require((args.task_id, args.dispatch_id) == (state["taskId"], dispatch_id),
+            "Handoff Task or Dispatch does not match native Orca.")
+    item = orca("bot", "item", "show", args.item_uid, "--environment", "local")["item"]
+    require(item["uid"] == args.item_uid and state.get("itemUid", args.item_uid) == args.item_uid,
+            "Handoff Item UID does not match the existing attempt.")
+    metadata = record.get("metadata") or {}
+    require(metadata.get("orca_item_uid", args.item_uid) == args.item_uid
+            and metadata.get("orca_project", state["projectId"]) == state["projectId"],
+            "Bead belongs to a different Item or project.")
+    linked = any(link["kind"] == "dispatch" and link["ref"] == dispatch_id for link in item["links"])
+    registered_owner = state["config"]["from"].split(":", 1)[-1]
+    require(linked if dispatch_id else (
+        metadata.get("orca_item_uid") == args.item_uid and metadata.get("orca_project") == state["projectId"]
+        and (state.get("itemUid") == args.item_uid or item["chat"]["id"] == registered_owner)
+    ), "No verified Item binding for this attempt.")
+
+    transfer = {
+        "itemUid": args.item_uid, "projectId": state["projectId"], "taskId": args.task_id,
+        "dispatchId": dispatch_id, "fromHandle": args.previous_owner, "toHandle": successor,
+        "fromGeneration": args.previous_generation, "toGeneration": args.previous_generation + 1,
+        "fromRuntimeId": args.previous_runtime_id, "toRuntimeId": runtime_id,
+    }
+    pending = state.get("pendingSuccession")
+    require(pending is None or pending == transfer, "An existing handoff names a different successor or context.")
+    require(not caller_is(state["config"]["from"]), "Succession requires a different coordinator session.")
+    require(not any(caller_is(row.get("fromHandle")) or caller_is(row.get("previousBridgeOwner"))
+                    for row in state.get("runtimeMigrations", [])),
+            "A former coordinator cannot take this attempt back through the bridge.")
+    native_run = orca("orchestration", "run-show", "--id", state["runId"], "--environment", "local", "--full")["run"]
+    require(native_run["id"] == state["runId"] and native_run["legacy"] == 0, "Expected the existing non-legacy Run.")
+    generation = native_run["consumer_generation"]
+    current = current_run(orca)
+    if pending and generation == transfer["toGeneration"] and current == state["runId"]:
+        return transfer
+    require(current is None, "Successor already owns a Run; run-use would change that binding.")
+    native_handle = native_run["coordinator_handle"] or state["config"]["from"]
+    require((native_handle, generation) == (args.previous_owner, args.previous_generation),
+            "Native Run owner or generation changed; inspect the handoff again.")
+    require_runtime(orca, runtime_id)
+    state["pendingSuccession"] = transfer
+    save(state)
+    native_run = orca("orchestration", "run-use", "--id", state["runId"], "--from", successor,
+                      "--environment", "local", "--full")["run"]
+    require(native_run["id"] == state["runId"] and native_run["consumer_generation"] == transfer["toGeneration"]
+            and current_run(orca) == state["runId"], "Native succession could not be confirmed.")
+    return transfer
+
+
+def reattach(args, orca, state, runtime_id, record, save):
+    owner = state["config"]["from"]
+    previous = args.previous_runtime_id
+    receipts = state.get("runtimeMigrations", [])
+    require(not state.get("pendingSuccession") or args.successor, "Resume the pending successor handoff.")
+    if state["runtimeId"] == runtime_id and receipts:
+        last = receipts[-1]
+        same_transfer = args.successor and (
+            last.get("toHandle"), last.get("fromHandle"), last.get("fromGeneration"), last.get("itemUid"),
+            last["taskId"], last["dispatchId"],
+        ) == (args.successor, args.previous_owner, args.previous_generation, args.item_uid,
+              args.task_id, args.dispatch_id)
+        same_runtime_migration = not args.successor and previous != runtime_id
+        if (same_transfer or same_runtime_migration) and (last["fromRuntimeId"], last["toRuntimeId"]) == (previous, runtime_id):
+            require_run_owner(orca, state)
+            if same_transfer:
+                native_run = orca("orchestration", "run-show", "--id", state["runId"],
+                                  "--environment", "local", "--full")["run"]
+                require(native_run["consumer_generation"] == last["toGeneration"],
+                        "Native Run generation changed since the handoff.")
+            return last
+    require(args.successor or previous != runtime_id, "Expected two distinct runtime IDs.")
+    require(state["config"].get("registration") and state["phase"] in ("registered", "dispatched"),
+            "Re-attach requires an active, registered bridge Task.")
+    require(state["runtimeId"] == previous, "Previous runtime ID does not match the saved attempt.")
+    if not args.successor:
+        require_run_owner(orca, state)
+    dispatch_id, workspace_id = reattach_binding(orca, state, record)
+    transfer = {}
+    if args.successor:
+        transfer = succeed_coordinator(args, orca, state, runtime_id, record, save, dispatch_id, workspace_id)
+    require_runtime(orca, runtime_id)
     receipt = {
         "fromRuntimeId": previous, "toRuntimeId": runtime_id, "bead": args.bead,
         "runId": state["runId"], "taskId": state["taskId"], "dispatchId": dispatch_id,
-        "attempt": state["attempt"], "revision": state["revision"], "owner": owner,
-        "worktree": target["worktree"], "assignee": state["claimActor"],
-        "recordedAt": datetime.now(timezone.utc).isoformat(),
+        "attempt": state["attempt"], "revision": state["revision"], "owner": args.successor or owner,
+        "worktree": state["worktree"], "assignee": state["claimActor"],
+        "recordedAt": datetime.now(timezone.utc).isoformat(), **transfer,
     }
+    if transfer:
+        receipt["previousBridgeOwner"] = owner
+        state["config"]["from"] = args.successor
+        state["itemUid"] = args.item_uid
+        if dispatch_id:
+            state.update(phase="dispatched", dispatchId=dispatch_id)
+        del state["pendingSuccession"]
     state.update(runtimeId=runtime_id, runtimeMigrations=[*receipts, receipt])
     return receipt
 
@@ -195,11 +332,14 @@ def run(args, queue, lock, db):
         require(state is not None, "No local attempt for this bead.")
         require((args.attempt, args.revision, args.run_id) == (state["attempt"], state["revision"], state["runId"]),
                 "Stale result: attempt, revision or Run does not match.")
-        receipt = reattach(args, orca, state, runtime_id, issue())
+        receipt = reattach(args, orca, state, runtime_id, issue(), save)
         save(state)
         return {"event": "runtime_reattached", "receipt": receipt}
     if state:
         require(state.get("runtimeId") == runtime_id, "Native runtime changed or was not recorded. No automatic retry; inspect reattach --help.")
+        require(not state.get("pendingSuccession"), "Resume the pending successor handoff before changing state.")
+        if state["config"].get("registration"):
+            require_run_owner(orca, state)
 
     if args.action == "track":
         require(state is not None and state["config"].get("registration"), "No externally dispatched Task to track.")
@@ -363,7 +503,21 @@ def main():
             sub.add_argument("--dispatch-id", required=True)
         if action == "reattach":
             sub.add_argument("--previous-runtime-id", required=True)
+            sub.add_argument("--successor", help="Exact approved successor's orca_session_id: address")
+            sub.add_argument("--previous-owner", help="Native coordinator handle, or recorded owner for a chat without a terminal handle")
+            sub.add_argument("--previous-generation", type=int, help="consumer_generation from native run-show --full")
+            sub.add_argument("--item-uid", help="Exact native Item UID")
+            sub.add_argument("--task-id", help="Exact native Task ID")
+            sub.add_argument("--dispatch-id", help="Exact native Dispatch ID; omit only if not yet dispatched")
     args = parser.parse_args()
+    if args.action == "reattach":
+        binding = (args.previous_owner, args.previous_generation, args.item_uid, args.task_id)
+        if args.successor:
+            require(all(value is not None for value in binding) and args.previous_generation >= 0,
+                    "Succession needs --previous-owner, --previous-generation, --item-uid and --task-id.")
+        else:
+            require(all(value is None for value in (*binding, args.dispatch_id)),
+                    "Successor binding arguments require --successor.")
     os.umask(0o077)
     require(sys.platform in ("darwin", "linux"), "Bridge requires a macOS or Linux execution host.")
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]+", args.bead), "Invalid bead ID.")
