@@ -13,6 +13,14 @@ import {
 import { sleepingAgentLaunchConfigSchema } from '../../workspace-session/workspace-session-sleeping-agents'
 import { AgentArgs, LaunchPreferences } from '../terminal/agent-session-params'
 import { LaunchSourceParam } from '../agent-launch/launch-source-param'
+import { WorktreeSelector } from '../source-control/git-core-params'
+
+export const FolderWorkspaceNestedSourceControl = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    refresh: z.boolean().optional(),
+    diff: z.object({ repository: z.string().min(1), path: z.string().min(1) }).optional()
+  })
+)
 
 export const FolderWorkspaceHookCreateShape = {
   runHooks: lazyZodSchema(() => z.boolean().optional()),

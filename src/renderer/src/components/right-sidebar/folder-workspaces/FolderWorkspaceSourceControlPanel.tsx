@@ -29,6 +29,7 @@ import { useSourceControlWatchConsumer } from '@/components/editor/external-chan
 import { useSectionOnScreen } from '../source-control/panel/section-viewport-presence'
 import { sourceControlFileWatchRuntimeEnvironmentId } from '../source-control/sync/worktree-git-owner-target'
 import { FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
+import { NestedSourceControlPanel } from './nested-source-control-panel'
 import {
   FOLDER_WORKTREE_CARD_CLASS,
   FolderWorktreeSectionHeader
@@ -268,34 +269,41 @@ export default function FolderWorkspaceSourceControlPanel() {
           </TooltipContent>
         </Tooltip>
       </div>
-      {owners.length === 0 ? (
-        <FolderWorkspaceEmptyState
-          folderWorkspace={resolution.folderWorkspace ?? null}
-          showRepoActions={resolution.owners.length === 0}
-          title={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyTitle',
-            'No attached worktrees yet'
-          )}
-          copy={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyCopy',
-            'Worktrees created from this workspace will show up here.'
-          )}
-        />
-      ) : (
-        <div
-          ref={setScrollRoot}
-          className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2"
-        >
-          {owners.map((owner) => (
-            <WorktreeSection
-              key={attachedWorktreeOwnerKey(owner)}
-              owner={owner}
-              scrollRoot={scrollRoot}
-              refreshers={refreshers}
-            />
-          ))}
-        </div>
-      )}
+      <div
+        ref={setScrollRoot}
+        className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2"
+      >
+        {owners.map((owner) => (
+          <WorktreeSection
+            key={attachedWorktreeOwnerKey(owner)}
+            owner={owner}
+            scrollRoot={scrollRoot}
+            refreshers={refreshers}
+          />
+        ))}
+        {resolution.folderWorkspace && (
+          <NestedSourceControlPanel
+            worktree={`folder:${resolution.folderWorkspace.id}`}
+            hostId={executionHostId}
+            folderPath={resolution.folderWorkspace.folderPath}
+            refreshers={refreshers}
+          />
+        )}
+        {owners.length === 0 && (
+          <FolderWorkspaceEmptyState
+            folderWorkspace={resolution.folderWorkspace ?? null}
+            showRepoActions={resolution.owners.length === 0}
+            title={t(
+              'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyTitle',
+              'No attached worktrees yet'
+            )}
+            copy={t(
+              'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyCopy',
+              'Worktrees created from this workspace will show up here.'
+            )}
+          />
+        )}
+      </div>
     </div>
   )
 }

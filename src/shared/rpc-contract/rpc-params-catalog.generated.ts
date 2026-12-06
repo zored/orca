@@ -1144,6 +1144,7 @@ import {
 import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
+  FolderWorkspaceNestedSourceControl,
   FolderWorkspacePathStatus,
   FolderWorkspaceSelector,
   FolderWorkspaceUpdate
@@ -1770,6 +1771,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.delete': FolderWorkspaceDelete,
   'folderWorkspace.getPathStatus': FolderWorkspacePathStatus,
   'folderWorkspace.list': null,
+  'folderWorkspace.nestedSourceControl': FolderWorkspaceNestedSourceControl,
   'folderWorkspace.show': FolderWorkspaceSelector,
   'folderWorkspace.update': FolderWorkspaceUpdate,
   'git.abortMerge': GitAbortOperation,

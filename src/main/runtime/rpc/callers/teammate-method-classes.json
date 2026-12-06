@@ -866,6 +866,7 @@
     "folderWorkspace.create",
     "folderWorkspace.delete",
     "folderWorkspace.getPathStatus",
+    "folderWorkspace.nestedSourceControl",
     "folderWorkspace.update",
     "github.project.clearItemField",
     "github.project.listAccessible",

@@ -5,12 +5,21 @@ import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/bot-group
 import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
+  FolderWorkspaceNestedSourceControl,
   FolderWorkspacePathStatus,
   FolderWorkspaceSelector,
   FolderWorkspaceUpdate
 } from '../../../../../shared/rpc-contract/workspaces/folder-workspace-params'
 
 export const FOLDER_WORKSPACE_METHODS = [
+  defineMethod({
+    name: 'folderWorkspace.nestedSourceControl',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: FolderWorkspaceNestedSourceControl,
+    handler: (params, { runtime }) =>
+      runtime.getNestedSourceControl(params.worktree, params.refresh === true, params.diff)
+  }),
   defineMethod({
     name: 'folderWorkspace.list',
     permission: 'workspace',

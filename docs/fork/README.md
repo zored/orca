@@ -15,6 +15,8 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
+[Nested Source Control](nested-source-control.md) covers unregistered checkouts in folder workspaces.
+
 [Beads coordinator succession](beads-coordinator-succession.md) covers handoff of an existing native Run.
 
 Clone recovery checks the saved folder's repository-local Git config. Global Git

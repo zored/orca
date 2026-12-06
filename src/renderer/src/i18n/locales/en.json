@@ -2911,6 +2911,17 @@
     "loadingResults": "Loading search results"
   },
   "auto": {
+    "fork": {
+      "nestedSourceControl": {
+        "title": "Nested repositories",
+        "scanning": "Checking nested repositories…",
+        "limit": "Scan limit reached. Some repositories may be missing.",
+        "clean": "No changes in nested repositories.",
+        "readError": "Read failed",
+        "noDiff": "No diff for this file.",
+        "loadingDiff": "Loading diff…"
+      }
+    },
     "App": {
       "221a95ba38": "Retry onboarding or close it and continue in the app.",
       "f02d37278a": "Onboarding hit an error.",

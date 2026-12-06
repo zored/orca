@@ -4,12 +4,19 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
+import { isFolderRepo } from '../../../../shared/repository/repo-kind'
+import { useRepoById } from '@/store/repos/use-repository-catalog'
 
 const FileExplorer = lazy(() => import('./file-explorer/panel/FileExplorer'))
 const FolderWorkspaceSourceControl = lazy(
   () => import('./folder-workspaces/FolderWorkspaceSourceControlPanel')
 )
 const SourceControl = lazy(() => import('./source-control/panel/SourceControl'))
+const NestedSourceControl = lazy(() =>
+  import('./folder-workspaces/nested-source-control-panel').then((module) => ({
+    default: module.NestedSourceControlPanel
+  }))
+)
 const ChecksPanel = lazy(() => import('./checks-panel/ChecksPanel'))
 const PortsPanel = lazy(() => import('./ports/PortsPanel'))
 const AiVaultSidebarPanel = lazy(() => import('./ai-vault/panel/AiVaultSidebarPanel'))
@@ -42,6 +49,11 @@ export function RightSidebarPanelContent({
       ? physicalWorkspaceOf(state.activeWorkspaceKey).startsWith('folder:')
       : false
   )
+  const worktree = useAppStore((state) =>
+    state.activeWorktreeId ? state.getKnownWorktreeById(state.activeWorktreeId) : null
+  )
+  const repo = useRepoById(worktree?.repoId ?? null)
+  const hostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -53,6 +65,16 @@ export function RightSidebarPanelContent({
         {effectiveTab === 'source-control' &&
           (isFolderWorkspace ? (
             rightSidebarOpen && <FolderWorkspaceSourceControl />
+          ) : worktree && repo && isFolderRepo(repo) ? (
+            rightSidebarOpen && (
+              <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
+                <NestedSourceControl
+                  worktree={`id:${physicalWorkspaceOf(worktree.id)}`}
+                  hostId={hostId ?? worktree.hostId ?? null}
+                  folderPath={worktree.path}
+                />
+              </div>
+            )
           ) : (
             <SourceControl />
           ))}

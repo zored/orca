@@ -4,6 +4,7 @@ import type { ResolvedWorktree } from './catalog/runtime-worktree-path-identity'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
   getConnectionExecutionHostId,
+  getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
@@ -11,7 +12,32 @@ import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-ho
 import { resolveWorktreeHostRouting } from './catalog/worktree-launch-host-repo'
 import { isFloatingWorkspaceSelector } from '../../../shared/workspace/identity/floating-workspace-worktree'
 import { RuntimeMarkdownTabOperations } from '../files/paths/runtime-markdown-tab-operations'
+import { isFolderRepo } from '../../../shared/repository/repo-kind'
+import type { NestedSourceControlDiffRequest } from '../../../shared/folder-workspaces/nested-source-control'
 export abstract class RuntimeWorkspaceFileTargets extends RuntimeMarkdownTabOperations {
+  async getNestedSourceControl(
+    selector: string,
+    refresh: boolean,
+    diff?: NestedSourceControlDiffRequest
+  ) {
+    const folder = await this.resolveFolderWorkspaceLaunchScope(selector, {}, undefined, false)
+    const target = folder ? null : await this.resolveRuntimeGitTarget(selector)
+    const root =
+      folder?.path ?? (target?.repo && isFolderRepo(target.repo) ? target.worktree.path : null)
+    if (!root) {
+      throw new Error('Nested source control requires a folder workspace.')
+    }
+    const executionHostId = folder
+      ? getRepoExecutionHostId(folder.folderWorkspace)
+      : target?.executionHostId
+    if (executionHostId !== LOCAL_EXECUTION_HOST_ID) {
+      throw new Error('Nested source control requires Orca to run on the folder host.')
+    }
+    const { readNestedSourceControl, readNestedSourceControlDiff } =
+      await import('../../project-groups/nested-source-control')
+    return diff ? readNestedSourceControlDiff(root, diff) : readNestedSourceControl(root, refresh)
+  }
+
   protected abstract floatingWorkspaceToResolvedWorktree(
     ...args: Parameters<
       OrcaRuntimeWithResolveBrowserNetworkExecutionHostForWorktree['floatingWorkspaceToResolvedWorktree']
