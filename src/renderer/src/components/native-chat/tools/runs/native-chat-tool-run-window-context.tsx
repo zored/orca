@@ -5,7 +5,7 @@ import type { NativeChatFind } from '../../viewport/find/use-native-chat-find'
 export type NativeChatToolRunWindowFacts = {
   /** A hidden pane lays nothing out, so its rows must keep their last measured sizes. */
   isVisible: boolean
-  /** Find searches drawn text, so every row stays drawn while it has a query. */
+  /** Find searches drawn text, so every row stays drawn while Find is open. */
   findActive: boolean
 }
 
@@ -23,7 +23,7 @@ export function NativeChatToolRunWindowProvider({
   find: Pick<NativeChatFind, 'isOpen' | 'query'>
   children: React.ReactNode
 }): React.JSX.Element {
-  const findActive = find.isOpen
+  const findActive = isVisible && find.isOpen
   const facts = useMemo(() => ({ isVisible, findActive }), [findActive, isVisible])
   return (
     <NativeChatToolRunWindowContext.Provider value={facts}>

@@ -14,6 +14,7 @@ import { isCommandInputCaretKey } from '@/lib/keyboard/command-input-caret-keys'
 import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/WorkspaceEmojiSuggestionPopover'
 import type { WorktreeJumpPaletteController } from './use-worktree-jump-palette-controller'
 import { WorktreeJumpPaletteEntry } from './rows/worktree-jump-palette-entry'
+import { WorktreeJumpPaletteLoadingSkeleton } from './rows/worktree-jump-palette-loading-skeleton'
 import { FooterKey, PaletteState } from './rows/worktree-jump-palette-row-content'
 import {
   getWorktreeJumpPaletteEmptyState,
@@ -40,6 +41,12 @@ export function WorktreeJumpPaletteSurface({
   const modKey = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'
   const emptyState = getWorktreeJumpPaletteEmptyState(controller, t)
   const resultCount = getWorktreeJumpPaletteResultCount(controller)
+  const showLoadingSkeleton =
+    !commandsOnly &&
+    (!resultsReady ||
+      (controller.isLoading &&
+        controller.selectableItems.length === 0 &&
+        !controller.showCreateAction))
   const scoped = !commandsOnly && controller.botScope.scoped
   const botsEnabled = !commandsOnly && controller.botScope.botsEnabled
   const scopeHintId = 'worktree-jump-palette-bot-scope-hint'
@@ -47,15 +54,7 @@ export function WorktreeJumpPaletteSurface({
     ? t('worktreeJumpPalette.commands.placeholder', 'Search commands...')
     : scoped
       ? t('bots.palette.scopedPlaceholder', 'Search bots...')
-      : botsEnabled
-        ? t(
-            'bots.palette.placeholder',
-            'Search bots, chats, terminals, workspaces, tasks, settings, and actions...'
-          )
-        : t(
-            'auto.components.WorktreeJumpPalette.27f10cca63',
-            'Search chats, terminals, workspaces, tasks, settings, and actions...'
-          )
+      : t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')
   const paletteDialog = (
     <CommandDialog
       open={controller.visible}
@@ -82,12 +81,13 @@ export function WorktreeJumpPaletteSurface({
               )
       }
       surface="palette"
-      contentClassName="top-[min(10%,4rem)] w-[900px] max-w-[96vw] max-h-[min(90vh,calc(100vh-1.5rem))] overflow-hidden"
+      contentClassName="@container/palette top-[min(10%,4rem)] w-[900px] max-w-[96vw] max-h-[min(90vh,calc(100vh-1.5rem))] overflow-hidden"
       commandProps={{
         loop: true,
         value: controller.commandSelectedItemId,
         onValueChange: controller.handleCommandSelectionChange,
-        className: 'jump-palette-command bg-transparent',
+        className:
+          'jump-palette-command bg-transparent [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5',
         onKeyDownCapture: (event: React.KeyboardEvent) => {
           if (isImeOwnedKeyboardEvent(event)) {
             event.stopPropagation()
@@ -118,6 +118,7 @@ export function WorktreeJumpPaletteSurface({
     >
       <CommandInput
         ref={controller.inputRef}
+        variant="palette"
         placeholder={placeholder}
         truncatePlaceholder
         aria-label={scoped ? t('bots.palette.scopedLabel', 'Search bots') : placeholder}
@@ -129,8 +130,7 @@ export function WorktreeJumpPaletteSurface({
         onClick={(event) => controller.emojiInput.syncCursor(event.currentTarget)}
         onSelect={(event) => controller.emojiInput.syncCursor(event.currentTarget)}
         onKeyDown={(event) => controller.emojiInput.handleKeyDown(event)}
-        wrapperClassName="mx-3 mt-3 rounded-lg border border-border/55 bg-muted/28 px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-        iconClassName="mr-2.5 h-4 w-4 text-muted-foreground/60"
+        wrapperClassName="ml-3 mr-[calc(12px+var(--palette-scrollbar-gutter,0px))] mt-3"
         className="h-12 min-w-0 flex-1"
         leading={
           scoped ? (
@@ -195,21 +195,14 @@ export function WorktreeJumpPaletteSurface({
       )}
       <CommandList
         ref={controller.listRef}
+        variant="palette"
+        animateHeight={!commandsOnly}
+        aria-busy={showLoadingSkeleton || undefined}
         onPointerDownCapture={controller.markSelectionMovedByUser}
-        className="max-h-[min(600px,calc(100vh-14rem))] px-2.5 pb-2.5 pt-2"
+        className="h-[min(calc(var(--cmdk-list-height,388px)+18px),600px,calc(100vh-14rem))] max-h-[min(600px,calc(100vh-14rem))]"
       >
-        {/* The opening frame paints only the input; results fill in on the next frame. */}
-        {!resultsReady ? null : !commandsOnly &&
-          controller.isLoading &&
-          controller.selectableItems.length === 0 &&
-          !controller.showCreateAction ? (
-          <PaletteState
-            title={t('auto.components.WorktreeJumpPalette.ff908adfe9', 'Loading jump targets')}
-            subtitle={t(
-              'auto.components.WorktreeJumpPalette.684e8d7bc2',
-              'Gathering your recent worktrees and open tabs.'
-            )}
-          />
+        {!resultsReady && commandsOnly ? null : showLoadingSkeleton ? (
+          <WorktreeJumpPaletteLoadingSkeleton />
         ) : controller.selectableItems.length === 0 && !controller.showCreateAction ? (
           <CommandEmpty className="py-0">
             <PaletteState title={emptyState.title} subtitle={emptyState.subtitle} />
@@ -237,7 +230,11 @@ export function WorktreeJumpPaletteSurface({
           onRetry={controller.retryTaskSearch}
         />
       </CommandList>
-      <div className="flex items-center justify-end border-t border-border/60 px-3.5 py-2.5 text-[11px] text-muted-foreground/82">
+      {/* 25px padding + 1px dialog border + list scrollbar gutter = unified right inset with Filter and rows. */}
+      <div
+        data-slot="palette-footer"
+        className="flex items-center justify-end border-t border-border/60 py-2.5 pl-[25px] pr-[calc(25px+var(--palette-scrollbar-gutter,0px))] text-[11px] text-muted-foreground/82"
+      >
         {/* Wraps on narrow windows and long translations instead of clipping its first keys. */}
         <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
           {selectedTask ? (
@@ -276,36 +273,46 @@ export function WorktreeJumpPaletteSurface({
         </div>
       </div>
       <div aria-live="polite" className="sr-only">
-        {scoped
-          ? t('bots.palette.scopedStatus', 'Showing only bots. {{count}} results found.', {
-              count: controller.selectableItems.filter((item) => item.type === 'extra').length,
-              defaultValue_one: 'Showing only bots. {{count}} result found.'
-            })
-          : null}
-        {!commandsOnly && !scoped && controller.filterActive
-          ? `${t('worktreeJumpPalette.filter.ariaActiveCount', 'Filter: {{count}} active.', {
-              count: getPaletteFilterSelectionCount(controller.filter),
-              defaultValue_one: 'Filter: {{count}} active.'
-            })} `
-          : ''}
-        {scoped
-          ? null
-          : controller.deferredQuery.trim()
-            ? t('auto.components.WorktreeJumpPalette.resultsFound', '{{count}} results found.', {
-                count: resultCount,
-                defaultValue_one: '{{count}} result found.'
-              })
-            : t(
-                'auto.components.WorktreeJumpPalette.itemsAvailable',
-                '{{count}} items available.',
-                {
-                  count: resultCount,
-                  defaultValue_one: '{{count}} item available.'
-                }
-              )}
-        {controller.showCreateAction
-          ? ` ${t('auto.components.WorktreeJumpPalette.createActionAvailable', 'Create worktree action available.')}`
-          : ''}
+        {showLoadingSkeleton ? (
+          t('worktreeJumpPalette.loadingResults', 'Loading search results')
+        ) : (
+          <>
+            {scoped
+              ? t('bots.palette.scopedStatus', 'Showing only bots. {{count}} results found.', {
+                  count: controller.selectableItems.filter((item) => item.type === 'extra').length,
+                  defaultValue_one: 'Showing only bots. {{count}} result found.'
+                })
+              : null}
+            {!commandsOnly && !scoped && controller.filterActive
+              ? `${t('worktreeJumpPalette.filter.ariaActiveCount', 'Filter: {{count}} active.', {
+                  count: getPaletteFilterSelectionCount(controller.filter),
+                  defaultValue_one: 'Filter: {{count}} active.'
+                })} `
+              : ''}
+            {scoped
+              ? null
+              : controller.deferredQuery.trim()
+                ? t(
+                    'auto.components.WorktreeJumpPalette.resultsFound',
+                    '{{count}} results found.',
+                    {
+                      count: resultCount,
+                      defaultValue_one: '{{count}} result found.'
+                    }
+                  )
+                : t(
+                    'auto.components.WorktreeJumpPalette.itemsAvailable',
+                    '{{count}} items available.',
+                    {
+                      count: resultCount,
+                      defaultValue_one: '{{count}} item available.'
+                    }
+                  )}
+            {controller.showCreateAction
+              ? ` ${t('auto.components.WorktreeJumpPalette.createActionAvailable', 'Create worktree action available.')}`
+              : ''}
+          </>
+        )}
       </div>
     </CommandDialog>
   )

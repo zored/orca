@@ -4,7 +4,7 @@ import { botTarget } from '@/lib/bot-hosts'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { manageConnectors } from '@/components/bots/AddConnectorDialog'
-import { openPairedAskChat, pairedAskSenderName } from '@/components/bots/BotPairedAskNeedRow'
+import { openPairedAskChat, pairedAskTitle } from '@/components/bots/BotPairedAskNeedRow'
 import { botActivityRowTitle } from '@/components/bots/bot-activity-row-title'
 import { botConnectorTitleText } from '@/components/bots/bot-connector-titles'
 import { connectorNeed } from '@/components/bots/bot-connector-need'
@@ -152,12 +152,9 @@ function needRow(
         bot,
         place,
         need.key,
-        t('bots.needs.pairedAsk', '{{from}} wants to message {{name}}', {
-          from: pairedAskSenderName(need.card),
-          name: bot.name
-        }),
+        pairedAskTitle(t, bot, need.card),
         Date.parse(need.card.createdAt) || 0,
-        () => openPairedAskChat(bot, need.card),
+        () => openPairedAskChat(bot),
         { status: 'permission', preview: need.card.subject }
       )
   }
