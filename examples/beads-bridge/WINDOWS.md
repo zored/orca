@@ -1,24 +1,126 @@
-# Windows execution with a Mac-owned graph
+# Beads on Windows
 
-Windows runs work for desktop, stream, d100h, vr-game, orca and orca-vr. Keep integrator, hrtech-backend and vk-ws-tools, including their task data, off Windows. Keep shared-fs on Mac.
+Run the adapter only for projects with a ready local Orca setup, native Items and graph ownership on that Windows host. No existing project moves to Windows. Keep Mac-owned graphs, their Items and their reconciler on Mac, even when work runs on Windows. Do not copy a graph, SQLite index or bot data between hosts.
 
-## State and ownership
+For a Mac Item executed on Windows, report the Windows runtime, Run, Task and Dispatch IDs to the Mac coordinator. The coordinator verifies the receipt and updates the existing Mac Item. If Mac cannot verify a cross-runtime Dispatch link against its own project setup, put the receipt in the Item's notes instead. The Windows reconciler does not import Mac Items or Dispatches.
 
-The Mac coordinator owns the native Orca Item: its UID, owner, status, version and links. Use the exact ready Mac project ID from `orca project setups --environment local --json`. Windows execution state comes from the native Run, Task and Dispatch on the runtime that issued those IDs. Read it with Orca, and relay its receipt through the coordinator. A Windows-local task number cannot identify a Mac Item.
+## Install and check the Windows profile
 
-The single graph for a project stays under `~/Library/Application Support/orca/beads/projects/<sha256(projectId)>` on Mac. Do not run `bd init`, `bridge.py` or `rollout.py` on Windows for this flow. Do not copy the Beads graph, SQLite database, or bot data.
+Install native Windows Python 3 with the `py` launcher and Beads 1.3.4 or newer. Use the packaged Orca CLI (`resources\bin\orca.exe` beside the app, not `orca.cmd`). Keep the checkout and the executables where the signed-in Orca user can read them. Run PowerShell under that user, without elevation, with Orca already running.
 
-## Reconcile
+The default profile is `orca` in the Windows Roaming AppData folder, usually `%APPDATA%\orca`. Like [Windows startup](../../src/main/startup/windows-startup/windows-app-data-path.ts), the adapter asks Windows for the folder, then checks `APPDATA` and `USERPROFILE\AppData\Roaming` if Windows cannot resolve it. Set `ORCA_USER_DATA_PATH` to the actual absolute path for an explicit `--user-data-dir`. The adapter pins that path for the [CLI](../../src/cli/runtime/profile/metadata.ts) and checks that it connects to the runtime published by that profile.
 
-On Mac, bind the Item once with `rollout.py --item-uid <uid> --project <projectId>`. The SQLite index rejects a second project for that UID. The graph lock serializes writes, and the UID always maps to the same `orca-<uuid-without-hyphens>` bead. Scheduled reconcile only refreshes known Items from Orca. It does not dispatch workers or reclaim work on disconnect.
+From the checkout root:
 
-Have the Windows worker report the runtime, Run, Task and Dispatch IDs to the Mac coordinator. The coordinator verifies the receipt before updating the existing Mac Item through Orca. If a cross-runtime Dispatch cannot be resolved and verified as belonging to the Mac project's setup, keep the receipt in the existing Item's notes instead of adding a Dispatch link that the Mac adapter cannot validate. Automatic import of Windows-local Item state and Dispatch links is not implemented.
+```powershell
+$ErrorActionPreference = 'Stop'
+$Scripts = (Resolve-Path '.\examples\beads-bridge').Path
+$Python = (& py -3 -c 'import sys; print(sys.executable)').Trim()
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $Python -PathType Leaf)) { throw 'Native Python 3 not found' }
+$Orca = $env:ORCA_CLI_COMMAND
+if (-not $Orca) { $Orca = (Get-Command orca.exe -CommandType Application).Source }
+$Bd = (Get-Command bd.exe -CommandType Application).Source
+$Roaming = [Environment]::GetFolderPath('ApplicationData')
+if (-not $env:ORCA_USER_DATA_PATH -and -not $Roaming) { throw 'Set ORCA_USER_DATA_PATH to the running Orca profile' }
+$ProfilePath = if ($env:ORCA_USER_DATA_PATH) { $env:ORCA_USER_DATA_PATH } else { Join-Path $Roaming 'orca' }
+# If needed, set $Orca, $Bd and $ProfilePath to their actual absolute paths.
+$env:ORCA_CLI_COMMAND = $Orca
+$env:BEADS_BRIDGE_BD = $Bd
+$env:ORCA_USER_DATA_PATH = $ProfilePath
+$Rollout = Join-Path $Scripts 'rollout.py'
+$Pins = @('--orca-exe', $Orca, '--bd-exe', $Bd, '--user-data', $ProfilePath)
 
-## Check on a real task
+& $Bd --version
+& $Orca status --environment local --json
+& $Orca project setups --host local --environment local --json
+```
 
-1. From Mac, run `orca agent list --environment windows --json` and `orca project setups --environment windows --json`. Confirm windy is reachable and the selected personal project is ready. On failure, leave the Item and its ownership unchanged.
-2. Pick an existing authorized Mac Item for that project with a Windows task. Record the Mac Item UID and owner, and the Windows Run, Task and Dispatch IDs. If the Dispatch already exists, reuse it. Do not start another to test reconciliation.
-3. On Mac, reconcile the exact project twice with `rollout.py --reconcile --project <projectId>`. Confirm both runs return the same bead ID and owner for the Item, and neither changes the Windows Dispatch count.
-4. After the existing Windows task reports its result, verify the receipt and update the same Mac Item. Reconcile again. Confirm the bead still has the same UID and owner and follows the Mac Item's status and version. Check that Windows has no replica graph.
+Expect Beads 1.3.4 or newer, `ok: true` with a nonempty local `runtimeId`, and a `ready` setup for the exact Windows-owned project. If the executables are not on PATH, set the absolute paths in place of the `Get-Command` lines. The profile stores the index at `beads\rollout.sqlite3` and one embedded graph per project at `beads\projects\<sha256(projectId)>`. The first binding initializes that graph; do not run `bd init` there yourself.
 
-Windows probe (2026-12-04): `remote_runtime_unavailable: Could not connect to the remote Orca runtime.` Retried; no data copied and no live Windows task verified.
+## Smoke: bind and reconcile one existing Item
+
+Pick an authorized Windows-owned Item already belonging to that project. Use its UID, not its number:
+
+```powershell
+$Project = '<exact Windows projectId>'
+$ItemUid = '<native Windows Item UID>'
+& $Orca bot item show $ItemUid --environment local --json
+& $Python -B $Rollout @Pins --project $Project --item-uid $ItemUid
+if ($LASTEXITCODE -ne 0) { throw 'Initial binding failed' }
+$Reconcile = @($Rollout) + $Pins + @('--project', $Project, '--reconcile')
+& $Python -B @Reconcile
+if ($LASTEXITCODE -ne 0) { throw 'Reconcile failed' }
+& $Python -B @Reconcile
+if ($LASTEXITCODE -ne 0) { throw 'Reconcile retry failed' }
+```
+
+Each run prints a JSON line for the Item with the same `orca-<uid-without-hyphens>` bead, `project` and `assignee`. Compare `status` and `bindings` with the native Item and its Dispatch links. If there is a linked Run, compare `orca orchestration worker-list --run <run-id> --environment local --json` before and after: no new Dispatch. After the next authorized native Item update, reconcile again and confirm the same bead reflects the new status.
+
+### Smoke: register once on a scratch Run
+
+In the Orca chat coordinating an existing Windows scratch Run, use the executable and profile pins from the install step. Use a new embedded queue separate from the Item mirror:
+
+```powershell
+$Queue = Join-Path $env:TEMP ('Orca Beads Smoke ' + [guid]::NewGuid())
+$null = New-Item -ItemType Directory -Path $Queue
+$env:BEADS_DIR = Join-Path $Queue '.beads'
+$env:DOLT_ROOT_PATH = Join-Path $env:BEADS_DIR 'bridge-dolt-root'
+$null = New-Item -ItemType Directory -Force -Path $env:DOLT_ROOT_PATH
+Push-Location $Queue
+try {
+    & $Bd --sandbox init --prefix orca --skip-agents --skip-hooks --non-interactive
+    if ($LASTEXITCODE -ne 0) { throw 'Scratch Beads init failed' }
+    & $Bd --sandbox create --id orca-smoke --title 'Windows smoke: Unicode Ж'
+    if ($LASTEXITCODE -ne 0) { throw 'Scratch bead creation failed' }
+} finally {
+    Pop-Location
+    Remove-Item Env:BEADS_DIR, Env:DOLT_ROOT_PATH
+}
+
+$Bridge = Join-Path $Scripts 'bridge.py'
+$Run = '<existing scratch Run ID>'
+$Repo = '<absolute path of the registered scratch repository or folder>'
+$Workspace = '<absolute path of this Orca workspace>'
+$Owner = '<full orca_session_id: address of this chat>'
+$Register = @($Bridge, '--queue', $Queue, 'register', 'orca-smoke', '--run-id', $Run,
+    '--repo', $Repo, '--workspace', $Workspace, '--owner', $Owner)
+& $Python -B @Register
+if ($LASTEXITCODE -ne 0) { throw 'Scratch registration failed' }
+& $Python -B @Register
+if ($LASTEXITCODE -ne 0) { throw 'Scratch registration retry failed' }
+& $Python -B $Bridge --queue $Queue status orca-smoke
+& $Orca orchestration task-list --run $Run --full --environment local --json
+```
+
+Expect `event: registered`, then `event: already_registered` with the same Task ID. Status should show the same Run/Task IDs and phase `registered`; the native Task spec should preserve the title and paragraph breaks. No worker is launched. If an approved scratch handoff is available, use the [succession command](README.md#change-coordinators-without-creating-a-new-run) from the successor chat with `& $Python -B $Bridge`. Check the named pipe, unchanged Run/Task IDs and the same receipt on retry. Windows refuses the legacy bridge launch and supersede commands. Launch, approve, reclaim and close native work in Orca.
+
+## Schedule reconciliation
+
+Run this in the same PowerShell session after the manual checks. The task runs every five minutes as the signed-in user while logged on. It only refreshes known bindings and reports failures through Task Scheduler's result code. It does not start Orca or any workers.
+
+```powershell
+$TaskName = 'Orca Beads Reconcile'
+# Windows paths cannot contain a literal quote; double trailing backslashes before the closing quote.
+if ($Reconcile -match '"') { throw 'A scheduled argument contains a literal quote' }
+$Arguments = '-B ' + (($Reconcile | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }) -join ' ')
+$Action = New-ScheduledTaskAction -Execute $Python -Argument $Arguments -WorkingDirectory $Scripts
+$Trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(5)) -RepetitionInterval (New-TimeSpan -Minutes 5)
+$Principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+$Settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings
+Start-ScheduledTask -TaskName $TaskName
+```
+
+Once `(Get-ScheduledTask -TaskName $TaskName).State` returns `Ready`, check `Get-ScheduledTaskInfo -TaskName $TaskName`. Expect `LastTaskResult: 0` and a new `LastRunTime`. Check again after the next interval to verify the trigger. On failure, run the same `& $Python -B @Reconcile` command in PowerShell to see the error. Use one task per profile; append more `--project` arguments to the action only for other approved Windows-owned projects.
+
+To disable future runs and stop an active reconciliation:
+
+```powershell
+Disable-ScheduledTask -TaskName $TaskName
+Stop-ScheduledTask -TaskName $TaskName
+(Get-ScheduledTask -TaskName $TaskName).State
+```
+
+Expect `Disabled`. This leaves the graph and index intact.
+
+Live Windows smoke is pending: the Windows Orca host was unavailable during the port.

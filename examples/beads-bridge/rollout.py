@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 import argparse
-import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 from uuid import UUID
+
+from bridge_platform import (
+    beads_executable, exclusive_lock, local_orca, prepare_host, rollout_parser, rollout_root, run_command,
+)
 
 
 ITEM_STATUS = {
@@ -27,8 +29,8 @@ def require(condition, message):
 
 
 def invoke(argv, *, cwd=None, env=None, json_output=True, lock=()):
-    result = subprocess.run(
-        argv, cwd=cwd, env=env, text=True, capture_output=True, timeout=90, pass_fds=lock
+    result = run_command(
+        argv, cwd=cwd, env=env, text=True, capture_output=True, timeout=90, lock=lock
     )
     if result.returncode:
         raise ValueError(result.stderr.strip() or result.stdout.strip() or f"Exit {result.returncode}")
@@ -36,8 +38,8 @@ def invoke(argv, *, cwd=None, env=None, json_output=True, lock=()):
 
 
 def orca(*words):
-    env = {key: value for key, value in os.environ.items() if key not in ("ORCA_ENVIRONMENT", "ORCA_PAIRING_CODE")}
-    response = invoke([env["ORCA_CLI_COMMAND"], *words, "--environment", "local", "--json"], env=env)
+    executable, env = local_orca()
+    response = invoke([executable, *words, "--environment", "local", "--json"], env=env)
     require(response["ok"], str(response.get("error")))
     return response["result"]
 
@@ -97,7 +99,7 @@ def sync(args, root, lock, db):
     env.update(BEADS_DIR=str(graph / ".beads"), DOLT_ROOT_PATH=str(dolt), BD_DISABLE_METRICS="1")
 
     def bd(*words, json_output=True):
-        executable = os.environ.get("BEADS_BRIDGE_BD", str(root / "bin" / "bd"))
+        executable = beads_executable(root / "bin")
         argv = [executable, "--sandbox", *words]
         if json_output:
             argv.append("--json")
@@ -106,7 +108,7 @@ def sync(args, root, lock, db):
     metadata_path = graph / ".beads" / "metadata.json"
     if not metadata_path.is_file():
         bd("init", "--prefix", "orca", "--skip-agents", "--skip-hooks", "--non-interactive", json_output=False)
-    require(json.loads(metadata_path.read_text())["dolt_mode"] == "embedded", "Graph is not local embedded Beads.")
+    require(json.loads(metadata_path.read_text(encoding="utf-8"))["dolt_mode"] == "embedded", "Graph is not local embedded Beads.")
 
     bead_id = f"orca-{UUID(args.item_uid).hex}"
     meta = {
@@ -159,25 +161,24 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--item-uid", type=lambda value: str(UUID(value)))
     mode.add_argument("--reconcile", action="store_true", help="Refresh existing bindings for the listed projects")
+    rollout_parser(parser)
     args = parser.parse_args()
     if not args.reconcile and len(args.projects) != 1:
         parser.error("--item-uid requires exactly one --project")
-    require(sys.platform == "darwin", "Graph authority is on Mac; do not create a replica.")
-    os.umask(0o077)
-    root = Path.home() / "Library" / "Application Support" / "orca" / "beads"
+    prepare_host(rollout=True)
+    root = rollout_root(args, orca)
     root.mkdir(parents=True, exist_ok=True)
-    with (root / "rollout.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(root / "rollout.lock") as lock:
         with sqlite3.connect(root / "rollout.sqlite3") as db:
             db.execute("CREATE TABLE IF NOT EXISTS items (uid TEXT PRIMARY KEY, project TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS tasks (run TEXT, task TEXT, uid TEXT NOT NULL, PRIMARY KEY(run, task))")
             if args.reconcile:
                 failed = 0
                 for args.project in dict.fromkeys(args.projects):
-                    failed |= reconcile(args, root, lock.fileno(), db)
+                    failed |= reconcile(args, root, lock, db)
                 return failed
             args.project = args.projects[0]
-            print(json.dumps(sync(args, root, lock.fileno(), db)))
+            print(json.dumps(sync(args, root, lock, db)))
 
 
 if __name__ == "__main__":

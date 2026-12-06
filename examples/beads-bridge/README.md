@@ -1,6 +1,6 @@
 # Beads bridge
 
-Optional standalone Python 3 adapter for macOS and Linux. Install Beads 1.3.4 or newer with `bd update --claim`, and use an existing Orca CLI and workspace. Run the adapter on the **execution host** that owns the native Orca Run; in a paired environment run it inside that environment, not via `worker-start --on`. The adapter pins RPCs to that host's local runtime.
+Optional standalone Python 3 adapter for macOS, Linux and [native Windows](WINDOWS.md). Install Beads 1.3.4 or newer with `bd update --claim`, and use an existing Orca CLI and workspace. Run the adapter on the **execution host** that owns the native Orca Run; in a paired environment run it inside that environment, not via `worker-start --on`. The adapter pins RPCs to that host's local runtime.
 
 Use a dedicated embedded Beads queue, not an application's product checkout. Set `ORCA_CLI_COMMAND` to the executable for the active runtime, `BEADS_BRIDGE_BD` if `bd` is not on PATH, and `ORCA_BACKGROUND_LAUNCH=1` for background smoke tests. The queue must already be initialized with `bd init`; use `bd --sandbox create` to create a bead. Beads metrics and automatic pushes are disabled for adapter calls.
 
@@ -18,6 +18,8 @@ python3 bridge.py --queue "$QUEUE" accept "$BEAD" --run-id "$RUN" --attempt "$AT
 `track` only reads that Run and adopts a unique native Dispatch for the registered Task; it never launches work. `accept` is explicit and only closes a claim after native success for the matching Dispatch, attempt and revision. Repeating acceptance returns the recorded result.
 
 ## Adapter starts a worker
+
+The legacy launch flow below is only available on macOS and Linux. Use native Orca dispatch on Windows.
 
 Use `start` instead of `register`, with `--agent codex`. To run a pre-created native Task, add `--task-id`; the Task must be ready before an adapter claim. `--item N` requires an open item on the same runtime and an eligible bot chat. It does not link a card on a different runtime.
 
@@ -53,4 +55,4 @@ Use the coordinator skill to bind a new native Item to its exact project when pl
 
 For a canceled Item with an existing project binding, reconciliation reports settled Dispatches from other projects in `ignoredForeignDispatches` and does not mirror them. It keeps the native links intact and never treats an unknown workspace as proof of a foreign project.
 
-See [Windows execution](WINDOWS.md) for running personal project tasks on a paired Windows host while keeping the graph on Mac.
+See [Windows setup](WINDOWS.md) for native Windows-owned graphs and Task Scheduler. Mac-owned graphs stay on Mac even when a native worker runs on Windows.

@@ -5,15 +5,15 @@ import json
 import os
 from pathlib import Path
 import re
-import socket
 import sqlite3
-import stat
 import subprocess
 import sys
 import uuid
 
-if sys.platform in ("darwin", "linux"):
-    import fcntl
+from bridge_platform import (
+    beads_executable, exclusive_lock, local_orca, prepare_host, profile_path, read_runtime_reply,
+    run_command, verify_runtime_profile,
+)
 
 
 class Refused(Exception):
@@ -128,33 +128,12 @@ def require_runtime(orca, runtime_id):
 
 
 def successor_workspace(successor, runtime_id):
-    if sys.platform == "darwin":
-        default_profile = Path.home() / "Library" / "Application Support" / "orca"
-    else:
-        default_profile = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "orca"
-    profile = Path(os.environ.get("ORCA_USER_DATA_PATH") or default_profile)
-    metadata = json.loads((profile / "orca-runtime.json").read_text())
+    metadata = json.loads((profile_path() / "orca-runtime.json").read_text(encoding="utf-8"))
     require(metadata["runtimeId"] == runtime_id, "Native runtime changed before successor lookup.")
-    transports = metadata.get("transports") or [metadata.get("transport")]
-    endpoints = [Path(transport["endpoint"]) for transport in transports
-                 if transport and transport["kind"] == "unix"]
-    require(len(endpoints) == 1 and endpoints[0].is_absolute() and metadata.get("authToken"),
-            "No authenticated local Orca socket for successor lookup.")
-    endpoint, = endpoints
-    directory = endpoint.parent.lstat()
-    endpoint_info = endpoint.lstat()
-    require(stat.S_ISDIR(directory.st_mode) and directory.st_uid == os.getuid()
-            and not directory.st_mode & 0o022 and stat.S_ISSOCK(endpoint_info.st_mode)
-            and endpoint_info.st_uid == os.getuid(), "Untrusted local Orca socket.")
     request_id = uuid.uuid4().hex
-    request = {"id": request_id, "authToken": metadata["authToken"], "method": "orchestration.partyLocation",
+    request = {"id": request_id, "method": "orchestration.partyLocation",
                "params": {"address": successor}}
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(10)
-        connection.connect(str(endpoint))
-        connection.sendall((json.dumps(request) + "\n").encode())
-        with connection.makefile("rb") as response:
-            reply = json.loads(response.readline(65536))
+    reply = read_runtime_reply(metadata, request)
     require(reply.get("id") == request_id and reply.get("ok"), "Native successor lookup failed.")
     location = reply["result"].get("location") or {}
     if (location.get("kind") == "chat" and
@@ -281,8 +260,8 @@ def settled(orca, state):
 
 def run(args, queue, lock, db):
     def command(argv, *, cwd=None, env=None):
-        response = subprocess.run(
-            argv, cwd=cwd, env=env, text=True, capture_output=True, pass_fds=(lock,), timeout=120,
+        response = run_command(
+            argv, cwd=cwd, env=env, text=True, capture_output=True, lock=(lock,), timeout=120,
         )
         if response.stderr:
             sys.stderr.write(response.stderr)
@@ -294,8 +273,8 @@ def run(args, queue, lock, db):
 
     def orca(*words):
         # Do not inherit a paired-server route. Never pass --on.
-        env = {k: v for k, v in os.environ.items() if k not in ("ORCA_ENVIRONMENT", "ORCA_PAIRING_CODE")}
-        code, response = command([os.environ["ORCA_CLI_COMMAND"], *words, "--json"], env=env)
+        executable, env = local_orca()
+        code, response = command([executable, *words, "--json"], env=env)
         require(code == 0 and response["ok"], json.dumps(response.get("error") or response.get("result")))
         return response["result"]
 
@@ -303,7 +282,7 @@ def run(args, queue, lock, db):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("BD_", "BEADS_", "DOLT_"))}
         env["DOLT_ROOT_PATH"] = str(queue / ".beads" / "bridge-dolt-root")
         env["BD_DISABLE_METRICS"] = "1"
-        executable = os.environ.get("BEADS_BRIDGE_BD", "bd")
+        executable = beads_executable()
         code, result = command([executable, "--sandbox", *words, "--json"], cwd=queue, env=env)
         require(code == 0, f"bd {words[0]} failed (exit {code}): {json.dumps(result)}")
         return result
@@ -328,6 +307,7 @@ def run(args, queue, lock, db):
 
     runtime_id = orca("status", "--environment", "local")["runtime"]["runtimeId"]
     require(runtime_id, "Could not identify the native Orca runtime.")
+    verify_runtime_profile(runtime_id)
     if args.action == "reattach":
         require(state is not None, "No local attempt for this bead.")
         require((args.attempt, args.revision, args.run_id) == (state["attempt"], state["revision"], state["runId"]),
@@ -518,21 +498,19 @@ def main():
         else:
             require(all(value is None for value in (*binding, args.dispatch_id)),
                     "Successor binding arguments require --successor.")
-    os.umask(0o077)
-    require(sys.platform in ("darwin", "linux"), "Bridge requires a macOS or Linux execution host.")
+    prepare_host(action=args.action)
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]+", args.bead), "Invalid bead ID.")
     require(getattr(args, "item", None) is None or args.item > 0, "Item must be a positive integer.")
     queue = args.queue.resolve(strict=True)
     directory = queue / ".beads"
-    metadata = json.loads((directory / "metadata.json").read_text())
+    metadata = json.loads((directory / "metadata.json").read_text(encoding="utf-8"))
     require(metadata["dolt_mode"] == "embedded", "Pilot requires a local embedded Beads queue.")
     # ponytail: one lock per queue; split only if simultaneous starts become necessary.
-    with (directory / "orca-bridge.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(directory / "orca-bridge.lock") as lock:
         (directory / "bridge-dolt-root").mkdir(exist_ok=True)
         with sqlite3.connect(directory / "orca-bridge.sqlite3") as db:
             db.execute("CREATE TABLE IF NOT EXISTS beads (id TEXT PRIMARY KEY, state TEXT NOT NULL)")
-            result = run(args, queue, lock.fileno(), db)
+            result = run(args, queue, lock, db)
     print(json.dumps(result))
 
 
