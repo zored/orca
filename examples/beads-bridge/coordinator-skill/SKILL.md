@@ -5,13 +5,7 @@ description: Own and recover Beads bindings for a Beads-enabled Orca project.
 
 # Beads project work
 
-## Coordinator start prompt
-
-> You coordinate `#<project> <host> <scope>` and own its Beads bridge. Read the handoff, then check the existing graph and native Orca state before acting. Verify that every bead maps to a real Item in the exact project. Own binding and recovery of existing Runs, Tasks and Dispatches; create native gates where needed and report mismatches to your coordinator. Do not start a separate bridge chat or create Items or Dispatches to fill binding gaps.
-
-Use this prompt for new coordinator chats and for a fresh chat replacing one at the context limit. Keep the same title. The title helps route the handoff; it does not grant ownership of a Run or prove a binding. The outgoing coordinator records the project, graph, Item UID, bead ID, open Run/Task/Dispatch and gate IDs, and any pending decision.
-
-Integrator on kaleidoscope-ide is owned by vkdoc: inspect and recover there, using its existing graph and queue. Do not run the Mac mirror for Integrator. Existing graphs stay on their owning hosts. bot:orca maintains the bridge and adapter, not the projects' operational bindings.
+Beads was turned off everywhere on 2026-12-07. To bring it back, restore the start prompt from Git history and re-enable reconciliation only for approved projects on their existing graph hosts.
 
 ## Local Item mirror
 
