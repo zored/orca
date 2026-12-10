@@ -2,7 +2,7 @@ import { runProcess, spawnProcess } from '@orca/process-host'
 import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { resolveCodexCommandAsync } from '../../../main/codex-cli/command'
+import { resolveCliCommandAsync } from '../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 
 const API_AUTH_ARGS = [
   '-c',
@@ -26,7 +26,7 @@ export async function launchCodexApi(args: string[], cwd: string): Promise<numbe
     throw new Error(`The Codex API key file is empty: ${keyPath}`)
   }
 
-  const program = await resolveCodexCommandAsync({ skipWindowsAppExecutionAliases: true })
+  const program = await resolveCliCommandAsync('codex', { skipWindowsAppExecutionAliases: true })
   const codexHome = join(home, '.codex-api')
   const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: codexHome }
   delete env.OPENAI_API_KEY
