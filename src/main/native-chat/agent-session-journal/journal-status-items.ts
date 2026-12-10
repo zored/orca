@@ -32,6 +32,13 @@ export type JournalStatusItemSelection =
   | { kind: 'prompt' }
   | { kind: 'pending-prompts'; floor?: number }
   | { kind: 'scoped-statuses'; turnItemId: string; floor?: number }
+  | {
+      kind: 'reply-boundaries'
+      turnItemId: string
+      before: JournalStatusPosition
+      afterOrdinal?: number
+      floor?: number
+    }
   | ({ kind: 'tools'; after: JournalStatusPosition } & (
       | { running?: true; turnItemId?: never; before?: never }
       | { running?: never; turnItemId: string; before?: JournalStatusPosition }
@@ -39,4 +46,29 @@ export type JournalStatusItemSelection =
 
 export function compareJournalStatusPositions(a: JournalStatusPosition, b: JournalStatusPosition) {
   return a.sequence - b.sequence || a.sequenceIndex - b.sequenceIndex || a.ordinal - b.ordinal
+}
+
+export function* newestCandidates(
+  ...populations: Iterable<JournalStatusItem>[]
+): Iterable<JournalStatusItem> {
+  const iterators = populations.map((items) => items[Symbol.iterator]())
+  const next = iterators.map((iterator) => iterator.next())
+  for (;;) {
+    let winner = -1
+    next.forEach((candidate, index) => {
+      if (
+        !candidate.done &&
+        (winner === -1 ||
+          compareJournalStatusPositions(candidate.value.position, next[winner]!.value!.position) >
+            0)
+      ) {
+        winner = index
+      }
+    })
+    if (winner === -1) {
+      return
+    }
+    yield next[winner]!.value!
+    next[winner] = iterators[winner]!.next()
+  }
 }

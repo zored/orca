@@ -1,6 +1,6 @@
 # Robbo's Orca fork
 
-Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.291`.
+Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.304`.
 See the [fork feature map and merge checklist](docs/fork/README.md).
 
 Every new or changed fork feature must add or update its `docs/fork/` page in the
@@ -68,6 +68,11 @@ The existing `~/Applications/Robbo Orca.app` launcher already points to the `rob
 where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
+
+### `v1.4.304` upstream merge
+
+- Bot Settings and `orca bot set` support per-bot model and effort. Native chats can switch agents.
+- The desktop composer uses upstream live Markdown and retains the fork formatting shortcuts.
 
 ### `v1.4.283-robbo.1`
 

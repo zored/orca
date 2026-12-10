@@ -16,6 +16,7 @@ import { reserveNotificationCooldown } from '../../shared/notifications/notifica
 import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-surface-id'
 import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
+import { unscopeSharedFolderWorkspaceKey } from '../../shared/workspace/identity/shared-folder-workspace-id'
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -152,6 +153,20 @@ export function createNotificationDeliveryService(
           )
         ) {
           const options = readNotificationOptions()
+          const mobileWorktreeId = request.worktreeId
+            ? unscopeSharedFolderWorkspaceKey(request.worktreeId)
+            : request.worktreeId
+          const mobileStructuredOrigin = request.structuredOrigin
+            ? {
+                ...request.structuredOrigin,
+                scope: {
+                  ...request.structuredOrigin.scope,
+                  workspaceId: unscopeSharedFolderWorkspaceKey(
+                    request.structuredOrigin.scope.workspaceId
+                  )
+                }
+              }
+            : undefined
           deps.dispatchMobileNotification({
             type: 'notification',
             emittedAt: deps.now(),
@@ -162,7 +177,7 @@ export function createNotificationDeliveryService(
               const sessionId = request.structuredOrigin?.sessionId
               return sessionId !== undefined && deps.repliesInSlack?.(sessionId) === true
             }),
-            worktreeId: request.worktreeId,
+            worktreeId: mobileWorktreeId,
             ...(request.workspaceExecutionHostId !== undefined
               ? { workspaceExecutionHostId: request.workspaceExecutionHostId }
               : {}),
@@ -173,7 +188,7 @@ export function createNotificationDeliveryService(
             // Push needs real agent state to distinguish input/completion and silence running agents.
             ...(request.agentState ? { agentState: request.agentState } : {}),
             ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
-            ...(request.structuredOrigin ? { structuredOrigin: request.structuredOrigin } : {})
+            ...(mobileStructuredOrigin ? { structuredOrigin: mobileStructuredOrigin } : {})
           })
           deps.recordAnnounced?.(request)
         }

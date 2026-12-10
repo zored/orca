@@ -30,6 +30,7 @@ import {
 } from './terminal-portal/activity-terminal-portal-status'
 import type { ActivityTerminalPortalSlotId } from './threads/activity-thread-types'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces,
@@ -287,6 +288,8 @@ function ActivityThreads(): React.JSX.Element {
         activeElement: document.activeElement,
         event,
         input: activityFilterInputRef.current,
+        keybindings: useAppStore.getState().keybindings,
+        platform: getShortcutPlatform(),
         terminalPortalTargets: [activePortalTargetEl, inactivePortalTargetEl]
       })
     }

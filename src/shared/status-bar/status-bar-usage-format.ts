@@ -5,6 +5,7 @@ export type StatusBarUsageProvider = ProviderRateLimits['provider']
 export const STATUS_BAR_USAGE_PROVIDERS: readonly StatusBarUsageProvider[] = [
   'claude',
   'codex',
+  'gemini',
   'opencode-go',
   'kimi',
   'minimax',

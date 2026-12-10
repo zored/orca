@@ -16,8 +16,13 @@ const RobboActivityInbox = lazyWithRetry(() => import('../activity/inbox/RobboAc
 
 export function SidebarActivityBody({
   inbox,
+  countTarget,
   ...props
-}: SidebarAgentsListProps & { inbox: boolean }): React.JSX.Element | null {
+}: SidebarAgentsListProps & {
+  inbox: boolean
+  /** The header's slot after its Activity title, for the inbox's row count. */
+  countTarget?: HTMLElement | null
+}): React.JSX.Element | null {
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const t = useTranslate()
   const [inboxSelected, setInboxSelected] = useState(true)
@@ -53,6 +58,7 @@ export function SidebarActivityBody({
           ) : inbox ? (
             <ActivityInbox
               actionsTarget={props.optionsTarget}
+              countTarget={countTarget}
               readFilter={props.readFilter}
               setReadFilter={props.setReadFilter}
             />

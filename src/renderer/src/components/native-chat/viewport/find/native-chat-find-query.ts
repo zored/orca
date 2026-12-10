@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { foldSearchText } from '../../../../../../shared/locale-lowercase-index'
 
 export const NativeChatFindQueryContext = createContext('')
 export const NativeChatFindOpenContext = createContext(false)
@@ -22,5 +23,5 @@ export function nativeChatFindQuery(query: string): string {
 /** Case-insensitive, as the Find bar matches. */
 export function nativeChatFindHits(text: string, query: string): boolean {
   const search = nativeChatFindQuery(query)
-  return search.length > 0 && text.toLocaleLowerCase().includes(search.toLocaleLowerCase())
+  return search.length > 0 && foldSearchText(text).includes(foldSearchText(search))
 }

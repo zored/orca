@@ -16,7 +16,7 @@ import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { Pressable, Text } from 'react-native'
 import { quietBotAnswerBlocks } from '../../../../../../src/shared/bot-quiet-result'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
+import { useMobileNativeChatBotAnswers } from '../../mobile-native-chat-bot-identity'
 import { scaledType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { MobileNativeChatPacedProse } from './MobileNativeChatPacedProse'
 
@@ -44,10 +44,10 @@ export function MobileNativeChatAnswerProse({
   const disclosure = useThemedStyles(disclosureStyles)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const bot = useContext(MobileNativeChatBotIdentityContext)
+  const botAnswers = useMobileNativeChatBotAnswers()
   // Paced prose is an assistant's own reply; another agent's message draws as its card.
   const answer = quietBotAnswerBlocks(blocks, {
-    botAnswer: prose.paced && bot !== null,
+    botAnswer: prose.paced && botAnswers,
     streaming: prose.growingBlock !== undefined,
     ...useContext(MobileNativeChatQuietTurnContext)
   })

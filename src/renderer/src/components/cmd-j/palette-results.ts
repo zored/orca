@@ -8,7 +8,10 @@ import type { CmdJQuickAction } from './quick-actions'
 import { isClipboardTextByteLengthOverLimit } from '../../../../shared/clipboard/clipboard-text'
 import {
   cmdJPaletteTokenScore,
+  isCmdJPaletteQueryLongEnough,
   isCmdJPaletteQueryOverTokenLimit,
+  isCmdJPaletteSingleCharacterQuery,
+  keepCmdJPaletteTitleStartCandidates,
   normalizeCmdJPaletteQuery,
   uniqueCmdJPaletteQueryTokens,
   uniqueNormalizedCmdJPaletteKeywords
@@ -272,7 +275,9 @@ export function rankCmdJMiddleResults({
   }
   const normalizedQuery = normalizeCmdJPaletteQuery(query)
   if (
-    normalizedQuery.length < (allowSingleCharacter ? 1 : 2) ||
+    !(allowSingleCharacter
+      ? normalizedQuery.length > 0
+      : isCmdJPaletteQueryLongEnough(normalizedQuery)) ||
     isCmdJPaletteQueryOverTokenLimit(normalizedQuery)
   ) {
     return []
@@ -282,8 +287,9 @@ export function rankCmdJMiddleResults({
   const actions = actionResults
   const actionVerbKeywords = actions.flatMap((action) => action.verbKeywords)
   const settingsConfigKeywords = settings.flatMap((setting) => setting.configKeywords)
+  const isSingleCharacter = isCmdJPaletteSingleCharacterQuery(normalizedQuery)
 
-  return [...settings, ...actions]
+  return keepCmdJPaletteTitleStartCandidates(normalizedQuery, [...settings, ...actions])
     .map((candidate) =>
       rankingForCandidate(
         normalizedQuery,
@@ -295,5 +301,8 @@ export function rankCmdJMiddleResults({
     )
     .filter((entry): entry is RankedResult => entry !== null)
     .sort(compareRanked)
-    .map((entry) => ({ ...entry.result, qualityClass: middleRuleQualityClass(entry.rule) }))
+    .map((entry) => ({
+      ...entry.result,
+      qualityClass: isSingleCharacter ? 'partial-evidence' : middleRuleQualityClass(entry.rule)
+    }))
 }
