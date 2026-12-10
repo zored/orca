@@ -89,6 +89,9 @@ export function resolveAgentLaunchCommand(args: {
   agentHostPlatform?: NodeJS.Platform | null
 }): ResolvedAgentLaunchCommand {
   const override = args.cmdOverrides[args.agent]
+  if (args.agent === 'codex-api' && override?.trim()) {
+    return { ok: false, error: 'Codex (API key) requires its built-in launch command.' }
+  }
   const command =
     override ||
     getTuiAgentLaunchCommand(TUI_AGENT_CONFIG[args.agent], args.platform, {

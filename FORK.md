@@ -152,6 +152,8 @@ orca environment update --environment <host> --force
 
 ## Features
 
+[Codex (API key)](docs/fork/codex-api.md) uses a key file on the host that runs Codex.
+
 ### Agent presets in the new-tab menu
 
 A plugin can put its own group of agent presets at the top of the `+` new-tab menu, above Claude,

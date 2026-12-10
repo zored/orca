@@ -13,6 +13,8 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 | Distribution           | [Fork release workflow](release-workflow.md), [headless orcad/PL](headless-pl.md)                                                                                                                         |
 | Appearance             | [No backdrop blur](no-backdrop-blur.md)                                                                                                                                                                   |
 
+[Codex (API key)](codex-api.md) covers the host-local API-key launcher.
+
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
 [Nested Source Control](nested-source-control.md) covers unregistered checkouts in folder workspaces.

@@ -1,4 +1,5 @@
 import type { TuiAgent } from './tui-agent'
+import { CODEX_TUI_AGENTS } from './tui-codex-agent-config'
 import {
   getOrcaCliCommandNameForPlatform,
   skipsLinuxOrcaCliRename
@@ -62,17 +63,7 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     promptInjectionMode: 'argv',
     draftPromptFlag: '--prefill'
   },
-  codex: {
-    detectCmd: 'codex',
-    promptInjectionMode: 'argv',
-    // Why: without it clap reads `- [ ] …`/`-zz` as flags, `exec`/`help` as subcommands, and a trailing `--image` takes the prompt.
-    argvPromptSeparator: '--',
-    windowsInputRecordPasteNewline: 'alt-enter',
-    preflightTrust: 'codex',
-    draftPasteReadySignal: 'codex-composer-prompt',
-    draftPasteReadyTimeoutMs: 20_000,
-    submitRetryDelayMs: 1200
-  },
+  ...CODEX_TUI_AGENTS,
   autohand: { detectCmd: 'autohand', promptInjectionMode: 'stdin-after-start' },
   ante: {
     detectCmd: 'ante',

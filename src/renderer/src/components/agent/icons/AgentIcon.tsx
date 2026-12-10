@@ -34,7 +34,7 @@ export function AgentIcon({
   if (agent === 'claude' || agent === 'claude-agent-teams') {
     return <ClaudeIcon size={size} className={className} monochrome={monochrome} />
   }
-  if (agent === 'codex') {
+  if (agent === 'codex' || agent === 'codex-api') {
     return <OpenAIIcon size={size} className={className} />
   }
   if (agent === 'droid') {

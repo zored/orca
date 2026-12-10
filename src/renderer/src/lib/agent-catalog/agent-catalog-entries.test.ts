@@ -5,11 +5,12 @@ import { buildAgentCatalogEntries } from './agent-catalog-entries'
 
 describe('agent launcher order', () => {
   it('lists every agent once, Antigravity right below Codex, in every launcher', () => {
-    expect(TUI_AGENT_AUTO_PICK_ORDER.slice(0, 5)).toEqual([
+    expect(TUI_AGENT_AUTO_PICK_ORDER.slice(0, 6)).toEqual([
       'claude',
       'claude-agent-teams',
       'openclaude',
       'codex',
+      'codex-api',
       'antigravity'
     ])
     expect([...TUI_AGENT_AUTO_PICK_ORDER].sort()).toEqual([...ALL_TUI_AGENTS].sort())

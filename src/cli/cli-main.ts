@@ -68,6 +68,16 @@ export async function runCliMain(
     await runAgentTeamsTmuxShim(argv.slice(1))
     return
   }
+  if (argv[0] === 'codex-api') {
+    try {
+      const { launchCodexApi } = await import('./runtime/commands/codex-api.js')
+      process.exitCode = await launchCodexApi(argv.slice(1), cwd)
+    } catch (error) {
+      reportCliError(error, false, { commandPath: ['codex-api'] })
+      process.exitCode = 1
+    }
+    return
+  }
   if (argv[0] === 'claude-teams') {
     if (argv.length === 2 && (argv[1] === '--help' || argv[1] === '-h')) {
       printHelp(COMMAND_SPECS, ['claude-teams'])

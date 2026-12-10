@@ -37,6 +37,12 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://github.com/openai/codex'
     },
     {
+      id: 'codex-api',
+      label: translate('auto.lib.agent.catalog.codex_api_label', 'Codex (API key)'),
+      cmd: getTuiAgentLaunchCommand(TUI_AGENT_CONFIG['codex-api'], getCatalogPlatform()),
+      homepageUrl: 'https://github.com/openai/codex'
+    },
+    {
       id: 'grok',
       label: translate('auto.lib.agent.catalog.0baad2d5d2', 'Grok'),
       cmd: 'grok',

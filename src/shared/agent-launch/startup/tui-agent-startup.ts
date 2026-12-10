@@ -126,7 +126,9 @@ export function buildAgentStartupPlan(args: {
       followupPrompt: null,
       launchConfig,
       ...appliedSessionOptionProps(baseCommand.appliedSessionOptions),
-      ...(agent === 'codex' ? { startupCommandDelivery: 'shell-ready' as const } : {}),
+      ...(agent === 'codex' || agent === 'codex-api'
+        ? { startupCommandDelivery: 'shell-ready' as const }
+        : {}),
       ...(agentEnv ? { env: { ...agentEnv } } : {})
     }
   }

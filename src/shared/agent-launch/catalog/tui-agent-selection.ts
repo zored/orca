@@ -26,6 +26,7 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'claude-agent-teams',
   'openclaude',
   'codex',
+  'codex-api',
   'antigravity',
   'grok',
   'copilot',
@@ -94,7 +95,7 @@ export function pickTuiAgent(
     return preferred
   }
   for (const agent of TUI_AGENT_AUTO_PICK_ORDER) {
-    if (detectedSet.has(agent) && !disabledSet.has(agent)) {
+    if (agent !== 'codex-api' && detectedSet.has(agent) && !disabledSet.has(agent)) {
       return agent
     }
   }

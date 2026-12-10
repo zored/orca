@@ -232,6 +232,9 @@ export function recognizeAgentProcessFromCommandLine(
   const keep = options?.includeHeadlessOneShot === true
   const tokens = tokenizeCommandLine(unwrapCodexStartupImageCommand(commandLine))
   const firstNormalized = normalizeProcessName(tokens[0])
+  if (/^orca(?:-ide|-dev)?$/.test(firstNormalized) && tokens[1] === 'codex-api') {
+    return { agent: 'codex-api', processName: 'codex' }
+  }
   let direct = recognizedAgentForProcess(firstNormalized)
   // Qoder's public dispatcher routes these commands to the IDE rather than the agent CLI.
   if (firstNormalized === 'qoder' && tokens[1] && !tokens[1].startsWith('-')) {

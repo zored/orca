@@ -43,6 +43,14 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: ['orca claude-teams', 'orca claude-teams --resume <session-id>']
   },
+  {
+    path: ['codex-api'],
+    argumentMode: 'passthrough',
+    summary: 'Run Codex with the API key file on this host',
+    usage: 'orca codex-api [codex args...]',
+    allowedFlags: [],
+    examples: ['orca codex-api', 'orca codex-api --model <model>']
+  },
   ...REPO_COMMAND_SPECS,
   {
     path: ['worktree', 'list'],
