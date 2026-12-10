@@ -43,7 +43,7 @@ jobs:
       - name: Package arm64 with the fork signing certificate
         shell: bash
         env:
-          CSC_NAME: D4B756F45001BABD7BD554DF7C420E2F13985FC7
+          CSC_NAME: 23ECE9BFBACFEFD76140774723AAB9DA1B35EC21
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
         run: |

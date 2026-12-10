@@ -19,7 +19,7 @@ Hardened Runtime and notarization are off. The hosted runner trusts the certific
 signing only. CI imports the `CSC_LINK` and `CSC_KEY_PASSWORD` Actions secrets into a temporary
 keychain before electron-builder signs the helpers and app.
 
-Install the first signed build, then re-grant the permissions you use in System Settings →
+After switching to a build signed with the new certificate, re-grant the permissions you use in System Settings →
 Privacy & Security. Remove stale entries from the ad-hoc build if macOS still shows them as
 enabled. Check the Orca app and, if you use Computer Use, its separate Accessibility and Screen
 Recording grants. Later builds signed with the same certificate and bundle IDs should retain
@@ -29,10 +29,10 @@ those grants.
 have different identifiers):
 
 ```text
-designated => identifier "dev.robbo.orca" and certificate leaf = H"d4b756f45001babd7bd554df7c420e2f13985fc7"
+designated => identifier "dev.robbo.orca" and certificate leaf = H"23ece9bfbacfefd76140774723aab9da1b35ec21"
 ```
 
 The backup is in `~/.config/orca-signing/` on Robbo's Mac: `orca-robbo.p12` and
 `orca-robbo.password` (both mode `0600`). Restore these files from backup instead of generating
 another certificate. Reissuing it, even with the same name, changes the requirement and can reset
-grants. The certificate expires on 2036-12-04.
+grants. The certificate expires on 2036-12-09.
