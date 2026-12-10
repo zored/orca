@@ -1,5 +1,6 @@
 import type {
   AgentStatusEntry,
+  AgentStatusPayload,
   AgentStatusState,
   AgentType
 } from '../agent-status/contracts/agent-status-types'
@@ -22,9 +23,9 @@ type AgentTurnRow = AgentMainAgentVerdictSource &
       | 'toolInput'
       | 'interactivePrompt'
       | 'lastAssistantMessage'
-      | 'turnTldr'
     >
-  >
+  > &
+  Pick<AgentStatusPayload, 'turnTldr'>
 
 /** A terminal agent completion's agent fields, from the turn state attention decided on (`withApprovalTitle`). */
 export function agentTurnNotificationFields(
