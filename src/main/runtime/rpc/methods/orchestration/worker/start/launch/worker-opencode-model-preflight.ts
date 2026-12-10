@@ -2,7 +2,11 @@ import {
   prepareFederationConfiguredWorkerStart,
   resolveWorkerConfiguredAgentParams
 } from './worker-configured-agent-preflight'
-import { formatDroppedRetryLaunchWarning } from './worker-launch-preferences'
+import {
+  assertWorkerLaunchPreferencesCreateTerminal,
+  formatDroppedRetryLaunchWarning,
+  resolveWorkerLaunchPreferences
+} from './worker-launch-preferences'
 import {
   prepareLocalWorkerStart,
   type prepareFederationAttachmentWorkerStart
@@ -40,35 +44,73 @@ export async function resolveLocalWorkerStartLaunch(args: {
   const launchParams = await refuseUnmatchedWorkerSelector(targetLabel, () =>
     resolveWorkerConfiguredAgentParams(runtime, args.params, resolveTarget)
   )
-  let openCodeModelLaunchSupported = false
-  let probeDropWarning: string | undefined
-  if (!createsWorktree && launchParams.agent === 'opencode' && launchParams.model) {
-    try {
-      openCodeModelLaunchSupported = await refuseUnmatchedWorkerSelector(targetLabel, () =>
-        probeWorkerOpenCodeModelLaunchSupport(runtime, launchParams, { worktree: existingWorktree })
-      )
-    } catch (error) {
-      if (
-        launchParams.inheritedLaunchPreferences &&
-        error instanceof OrchestrationError &&
-        error.code === 'capability_unsupported'
-      ) {
-        probeDropWarning = formatDroppedRetryLaunchWarning(launchParams, error.message)
-      } else {
-        throw error
-      }
+  const { model, effort, inheritedLaunchPreferences } = launchParams
+  if (launchParams.agent === 'opencode' && (model || effort)) {
+    assertWorkerLaunchPreferencesCreateTerminal(launchParams)
+    const prepared = prepareLocalWorkerStart({
+      params: { ...launchParams, model: undefined, effort: undefined },
+      createsWorktree,
+      runtime
+    })
+    return {
+      ...prepared,
+      resolveOpenCodeLaunch: (mode: 'structured' | 'terminal') =>
+        mode === 'structured'
+          ? Promise.resolve(
+              resolveWorkerLaunchPreferences({
+                agent: 'opencode',
+                surface: 'chat',
+                model,
+                effort,
+                inheritedLaunchPreferences
+              })
+            )
+          : resolveTerminalLaunch()
     }
   }
-  const prepared = prepareLocalWorkerStart({
-    params: probeDropWarning
-      ? { ...launchParams, model: undefined, effort: undefined, inheritedLaunchPreferences: false }
-      : launchParams,
-    createsWorktree,
-    runtime,
-    openCodeModelLaunchSupported
-  })
-  const warning = probeDropWarning ?? prepared.launch.warning
-  return { ...prepared, ...(warning ? { warning } : {}) }
+  return {
+    ...prepareLocalWorkerStart({ params: launchParams, createsWorktree, runtime }),
+    resolveOpenCodeLaunch: undefined
+  }
+
+  async function resolveTerminalLaunch() {
+    let openCodeModelLaunchSupported = false
+    let probeDropWarning: string | undefined
+    if (!createsWorktree && launchParams.agent === 'opencode' && launchParams.model) {
+      try {
+        openCodeModelLaunchSupported = await refuseUnmatchedWorkerSelector(targetLabel, () =>
+          probeWorkerOpenCodeModelLaunchSupport(runtime, launchParams, {
+            worktree: existingWorktree
+          })
+        )
+      } catch (error) {
+        if (
+          launchParams.inheritedLaunchPreferences &&
+          error instanceof OrchestrationError &&
+          error.code === 'capability_unsupported'
+        ) {
+          probeDropWarning = formatDroppedRetryLaunchWarning(launchParams, error.message)
+        } else {
+          throw error
+        }
+      }
+    }
+    const prepared = prepareLocalWorkerStart({
+      params: probeDropWarning
+        ? {
+            ...launchParams,
+            model: undefined,
+            effort: undefined,
+            inheritedLaunchPreferences: false
+          }
+        : launchParams,
+      createsWorktree,
+      runtime,
+      openCodeModelLaunchSupported
+    })
+    const warning = probeDropWarning ?? prepared.launch.warning
+    return { ...prepared.launch, ...(warning ? { warning } : {}) }
+  }
 }
 
 export async function prepareFederationWorkerLaunchOnHost(

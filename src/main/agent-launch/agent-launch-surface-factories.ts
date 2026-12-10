@@ -169,7 +169,17 @@ export function assertTerminalLaunchAdmissible(
       structuredOnlyModelLaunchRefusal(intent.agent)
     )
   }
-  if (intent.reuseTerminal || intent.target.kind === 'create-worktree') {
+  if (
+    mode === 'terminal' &&
+    intent.agent === 'opencode' &&
+    typeof intent.sessionOptions?.effort === 'string'
+  ) {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      'OpenCode effort selection requires Chat mode.'
+    )
+  }
+  if (intent.reuseTerminal || (mode === 'terminal' && intent.target.kind === 'create-worktree')) {
     const options = mode === 'terminal' ? terminalLaunchOptions(intent) : intent.sessionOptions
     const preferences = toAgentLaunchPreferences(options, intent.agent)
     assertOpenCodeModelLaunchPreferencesAbsent(intent.agent, preferences)

@@ -69,6 +69,8 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
+- [OpenCode with OpenAI](docs/fork/opencode-openai-api.md) adds a macOS API-key lane for native chats and workers.
+
 ### `v1.4.304` upstream merge
 
 - Bot Settings and `orca bot set` support per-bot model and effort. Native chats can switch agents.

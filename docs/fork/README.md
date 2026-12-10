@@ -15,6 +15,8 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [Codex (API key)](codex-api.md) covers the host-local API-key launcher.
 
+[OpenCode with OpenAI](opencode-openai-api.md) covers the macOS Keychain relay and native Chat workers.
+
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
 [Nested Source Control](nested-source-control.md) covers unregistered checkouts in folder workspaces.

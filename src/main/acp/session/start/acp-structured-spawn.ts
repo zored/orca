@@ -22,27 +22,22 @@ import { acpSpecRelays } from '../../process/acp-relay-work-markers'
 import type { AcpStructuredConnection } from '../../process/acp-structured-connection'
 import type { AcpStructuredPrompts } from '../../requests/acp-structured-prompts'
 import { withAcpUrlElicitation } from '../../requests/acp-url-elicitation'
-import { acpSharedToolLaunch } from '../acp-shared-tool-launch'
+import {
+  type acpSharedToolLaunch,
+  openAIBoundAcpSharedToolLaunch,
+  sharedLaunchAccountKey
+} from '../acp-shared-tool-launch'
 import type { AcpStructuredSessionAdapterDeps } from '../acp-structured-session-adapter-deps'
 import { acpRunRequests } from '../acp-tool-free-run'
 import type { AcpStructuredChild } from '../children/acp-structured-child'
 import type { AcpSharedServerPool } from '../../shared-server/acp-shared-server-pool'
+import { connectOpenCodeOpenAI } from '../../../opencode/acp/opencode-openai-launch'
 
 type SpawnSlot = {
   lane: AcpStructuredLane | null
   reattaching: boolean
   history: AcpLoadHistory | null
   disposeChildObserver?: () => void
-}
-
-function sharedLaunchAccountKey(launch: AcpStructuredLaunch): string | undefined {
-  const { launchAccount: account } = launch.spec
-  const prepared = launch.preparedAccount
-  const foreign = prepared !== undefined && 'foreign' in prepared
-  const login = prepared && !('foreign' in prepared) ? prepared : undefined
-  return account?.usedBy?.(launch) === false || foreign
-    ? undefined
-    : (login?.key ?? account?.current() ?? undefined)
 }
 
 /** Acquires the account's startup window, spawns (or reattaches) the ACP connection, and hands
@@ -115,7 +110,7 @@ export async function spawnAcpStructuredConnection(input: {
         cwd: processCwd ?? launch.cwd,
         ...acpProcessEnvironment(toolLaunch)
       }
-      const shared = acpSharedToolLaunch(toolLaunch, { sessionId })
+      const { openAI, shared } = await openAIBoundAcpSharedToolLaunch(toolLaunch, sessionId)
       const relayed = await shared.relay((kept) =>
         launchRelayedAcpAgent(input, kept, processLaunch)
       )
@@ -263,10 +258,20 @@ export async function spawnAcpStructuredConnection(input: {
             } else {
               const connect =
                 preflighted ?? (await acpLaunchConnect(deps, spawning, closedBeforeSpawn))
-              opened = shared.connecting(connect)(
-                { ...processLaunch, args: spawning.args, cwd },
-                connectionOptions
-              )
+              const connectProcess = shared.connecting(connect)
+              const process = { ...processLaunch, args: spawning.args, cwd }
+              opened =
+                openAI && !relayed
+                  ? await connectOpenCodeOpenAI(
+                      connectProcess,
+                      process,
+                      connectionOptions,
+                      openAI,
+                      spawning,
+                      acquire.signal,
+                      closedBeforeSpawn
+                    )
+                  : connectProcess(process, connectionOptions)
             }
             if (!spec.permissionModeConfig) {
               input.options.applied.set('permissionMode', fullAccess ? 'full-access' : 'ask')

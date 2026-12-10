@@ -33,6 +33,11 @@ export async function preflightWorkerLaunchMode(
     creationTarget?: { repoSelector: string }
     chat: OrcaSessionId | null
     resolvedLaunch: {
+      resolveOpenCodeLaunch?: (mode: 'structured' | 'terminal') => Promise<{
+        preferences: AgentLaunchPreferences | undefined
+        receipt: OrchestrationWorkerLaunchReceipt
+        warning?: string
+      }>
       launch: {
         preferences: AgentLaunchPreferences | undefined
         receipt: OrchestrationWorkerLaunchReceipt
@@ -53,12 +58,13 @@ export async function preflightWorkerLaunchMode(
     }),
     args.chat
   )
+  const openCode = await args.resolvedLaunch.resolveOpenCodeLaunch?.(mode.mode)
   const settled = settleWorkerLaunchPreferencesForMode(
     args.agent,
     mode.mode,
     args.params.inheritedLaunchPreferences,
-    args.resolvedLaunch.launch,
-    args.resolvedLaunch.warning
+    openCode ?? args.resolvedLaunch.launch,
+    openCode?.warning ?? args.resolvedLaunch.warning
   )
   return { mode, launch: settled.launch, warning: joinWorkerStartWarnings(settled.warning) }
 }

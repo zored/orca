@@ -53,6 +53,12 @@ export function checkAgentLaunchModelPreferences(args: {
   if (!args.model) {
     return { preferences: undefined }
   }
+  if (args.agent === 'opencode' && args.surface === 'chat') {
+    if (!/^[^/\s]+\/[^/\s]+$/.test(args.model)) {
+      return refuse('invalid_argument', 'OpenCode Chat needs a provider/model ID.')
+    }
+    return { preferences: { model: args.model, ...(args.effort ? { effort: args.effort } : {}) } }
+  }
   if (args.agent === 'opencode' && args.createsWorktree) {
     return refuse(
       'capability_unsupported',

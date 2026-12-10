@@ -5,6 +5,7 @@ import type { AcpStructuredLaunch } from '../launch/acp-structured-launch-resolu
 import { SharedToolProcessSession } from '../../runtime/agent-session/environment/shared-tool-process-callers'
 import { BOT_TOOLS_TOKEN_ENV } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { botToolRelay, MCP_HOST_LIST_RELAY_OWNER } from '../../bots/tool-relay/bot-tool-relay'
+import { readOpenCodeOpenAIConfig } from '../../opencode/acp/opencode-openai-launch'
 
 /** Whose relay grant a launch's caller rides on: its bot's, or the host list's. */
 function callerOwner(env: Readonly<Record<string, string>>): string {
@@ -77,5 +78,30 @@ export function acpSharedToolLaunch<
           throw error
         }
       }
+  }
+}
+
+export function sharedLaunchAccountKey(
+  launch: Pick<AcpStructuredLaunch, 'spec' | 'preparedAccount' | 'antigravityChatAuth'>
+): string | undefined {
+  const { launchAccount: account } = launch.spec
+  const prepared = launch.preparedAccount
+  const foreign = prepared !== undefined && 'foreign' in prepared
+  const login = prepared && !('foreign' in prepared) ? prepared : undefined
+  return account?.usedBy?.(launch) === false || foreign
+    ? undefined
+    : (login?.key ?? account?.current() ?? undefined)
+}
+
+export async function openAIBoundAcpSharedToolLaunch(
+  launch: AcpStructuredLaunch,
+  sessionId: string
+) {
+  const openAI = await readOpenCodeOpenAIConfig(launch)
+  return {
+    openAI,
+    shared: acpSharedToolLaunch(openAI ? { ...launch, appBoundGrants: true } : launch, {
+      sessionId
+    })
   }
 }
