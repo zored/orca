@@ -23,6 +23,8 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [Beads coordinator succession](beads-coordinator-succession.md) covers handoff of an existing native Run.
 
+[Paired worker reports](paired-worker-reports.md) covers retries when a report pull stalls.
+
 Clone recovery checks the saved folder's repository-local Git config. Global Git
 settings do not count as proof that a clone finished.
 
