@@ -8,6 +8,7 @@ import { InboxViewTabs } from './inbox/inbox-view-tabs'
 import RobboActivityInbox from './inbox/RobboActivityInbox'
 import { readInboxMode, writeInboxMode } from './inbox/inbox-navigation'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import {
   setActivityTerminalPortals,
@@ -36,6 +37,7 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
+import { appStoreActions } from '@/store/actions'
 
 const AgentTree = lazyWithRetry(() => import('./agent-tree/AgentTree'))
 
@@ -89,14 +91,14 @@ function ActivityThreads(): React.JSX.Element {
   // Auto-acknowledge each selected thread turn once.
   const autoAcknowledgedTurnRef = useRef<string | null>(null)
   // Share persisted read-filter preference with the sidebar agent list.
-  const readFilter = useAppStore((s) => s.agentsReadFilter)
-  const setReadFilter = useAppStore((s) => s.setAgentsReadFilter)
-  const groupBy = useAppStore((s) => s.agentsGroupBy)
-  const setGroupBy = useAppStore((s) => s.setAgentsGroupBy)
-  const compactMode = useAppStore((s) => s.agentsCompactMode)
-  const setCompactMode = useAppStore((s) => s.setAgentsCompactMode)
-  const showChildAgents = useAppStore((s) => s.agentsShowChildAgents)
-  const setShowChildAgents = useAppStore((s) => s.setAgentsShowChildAgents)
+  const readFilter = useAppStoreKey('agentsReadFilter')
+  const setReadFilter = appStoreActions.setAgentsReadFilter
+  const groupBy = useAppStoreKey('agentsGroupBy')
+  const setGroupBy = appStoreActions.setAgentsGroupBy
+  const compactMode = useAppStoreKey('agentsCompactMode')
+  const setCompactMode = appStoreActions.setAgentsCompactMode
+  const showChildAgents = useAppStoreKey('agentsShowChildAgents')
+  const setShowChildAgents = appStoreActions.setAgentsShowChildAgents
   const [selectedPaneKey, setSelectedPaneKey] = useState<string | null>(null)
   const [displayedPaneKey, setDisplayedPaneKey] = useState<string | null>(null)
   const [activePortalSlotId, setActivePortalSlotId] =

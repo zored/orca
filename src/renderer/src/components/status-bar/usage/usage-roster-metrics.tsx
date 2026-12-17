@@ -10,13 +10,15 @@ export function DetailMetric({
   label,
   display,
   title,
-  now
+  now,
+  blocked = false
 }: {
   section: UsageSection
   label: string
   display: UsagePercentageDisplay
   title?: string
   now: number
+  blocked?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const pace = usagePace(section.window, now)
@@ -25,7 +27,7 @@ export function DetailMetric({
     <span
       data-usage-window={section.label}
       title={[title, paceLabel].filter(Boolean).join(' · ') || undefined}
-      className="flex shrink-0 items-center gap-1.5"
+      className={`flex shrink-0 items-center gap-1.5 ${blocked ? 'opacity-50' : ''}`}
     >
       <span className="text-[10px] text-muted-foreground">{label}</span>
       <UsageBar

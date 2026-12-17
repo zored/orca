@@ -22,7 +22,7 @@ import type { WorktreePaletteRequestGuard } from '@/lib/workspace/search/worktre
 import { useCallback, useMemo } from 'react'
 import { getWorktreeCommandItems } from './worktree-jump-palette-command-items'
 import { getAvailableAppCommands } from '@/lib/app-commands/app-command-dispatch'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 
 const NO_COMMANDS: ReturnType<typeof getAvailableAppCommands> = []
 

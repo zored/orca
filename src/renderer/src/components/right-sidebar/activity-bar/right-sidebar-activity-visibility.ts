@@ -1,6 +1,7 @@
 import type { ActivityBarItem } from './activity-bar-buttons'
 
 type RightSidebarActivityVisibilityState = {
+  hasProjectOverview?: boolean
   isFolder: boolean
   isFolderWorkspace: boolean
   /** The workspace runs on an SSH host (directly or through its managed server) or a paired server. */

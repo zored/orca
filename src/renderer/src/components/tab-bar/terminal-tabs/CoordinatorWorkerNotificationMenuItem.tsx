@@ -3,6 +3,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { resolveNotificationTabOwner } from '@/attention/notification-subject-owner'
@@ -26,7 +27,7 @@ export function CoordinatorWorkerNotificationMenuItem({
   const dispatchId = useAppStore((state) =>
     coordinatorWorkerDispatchId(canonicalOrchestrationForRow(state, paneKey))
   )
-  const notifications = useAppStore((state) => state.settings?.notifications)
+  const notifications = useAppStoreKey('settings', (settings) => settings?.notifications)
   if (!dispatchId || !notifications || notifications.muteCoordinatorWorkers === false) {
     return null
   }

@@ -3,7 +3,7 @@ import { Check, Circle, CircleHelp, FolderGit2 } from 'lucide-react'
 import Markdown, { type Components } from 'react-markdown'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { RepoMark } from '@/components/repo/RepoMark'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { cn } from '@/lib/class-names'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -78,8 +78,8 @@ function InboxProject({
   project: NonNullable<Row['project']>
   hostId: Row['place']['hostId']
 }): React.JSX.Element {
-  const repo = useAppStore((state) =>
-    state.repos.find(
+  const repo = useAppStoreKey('repos', (repos) =>
+    repos.find(
       (candidate) => candidate.id === project.id && getRepoExecutionHostId(candidate) === hostId
     )
   )

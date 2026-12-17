@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { getForkChatBehaviorEntries } from './chat-fork-behavior-search'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import type { Translate } from '@/i18n/use-translate'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
@@ -84,6 +85,31 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
       ...translateSearchKeyword('components.settings.nativeChat.idleCompactionSearchUsage', 'usage')
     ]
   },
+  claudeArtifactTool: {
+    targetSectionId: 'chat-claude-artifact-tool',
+    title: translate(
+      'components.settings.nativeChat.claudeArtifactToolTitle',
+      "Claude's Artifact tool"
+    ),
+    description: translate(
+      'components.settings.nativeChat.claudeArtifactToolCopy',
+      "Lets Claude publish pages to claude.ai from a chat. The tool adds context to every request, which counts toward your Claude usage. Applies the next time a chat's agent starts."
+    ),
+    keywords: [
+      ...translateSearchKeyword(
+        'components.settings.nativeChat.claudeArtifactToolSearchArtifacts',
+        'artifacts'
+      ),
+      ...translateSearchKeyword(
+        'components.settings.nativeChat.claudeArtifactToolSearchPublish',
+        'publish'
+      ),
+      ...translateSearchKeyword(
+        'components.settings.nativeChat.claudeArtifactToolSearchTokens',
+        'tokens'
+      )
+    ]
+  },
   queueFollowUps: {
     targetSectionId: 'chat-queue-follow-ups',
     title: translate('components.settings.nativeChat.followUpBehaviorTitle', 'Queue follow-ups'),
@@ -96,27 +122,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
       ...translateSearchKeyword('components.settings.nativeChat.queueSearchSteer', 'steer')
     ]
   },
-  collapseLiveActivity: {
-    targetSectionId: 'chat-collapse-live-activity',
-    title: translate(
-      'components.settings.nativeChat.collapseLiveActivity',
-      'Collapse live activity'
-    ),
-    description: translate(
-      'components.settings.nativeChat.collapseLiveActivityDescription',
-      'Show only a spinner while the agent works. Click it to see the current activity.'
-    ),
-    keywords: []
-  },
-  collapseTldr: {
-    targetSectionId: 'chat-collapse-tldr',
-    title: translate('components.settings.nativeChat.collapseTldr', 'Collapse replies with a TLDR'),
-    description: translate(
-      'components.settings.nativeChat.collapseTldrDescription',
-      'Show the TLDR first. Expand the reply to read the rest.'
-    ),
-    keywords: []
-  },
+  ...getForkChatBehaviorEntries(),
   scrollToLatestOnSend: {
     targetSectionId: 'chat-scroll-to-latest-on-send',
     title: translate(
@@ -233,6 +239,19 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
       ...translateSearchKeyword(
         'components.settings.nativeChat.composerDetailsSearchFolder',
         'folder'
+      )
+    ]
+  },
+  continueInTerminalButton: {
+    targetSectionId: 'chat-continue-in-terminal-button',
+    title: translate(
+      'components.settings.nativeChat.continueInTerminalButtonTitle',
+      'Show Continue in terminal button'
+    ),
+    keywords: [
+      ...translateSearchKeyword(
+        'components.settings.nativeChat.continueInTerminalButtonSearchCli',
+        'CLI'
       )
     ]
   },

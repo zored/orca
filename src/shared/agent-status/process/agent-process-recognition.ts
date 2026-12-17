@@ -230,7 +230,9 @@ export function recognizeAgentProcessFromCommandLine(
     return recognizedAgentForProcess('omp')
   }
   const keep = options?.includeHeadlessOneShot === true
-  const tokens = tokenizeCommandLine(unwrapCodexStartupImageCommand(commandLine))
+  const commandTokens = tokenizeCommandLine(unwrapCodexStartupImageCommand(commandLine))
+  // Shell-agnostic: only PowerShell's call operator starts a line with a lone `&`.
+  const tokens = commandTokens[0] === '&' ? commandTokens.slice(1) : commandTokens
   const firstNormalized = normalizeProcessName(tokens[0])
   if (/^orca(?:-ide|-dev)?$/.test(firstNormalized) && tokens[1] === 'codex-api') {
     return { agent: 'codex-api', processName: 'codex' }

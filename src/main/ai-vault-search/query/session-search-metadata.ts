@@ -1,4 +1,10 @@
 import { matchesAiVaultQueryOperators } from '../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import { toComposedSearchQuery } from '../../../shared/quick-open/quick-open-path-search'
+import {
+  hasAiVaultSearchQueryOperators,
+  type AiVaultSearchQuerySplit
+} from '../../../shared/ai-vault/search/ai-vault-search-query-operators'
+import type { TitleMatches } from './session-search-title-retrieval'
 import type SyncDatabase from '../../sqlite/sync-database'
 import type { SessionRow } from './session-search-hit-ranking'
 import type { RetrievalScope } from './session-search-retrieval'
@@ -10,19 +16,9 @@ export class SessionSearchMetadata {
     private readonly db: SyncDatabase,
     private readonly columns: string
   ) {
-    let query: string | null = null
-    let terms: string[] = []
-    db.function('session_search_matches_title', (title, encodedTerms) => {
-      if (typeof title !== 'string' || typeof encodedTerms !== 'string') {
-        return 0
-      }
-      if (encodedTerms !== query) {
-        terms = JSON.parse(encodedTerms)
-        query = encodedTerms
-      }
-      const folded = foldTitle(title)
-      return Number(terms.every((term) => folded.includes(term)))
-    })
+    db.function('session_search_matches_title', (title, query) =>
+      Number(typeof title === 'string' && foldTitle(title) === query)
+    )
   }
 
   find(
@@ -34,13 +30,17 @@ export class SessionSearchMetadata {
     const conditions = [...scope.filter.conditions]
     const values = [...scope.filter.values]
     if (repoTerms.length > 0) {
+      const composedRepoTerms = repoTerms.map(toComposedSearchQuery)
       // Test each folder label once before evaluating individual titles.
       const cwds = this.db
         .prepare("SELECT DISTINCT coalesce(cwd, '') AS cwd FROM sessions")
         .all()
         .flatMap(({ cwd }) =>
           typeof cwd === 'string' &&
-          matchesAiVaultQueryOperators({ cwd, filePath: '' }, { repoTerms, pathTerms: [] })
+          matchesAiVaultQueryOperators(
+            { cwd, filePath: '' },
+            { repoTerms: composedRepoTerms, pathTerms: [] }
+          )
             ? [cwd]
             : []
         )
@@ -81,10 +81,35 @@ export class SessionSearchMetadata {
         return exact
       }
     }
-    return read('session_search_matches_title(title, ?) = 1', JSON.stringify(terms.map(foldTitle)))
+    return read('session_search_matches_title(title, ?) = 1', foldTitle(terms.join(' ')))
   }
 }
 
 function foldTitle(title: string): string {
-  return title.toLowerCase().normalize('NFC')
+  return title.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFC')
+}
+
+export function sessionSearchOperatorPredicate(
+  split: AiVaultSearchQuerySplit
+): RetrievalScope['matchesOperators'] {
+  if (!hasAiVaultSearchQueryOperators(split)) {
+    return () => true
+  }
+  const repoTerms = split.repoTerms.map(toComposedSearchQuery)
+  const pathTerms = split.pathTerms.map(toComposedSearchQuery)
+  return ({ cwd, file_path: filePath }) =>
+    matchesAiVaultQueryOperators({ cwd, filePath }, { repoTerms, pathTerms })
+}
+
+export function combineSessionTitleMatches(titled: TitleMatches, metadata: MetadataMatches) {
+  const metadataIds = new Set(metadata.sessions.map((session) => session.id))
+  return {
+    sessions: [
+      ...metadata.sessions,
+      ...titled.sessions.filter((session) => !metadataIds.has(session.id))
+    ],
+    matches: (session: SessionRow) => titled.matches(session) || metadataIds.has(session.id),
+    matchesExactMetadata: (session: SessionRow) => metadataIds.has(session.id),
+    incomplete: metadata.incomplete || titled.incomplete
+  }
 }

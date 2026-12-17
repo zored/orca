@@ -7,6 +7,7 @@ Robbo wanted one-click agent/model/effort combinations in the new-tab menu. A pl
 - Merge host declarations, manifest schemas, generated types and host runtime wiring together. Keep the lazy schema boundary from `bea911538a8`. In `fe17fd5cced`, preserve upstream lazy frame IPC beside preset registration in `plugins.ts` and regenerate `resources/plugins/declarative/orca-testing.mjs` from source rather than picking one binary.
 - In v1.4.289, the new-tab menu passes the active tab ID to its lazy body. The empty-chat target uses the new transcript hook to count visible and pending rows.
 - In v1.4.291, the session hook keeps the empty-chat preset target while reading the command menu only when the upstream transport is readable and visible.
+- In v1.4.312, preset IPC uses the same registrar as upstream plugin handlers. Preset registration keeps upstream's startup rollback and marketplace initialization.
 - Smoke with a test plugin: register, update and remove a group; select in empty/non-empty chats and with an unavailable agent. For remote execution verify the fork orcad template, which supplies host code; the new-tab UI is desktop-only.
 
 Commits: `268381be5f9`, `bea911538a8`, `fe17fd5cced` (earlier fork replay `3af4e7ad2a3`).

@@ -102,13 +102,24 @@ export default function PdfFind({
       e.stopPropagation()
       if (e.key === 'Escape') {
         onClose()
-      } else if (e.key === 'Enter' && e.shiftKey) {
+      }
+    },
+    [onClose]
+  )
+
+  // Why: stepping only from the input leaves Enter on a focused bar button to its native click.
+  const handleInputKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key !== 'Enter') {
+        return
+      }
+      if (e.shiftKey) {
         findPrevious()
-      } else if (e.key === 'Enter') {
+      } else {
         findNext()
       }
     },
-    [onClose, findNext, findPrevious]
+    [findNext, findPrevious]
   )
 
   // Reset before the next commit so reopening the same query cannot flash stale counts.
@@ -123,12 +134,13 @@ export default function PdfFind({
 
   return (
     <div
-      className="absolute top-2 right-2 z-50 flex items-center gap-1 rounded-lg border border-border bg-popover px-2 py-1 text-popover-foreground shadow-floating"
-      style={{ width: 300 }}
+      className="absolute top-2 right-2 z-50 flex items-center justify-end gap-1 rounded-lg border border-border bg-popover px-2 py-1 text-popover-foreground shadow-floating"
+      style={{ width: 300, maxWidth: 'calc(100% - 16px)' }}
       onKeyDown={handleKeyDown}
     >
       <ImeInput
         ref={handleInputRef}
+        onKeyDown={handleInputKeyDown}
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -136,7 +148,7 @@ export default function PdfFind({
         className="min-w-0 flex-1 border-none bg-transparent text-sm text-popover-foreground outline-none placeholder:text-muted-foreground"
       />
       {query ? (
-        <span className="shrink-0 text-xs text-muted-foreground">
+        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
           {totalMatches > 0
             ? t('auto.components.editor.PdfFind.db56fcd6d2', '{{value0}} of {{value1}}', {
                 value0: activeMatch,
@@ -151,6 +163,7 @@ export default function PdfFind({
         variant="ghost-muted"
         size="icon-xs"
         onClick={findPrevious}
+        className="shrink-0"
         title={t('auto.components.editor.PdfFind.30de726ad0', 'Previous match')}
       >
         <ChevronUp size={14} />
@@ -160,6 +173,7 @@ export default function PdfFind({
         variant="ghost-muted"
         size="icon-xs"
         onClick={findNext}
+        className="shrink-0"
         title={t('auto.components.editor.PdfFind.eeba2547a1', 'Next match')}
       >
         <ChevronDown size={14} />
@@ -170,6 +184,7 @@ export default function PdfFind({
         variant="ghost-muted"
         size="icon-xs"
         onClick={onClose}
+        className="shrink-0"
         title={t('auto.components.editor.PdfFind.cd65b1d6b0', 'Close')}
       >
         <X size={14} />

@@ -6,7 +6,7 @@ import {
 } from '../../markdown/native-chat-reply-reveals'
 import type { NativeChatTranscriptRowContext } from '../rows/NativeChatTranscriptRow'
 import { useId, useState } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -135,8 +135,9 @@ export function NativeChatTurnActivityLine({
     ? nativeChatReasoningDisclosureKey(reasoning.message.id)
     : undefined
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
-  const collapseActivity = useAppStore(
-    (state) => state.settings?.nativeChatCollapseLiveActivity === true
+  const collapseActivity = useAppStoreKey(
+    'settings',
+    (settings) => settings?.nativeChatCollapseLiveActivity === true
   )
   const compact = collapseActivity && !line.stopping
   const [activityExpanded, setActivityExpanded] = useState(false)

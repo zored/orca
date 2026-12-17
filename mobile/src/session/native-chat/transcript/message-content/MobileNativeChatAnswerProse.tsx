@@ -17,7 +17,7 @@ import { Pressable, Text } from 'react-native'
 import { quietBotAnswerBlocks } from '../../../../../../src/shared/bot-quiet-result'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { useMobileNativeChatBotAnswers } from '../../mobile-native-chat-bot-identity'
-import { scaledType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
+import { chatRowType, scaledType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { MobileNativeChatPacedProse } from './MobileNativeChatPacedProse'
 
 /** Whether an automation's row opened the row's turn, and whether the turn said or did something
@@ -85,7 +85,7 @@ export function MobileNativeChatAnswerProse({
         </Pressable>
       ) : null}
       {answer.nothingToReport ? (
-        <Text style={[styles.hostNotice, scaledType(13, fontScale)]}>
+        <Text style={[styles.hostNotice, chatRowType(fontScale)]}>
           {t('bots.chat.nothingToReport', 'Nothing to report')}
         </Text>
       ) : null}

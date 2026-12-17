@@ -8,24 +8,16 @@ import { HeldPeerConversations } from './held-peer-conversations'
 import { storePulledPeerReply } from './peer-reply-store'
 import type { OrchestrationEnvironmentTransport } from '../environment-transport'
 import { peerMailRelayEnvironments } from './peer-mail-relay-environments'
-import {
-  listeningPullUnreachable,
-  peerMailLoopWants,
-  peerMailPullSend
-} from './peer-mail-listening-pull'
+import * as listeningPull from './peer-mail-listening-pull'
 import { importRemoteOwnedItem } from '../../db/remote-owned/remote-owned-import'
-import {
-  dueRemoteResendsNow,
-  getRemoteRunLink,
-  noteRemoteRunLinkError,
-  remoteServerPin
-} from '../../db/remote-owned/remote-run-links'
+import * as remoteRunLinks from '../../db/remote-owned/remote-run-links'
 import { resendOwedRemoteActions } from '../remote-owned/remote-owed-actions'
 import { isRemoteServerUnreachable } from '../remote-owned/remote-server-unreachable'
 import { retryRemoteAskNotices } from '../../../rpc/methods/orchestration/messaging/remote-ask-notices'
 import { deletedCoordinatorChat } from '../../../rpc/methods/orchestration/messaging/deleted-coordinator-chat'
 import { settleRemovedPairedServer, settleRepairedServer } from './paired-server-changes'
 import * as asksLoop from '../paired-server-asks/paired-server-asks-loop'
+import { knownServerAsksSupport } from '../paired-server-asks/paired-server-asks-pull'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import { pullServerName, serverRemoved, withPullDeadline } from './peer-mail-pull-deadline'
 
@@ -143,7 +135,7 @@ export class PeerMailRelay {
     // ensure(), and a capable server turning verified starts its listening again.
     while (
       this.isCurrent(environmentId, loop) &&
-      peerMailLoopWants(this.runtime, loop, environmentId)
+      listeningPull.peerMailLoopWants(this.runtime, loop, environmentId)
     ) {
       loop.restart = false
       try {
@@ -156,7 +148,7 @@ export class PeerMailRelay {
         retryRemoteAskNotices(environmentId)
         if (failures > 0) {
           // The server answers again: what this Orca owes it goes out now, not after its backoff.
-          dueRemoteResendsNow(loop.db, environmentId)
+          remoteRunLinks.dueRemoteResendsNow(loop.db, environmentId)
           this.resendOwed(environmentId, loop)
           loop.asksStale = true
         }
@@ -175,7 +167,7 @@ export class PeerMailRelay {
           }
           break
         }
-        unreachable = listeningPullUnreachable(loop, error)
+        unreachable = listeningPull.listeningPullUnreachable(loop, error)
         if (unreachable) {
           break
         }
@@ -215,7 +207,11 @@ export class PeerMailRelay {
         },
         PULL_TIMEOUT_MS,
         undefined,
-        { ...peerMailPullSend(loop, environmentId), signal }
+        {
+          ...listeningPull.peerMailPullSend(loop, environmentId),
+          expectedEnvironmentPairingRevision: server.pairingRevision,
+          signal
+        }
       )
       .catch((error: unknown) => {
         if (!signal.aborted && isRemoteServerUnreachable(error)) {
@@ -257,7 +253,13 @@ export class PeerMailRelay {
       try {
         const stored = (await asksLoop.importAsk(this.runtime, loop.db, loop.asks, item))
           ? undefined
-          : await this.importItem(loop.db, environmentId, item, signal)
+          : await this.importItem(loop.db, environmentId, item, signal, {
+              verifiedHostId: server.sharedHost
+                ? undefined
+                : (loop.asks?.serverInstallationId ??
+                  knownServerAsksSupport(this.runtime, server)?.serverInstallationId),
+              stripBotIdentity: server.sharedHost === true
+            })
         // Wake before the ack: a replay after a failed ack finds the row stored and stays quiet.
         if (stored?.type === 'escalation') {
           this.runtime.notifyCommittedEscalation(stored.to, item.messageId)
@@ -268,7 +270,7 @@ export class PeerMailRelay {
         signal.throwIfAborted()
         stuck.set(item.conversationId, error)
         loop.held.failed(item.conversationId, now)
-        noteRemoteRunLinkError(loop.db, item.conversationId, error)
+        remoteRunLinks.noteRemoteRunLinkError(loop.db, item.conversationId, error)
         continue
       }
       signal.throwIfAborted()
@@ -324,18 +326,19 @@ export class PeerMailRelay {
     db: OrchestrationDb,
     environmentId: string,
     item: z.infer<typeof PulledPeerMail>['items'][number],
-    signal: AbortSignal
+    signal: AbortSignal,
+    replyOptions?: { verifiedHostId?: string; stripBotIdentity?: boolean }
   ): Promise<{ to: string; type: MessageRow['type'] } | undefined> {
-    if (getRemoteRunLink(db, item.conversationId)) {
+    if (remoteRunLinks.getRemoteRunLink(db, item.conversationId)) {
       const server = await this.runtime.resolveOrchestrationWorkerServer(environmentId)
       signal.throwIfAborted()
-      return importRemoteOwnedItem(db, remoteServerPin(server), item, {
+      return importRemoteOwnedItem(db, remoteRunLinks.remoteServerPin(server), item, {
         name: server.name,
         notify: (handle, type) => this.runtime.notifyMessageArrived(handle, type),
         deletedChat: deletedCoordinatorChat
       })
     }
-    const stored = storePulledPeerReply(this.runtime, db, environmentId, item)
+    const stored = storePulledPeerReply(this.runtime, db, environmentId, item, replyOptions)
     return stored ? { to: stored.to_handle, type: stored.type } : undefined
   }
 }

@@ -27,7 +27,7 @@ import {
   parseWorkspaceKey
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botGroupRoomPaneKey } from '../../../../shared/bots/bot-notification-pane-keys'
-import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { isBotGroupMemberSession, type BotGroup } from '../../../../shared/bots/bot-group'
 import {
   buildMobileNotificationBody,
   buildNotificationOptions,
@@ -38,6 +38,7 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotAttentionSilenced } from '../../../../shared/bot-notifications'
+import { isQuietBotResult } from '../../../../shared/bot-quiet-result'
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { agentSessionPendingQuestionFields } from '../../../../shared/notifications/agent-turn-notification-fields'
 
@@ -63,6 +64,8 @@ export type StructuredAttentionMobileDeliveryDeps = {
   readBotWorkspacePlace?: (scope: AgentSessionExecutionLocation) => BotWorkspacePlace
   /** The group room a member session talks in; null for any other session. */
   readBotGroupRoom?: (sessionId: string) => BotGroupRoomOfSession | null
+  /** O(1) check for whether a workspace is a bot's home, so quiet bot markers never push to phones. */
+  isBotHome?: (workspaceId: string) => boolean
   /** Whether the session answers a Slack thread; its replies are written in Slack's markup. */
   repliesInSlack?: (sessionId: string) => boolean
   dispatch: (event: MobileNotificationDispatchEvent) => void
@@ -173,6 +176,20 @@ export function createStructuredAttentionMobileDelivery(
       }
       // Read once and reuse for both the bot-spawned guard and phone tap navigation.
       const groupRoom = readBotGroupRoomSafe(deps, sessionId)
+      const isBotSession =
+        groupRoom !== null ||
+        isBotGroupMemberSession(sessionId) ||
+        deps.isBotHome?.(scope.workspaceId) === true
+      if (
+        isBotSession &&
+        edge.type === 'completion' &&
+        news.agentState === 'done' &&
+        news.outcome === 'success' &&
+        summary?.lastAssistantMessage &&
+        isQuietBotResult(summary.lastAssistantMessage)
+      ) {
+        return
+      }
       if (
         groupRoom === null &&
         isBotSpawnedNewsMuted(
@@ -202,7 +219,8 @@ export function createStructuredAttentionMobileDelivery(
         ...(news.agentState === 'blocked' ? agentSessionPendingQuestionFields(summary) : {}),
         ...(summary?.lastAssistantMessage
           ? { agentLastAssistantMessage: summary.lastAssistantMessage }
-          : {})
+          : {}),
+        ...(isBotSession ? { agentBotSession: true as const } : {})
       }
       const { title, body } = buildNotificationOptions(
         notificationNeedsSlackReplyCheck(request) && deps.repliesInSlack?.(sessionId)

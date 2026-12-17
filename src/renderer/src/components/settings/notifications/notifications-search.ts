@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { workerNotificationSearchEntry } from './worker-notification-search-entry'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
@@ -88,21 +89,7 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.notifications.search.009548060d', 'input')
     ]
   },
-  {
-    title: translate(
-      'settings.notifications.muteCoordinatorWorkers',
-      'Mute coordinator-launched workers'
-    ),
-    description: translate(
-      'settings.notifications.muteCoordinatorWorkersDescription',
-      'Worker alerts and unread badges stay quiet. You can enable alerts from a worker chat’s tab menu.'
-    ),
-    keywords: [
-      ...translateSearchKeyword('settings.notifications.search.worker', 'worker'),
-      ...translateSearchKeyword('settings.notifications.search.coordinator', 'coordinator'),
-      ...translateSearchKeyword('settings.notifications.search.orchestration', 'orchestration')
-    ]
-  },
+  workerNotificationSearchEntry(),
   {
     title: translate('auto.components.settings.notifications.search.209323590a', 'Terminal bell'),
     description: translate(

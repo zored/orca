@@ -169,6 +169,21 @@ function documentBuiltIns(): Record<string, string> {
   }
 }
 
+// Why: menus, dialogs and panel popovers paint a fixed tint, which would ignore the theme's --popover
+// (a true-black theme got grey dialogs, and panel text lost contrast on the fixed fill).
+const FLOATING_SURFACE_TOKENS = [
+  '--floating-surface',
+  '--dialog-surface',
+  '--panel-surface'
+] as const
+
+function withFloatingSurfaces(tokens: Record<string, string>): Record<string, string> {
+  const popover = tokens['--popover']
+  return popover
+    ? { ...tokens, ...Object.fromEntries(FLOATING_SURFACE_TOKENS.map((token) => [token, popover])) }
+    : tokens
+}
+
 const MAX_WARNED_TOKENS = 8
 let lastUnpaintableWarning = ''
 
@@ -211,7 +226,7 @@ function paintPluginTokens(
     '--app-canvas': 'var(--tab-bar, var(--card))',
     // Why: the theme contrast check judges tab text over --card, so the pill keeps mixing into it, not the frame.
     '--tab-active-base': 'var(--tab-bar, var(--card))',
-    ...safe,
+    ...withFloatingSurfaces(safe),
     [HOST_PILL_OUTLINE_MIX_TOKEN]: `${hostPillOutlineMix(safe, base, builtIns, probe)}%`,
     [CHAT_SELECTION_MIX_TOKEN]: `${chatSelectionMix(safe, base, builtIns, probe)}%`,
     [CHAT_HINT_MIX_TOKEN]: `${chatHintMix(safe, base, builtIns, probe)}%`,

@@ -8,5 +8,6 @@ Robbo wanted one keyboard-driven queue for agent threads across hosts. Inbox liv
 - Merge seams: `ActivityPrototypePage.tsx`, `sidebar-activity-body.tsx`, Activity rail/header, hibernation coordinator, status event union and shared keybinding pipeline. The `v1.4.283` fork merge used `applyAgentSessionStatusEvent` to include upstream removal events. In v1.4.289, pass the sidebar read filter through to the upstream Activity tab. Preserve host ID, workspace ID and session/pane identity together; do not replace subscriptions with CLI polling or bypass owner-side sleep eligibility.
 - Check `robbo-inbox.test.ts` where present and exercise both entry points at a fixed viewport: mixed local/remote rows, loss/reconnect/removal, unread/archives, terminal and composer focus round-trip, clicking/Open after keyboard movement, and refusal to sleep an active pane.
 - In v1.4.291, paired-server permission rows use the same title and bot Home opener as upstream Needs you. Approval itself stays in the Home chat on the bot's host.
+- In v1.4.312, the Activity sidebar and its Inbox stay in the main window. The new project windows keep their sidebar scoped to that project.
 
 Commits: `49da07a1edd`, `90fd9222386`, `f22221af330`, `1d59dcfee66`, `21be194b727`, `b996c217168`; published fork merge `fe17fd5cced`.

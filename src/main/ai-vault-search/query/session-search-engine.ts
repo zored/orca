@@ -8,7 +8,11 @@ import {
   splitAiVaultSearchQuery,
   type AiVaultSearchQuerySplit
 } from '../../../shared/ai-vault/search/ai-vault-search-query-operators'
-import { matchesAiVaultQueryOperators } from '../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import { sessionsMatchedByTitle } from './session-search-title-retrieval'
+import {
+  combineSessionTitleMatches,
+  sessionSearchOperatorPredicate
+} from './session-search-metadata'
 import {
   SESSION_SEARCH_QUERY_MAX_LENGTH,
   type SessionSearchHit,
@@ -115,7 +119,7 @@ export class SessionSearchEngine {
       scope,
       sort: request.filters?.sort ?? 'relevance',
       filter: sessionRowFilter(request.filters ?? {}, this.options.retentionCutoffMs ?? null),
-      matchesOperators: operatorPredicate(split),
+      matchesOperators: sessionSearchOperatorPredicate(split),
       candidateLimit: this.candidateLimit
     }
     // Reject invalid cursors before paying for retrieval.
@@ -144,7 +148,7 @@ export class SessionSearchEngine {
     const plan = planSessionSearchQuery(split.text)
     const { ranked, retrieved, incomplete } =
       plan.terms.length > 0 || split.terms.some(containsEmoji)
-        ? this.text(plan, split, retrievalScope)
+        ? this.text(plan, split, retrievalScope, request)
         : hasAiVaultSearchQueryOperators(split)
           ? this.operatorOnly(retrievalScope)
           : { ranked: [], retrieved: null, incomplete: false }
@@ -230,9 +234,11 @@ export class SessionSearchEngine {
   private text(
     plan: SessionSearchQueryPlan,
     split: AiVaultSearchQuerySplit,
-    scope: RetrievalScope
+    scope: RetrievalScope,
+    request: SessionSearchRequest
   ): RankedPage {
     const retrieved = plan.terms.length > 0 ? this.retrieval.run(plan, scope) : null
+    const titled = sessionsMatchedByTitle(this.db, request, scope, retrieved?.sessions ?? [])
     const best = new Map<number, MessageRow>()
     for (const row of retrieved?.rows ?? []) {
       const previous = best.get(row.session_row_id)
@@ -245,13 +251,14 @@ export class SessionSearchEngine {
       }
     }
     const metadata = this.retrieval.metadata(split.terms.filter(Boolean), scope, split.repoTerms)
-    const ranked = rankSessionHits(retrieved?.sessions ?? [], best, scope.sort, metadata.sessions)
+    const titleMatches = combineSessionTitleMatches(titled, metadata)
+    const ranked = rankSessionHits(retrieved?.sessions ?? [], best, scope.sort, titleMatches)
     return {
       ranked: ranked.slice(0, this.candidateLimit),
       retrieved,
       incomplete:
         Boolean(retrieved?.incomplete) ||
-        metadata.incomplete ||
+        titleMatches.incomplete ||
         ranked.length >= this.candidateLimit
     }
   }
@@ -295,18 +302,6 @@ export class SessionSearchEngine {
         : null
     }
   }
-}
-
-/** Reuse panel operator matching; repo labels fall back to folder labels without a project map. */
-function operatorPredicate(split: AiVaultSearchQuerySplit): (session: SessionRow) => boolean {
-  if (!hasAiVaultSearchQueryOperators(split)) {
-    return () => true
-  }
-  return (session) =>
-    matchesAiVaultQueryOperators(
-      { cwd: session.cwd, filePath: session.file_path },
-      { repoTerms: split.repoTerms, pathTerms: split.pathTerms }
-    )
 }
 
 function sessionFields(

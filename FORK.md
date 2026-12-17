@@ -1,6 +1,6 @@
 # Robbo's Orca fork
 
-Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.304`.
+Branch `robbo` of [zored/orca](https://github.com/zored/orca), based on upstream tag `v1.4.312`.
 See the [fork feature map and merge checklist](docs/fork/README.md).
 
 Every new or changed fork feature must add or update its `docs/fork/` page in the
@@ -70,6 +70,13 @@ where the build was refreshed. The running user app was not restarted.
 ## Changelog
 
 - [OpenCode with OpenAI](docs/fork/opencode-openai-api.md) adds a macOS API-key lane for native chats and workers.
+
+### `v1.4.312` upstream merge
+
+- Tabs, workspaces, projects and bots can move into their own windows. The main window still hosts the fork's Inbox.
+- Usage can switch hosts from its popover. The fork keeps its meters, reset countdowns and pace comparison.
+- Upstream Agent Session History now searches indexed titles. The fork keeps exact UUID lookup and emoji-only titles.
+- The phone's Default agent view card replaces the fork's Chat/TUI toggle. The TLDR setting stays under chat text appearance.
 
 ### `v1.4.304` upstream merge
 

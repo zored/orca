@@ -251,48 +251,38 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Alt+ArrowDown'])
   },
   {
-    id: 'worktree.commands',
-    title: 'Show Command Palette',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'command', 'action', 'palette'],
-    defaultBindings: platformBindings(['Mod+Shift+P']),
-    implicitDefaultYields: true
+    id: 'editor.navigateBack',
+    title: 'Navigate Back',
+    group: 'Editors',
+    scope: 'editor',
+    searchKeywords: ['shortcut', 'editor', 'navigate', 'back', 'history', 'cursor', 'previous'],
+    // Why: matches VS Code per-platform (Ctrl+- on macOS preserves Cmd+[ outdent and Alt+Left word-jump).
+    defaultBindings: {
+      darwin: ['Ctrl+Minus'],
+      linux: ['Alt+ArrowLeft'],
+      win32: ['Alt+ArrowLeft']
+    }
   },
   {
-    id: 'sidebar.revealCurrent',
-    title: 'Reveal Current in Sidebar',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'reveal', 'current'],
-    defaultBindings: platformBindings([])
+    id: 'editor.navigateForward',
+    title: 'Navigate Forward',
+    group: 'Editors',
+    scope: 'editor',
+    searchKeywords: ['shortcut', 'editor', 'navigate', 'forward', 'history', 'cursor', 'next'],
+    // Why: Shift+- emits key '_' (`Underscore`) on US/EU macOS layouts; keep Ctrl+Shift+Minus as secondary fallback.
+    defaultBindings: {
+      darwin: ['Ctrl+Shift+Underscore', 'Ctrl+Shift+Minus'],
+      linux: ['Alt+ArrowRight'],
+      win32: ['Alt+ArrowRight']
+    }
   },
   {
-    id: 'sidebar.activity.toggle',
-    title: 'Toggle Activity in Sidebar',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'activity', 'agents'],
-    defaultBindings: platformBindings([])
-  },
-  {
-    id: 'view.agentTree',
-    title: 'Open Agent Tree',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'activity', 'agents', 'tree'],
-    defaultBindings: platformBindings(['Alt+Shift+A']),
-    allowInTerminal: true,
-    runsInChatPrompt: true
-  },
-  {
-    id: 'sidebar.inbox.focus',
-    title: 'Focus Inbox',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'activity', 'inbox', 'focus'],
-    defaultBindings: { darwin: ['Mod+Shift+U'], linux: ['Mod+Shift+F8'], win32: ['Mod+Shift+F8'] },
-    allowInTerminal: true,
-    runsInChatPrompt: true
+    id: 'editor.goToSymbolInWorkspace',
+    title: 'Go to Symbol in Workspace',
+    group: 'Editors',
+    scope: 'editor',
+    searchKeywords: ['shortcut', 'editor', 'symbol', 'workspace', 'outline', 'jump', 'search'],
+    // Why: editor-pane-only shortcut so Mod+T stays `tab.newTerminal` across the app.
+    defaultBindings: platformBindings(['Mod+Shift+S'])
   }
 ]

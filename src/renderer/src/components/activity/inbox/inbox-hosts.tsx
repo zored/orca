@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
@@ -42,8 +43,8 @@ const keptSnapshots = new Map<string, { revision: number; snapshot: InboxSnapsho
 const getAppState = useAppStore.getState
 
 export function useInboxSources(): InboxSource[] {
-  const environments = useAppStore((state) => state.runtimeEnvironments)
-  const settings = useAppStore((state) => state.settings)
+  const environments = useAppStoreKey('runtimeEnvironments')
+  const settings = useAppStoreKey('settings')
   const [revision, setRevision] = useState(0)
   useEffect(() => onRuntimeEnvironmentRevisionsChanged(() => setRevision((value) => value + 1)), [])
   return useMemo(() => {
