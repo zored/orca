@@ -88,7 +88,7 @@ export function BotNewChatMenuItems({
             variant="create"
             onSelect={() => setBotChatLaunchPlace({ bot, workspaceId, mode: 'home' })}
           >
-            {t('bots.replaceHome', 'Replace Home Chat')}
+            {t('bots.replaceHome.title', 'Replace Home Chat')}
             {homeShortcut ? <DropdownMenuShortcut>{homeShortcut}</DropdownMenuShortcut> : null}
           </DropdownMenuItem>
           {entries.map(({ agent, unavailable }) => {

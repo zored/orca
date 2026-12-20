@@ -8849,8 +8849,7 @@
       "homeChatContinuesOn": "Ana sohbet {{agent}} ile devam eder",
       "newChatsUse": "Yeni sohbetler ve otomasyonlar {{agent}} kullanır",
       "staysSameHeading": "Aynı kalır",
-      "keptItems": "Ana sohbet geçmişi, bellek, beceriler ve araçlar",
-      "otherChatsKeep": "Diğer sohbetler kendi ajanını korur"
+      "keptItems": "Ana sohbet geçmişi, bellek, beceriler ve araçlar"
     },
     "tools": {
       "add": "Araç ekle",

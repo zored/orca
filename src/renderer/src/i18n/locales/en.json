@@ -2180,7 +2180,6 @@
       "fileChangedOnDisk": "{{file}} changed on disk.",
       "pictureCurrent": "Current picture",
       "agent": "Agent",
-      "agentModelDescription": "Used for bot conversations and automations. Model and option changes apply to existing Home Chats on their next message.",
       "permissions": "Permissions",
       "permissionsDescription": "Applies to new chats and existing Home Chats.",
       "active": "Active",
@@ -2511,7 +2510,8 @@
       "askAgentSwitch": "Ask before switching a bot’s agent",
       "askAgentSwitchDescription": "Confirm before switching the agent in a bot’s Home Chat, which also changes the bot’s default agent.",
       "queueFollowUps": "Queue follow-ups while a bot works",
-      "queueFollowUpsDescription": "On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step. Slack messages aren’t affected."
+      "queueFollowUpsDescription": "On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step. Slack messages aren’t affected.",
+      "agentDefaultsDescription": "Chats using the bot’s defaults pick up agent, model and effort changes on their next turn."
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
@@ -3399,6 +3399,14 @@
         "members": "members",
         "repositories": "repositories",
         "folders": "folders"
+      },
+      "instructions": {
+        "noProject": "This project is unavailable on the selected host.",
+        "title": "Project rules",
+        "path": "Rules file path",
+        "examplePath": "AGENTS.md",
+        "hint": "Enter a file path relative to the project root on this host. Clear the field to remove it.",
+        "noServer": "Connect to this project’s Orca server to edit the rules file."
       }
     },
     "projectGroup": {
@@ -4005,7 +4013,6 @@
           "zcode_label": "ZCode",
           "d443a47995": "Prime Agent",
           "mimo_code_label": "MiMo Code",
-          "codex_api_label": "Codex (API key)",
           "opencode2_label": "OpenCode 2",
           "codebuddy_label": "CodeBuddy",
           "qoder_cn_label": "Qoder CLI China",
@@ -29658,7 +29665,6 @@
   },
   "keybindings": {
     "title": {
-      "agentTree": "Open Agent Tree",
       "worktreePalette": "Search everything",
       "worktreeCommands": "Show Command Palette",
       "sidebarRevealCurrent": "Reveal Current in Sidebar",
@@ -29775,7 +29781,11 @@
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",
-      "editorGoToSymbolInWorkspace": "Go to symbol in workspace"
+      "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
+      "toggleAgentTree": "Toggle Agent Tree",
+      "nextBotNeedsYou": "Next bot that needs you",
+      "newBotChat": "New bot chat",
+      "replaceBotHome": "Replace bot Home Chat"
     },
     "group": {
       "global": "Global",
@@ -31352,11 +31362,8 @@
     "newChatWithAgent": "New chat with {{name}} · {{agent}}",
     "agentSwitch": {
       "title": "Switch {{name}} to {{agent}}?",
-      "description": "{{name}}'s Home Chat starts fresh on {{agent}}. The current conversation stays in history.",
-      "kept": "Kept: soul, memory, automations, connectors",
-      "notKept": "Not kept: the current conversation",
-      "threads": "Slack threads with an existing Orca chat keep that chat's agent",
-      "action": "Switch to {{agent}}"
+      "action": "Switch to {{agent}}",
+      "defaultsDescription": "Chats using {{name}}’s defaults continue on {{agent}} on their next turn. Chat-specific choices stay in effect."
     },
     "avatar": {
       "intake": {
@@ -34046,7 +34053,9 @@
         "pick": "Assignee: {{name}}",
         "paused": "Paused"
       },
-      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again."
+      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again.",
+      "repeatedClosedCursor": "The bot returned the same Closed items page cursor.",
+      "cycleReadFailed": "Could not read tasks for {{bot}}."
     },
     "search": {
       "open": "Search bots",
@@ -34799,7 +34808,19 @@
       "footnote": "Slack messages aren’t affected. You can change this anytime in Settings › Bots.",
       "usePrevious": "Use previous",
       "keepNew": "Keep new default"
-    }
+    },
+    "replaceHome": {
+      "title": "Replace Home Chat",
+      "description": "The previous Home Chat stays in history.",
+      "useCurrent": "Use current Home settings",
+      "action": "Replace Home"
+    },
+    "newSideChat": {
+      "title": "New bot chat",
+      "action": "Start chat"
+    },
+    "sideChatUseDefaults": "Use bot defaults",
+    "sideChatChooseSetup": "Choose agent and model…"
   },
   "plugins": {
     "blockedByTeam": "Blocked by your team.",

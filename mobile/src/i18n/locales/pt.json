@@ -8634,8 +8634,7 @@
       "homeChatContinuesOn": "O chat principal continua em {{agent}}",
       "newChatsUse": "Novos chats e automações usam {{agent}}",
       "staysSameHeading": "Permanece igual",
-      "keptItems": "Histórico do chat principal, memória, habilidades e ferramentas",
-      "otherChatsKeep": "Outros chats mantêm seu agente"
+      "keptItems": "Histórico do chat principal, memória, habilidades e ferramentas"
     },
     "tools": {
       "add": "Adicionar uma ferramenta",

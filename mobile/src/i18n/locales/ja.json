@@ -8435,8 +8435,7 @@
       "homeChatContinuesOn": "ホームチャットは {{agent}} で続行されます",
       "newChatsUse": "新しいチャットと自動化は {{agent}} を使用します",
       "staysSameHeading": "変わらない内容",
-      "keptItems": "ホームチャットの履歴、メモリ、スキル、ツール",
-      "otherChatsKeep": "他のチャットは現在の Agent のまま維持されます"
+      "keptItems": "ホームチャットの履歴、メモリ、スキル、ツール"
     },
     "tools": {
       "add": "ツールを追加",

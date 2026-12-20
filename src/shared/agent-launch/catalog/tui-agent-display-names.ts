@@ -1,4 +1,5 @@
 import type { TuiAgent } from './tui-agent'
+import { isTuiAgent } from './tui-agent-config'
 
 /** English names for shared/nonlocalized keybinding surfaces; keep aligned with renderer agent-catalog.tsx labels. */
 export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
@@ -53,8 +54,8 @@ export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
 }
 
 /** Derive the exhaustive list here so shared modules need no renderer import. */
-export const ALL_TUI_AGENTS = (Object.keys(TUI_AGENT_DISPLAY_NAMES) as TuiAgent[]).filter(
-  (agent) => agent !== 'codex-api'
+export const ALL_TUI_AGENTS = Object.keys(TUI_AGENT_DISPLAY_NAMES).filter(
+  (agent): agent is Exclude<TuiAgent, 'codex-api'> => isTuiAgent(agent) && agent !== 'codex-api'
 )
 
 /** The display name of `agent`, or null when it names no TUI agent. */

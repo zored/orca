@@ -6,6 +6,7 @@ import { routeBotOpen } from '@/lib/workspace/ownership/route-bot-open'
 import { readBotsKeyboardCycleEntries } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
 import {
   botPeoplePicker,
+  botItemsWhoseParams,
   type BotChatPersonPick,
   type BotItemsWhose
 } from '../../../../../shared/bots/bot-chat-people'
@@ -30,8 +31,9 @@ export function botItemCyclePerson(
   if (whose === 'everyone' || whose === 'owner') {
     return { kind: whose }
   }
+  const { person } = botItemsWhoseParams(whose)
   return botPeoplePicker(bot, null)?.find(
-    ({ pick }) => pick.kind === 'person' && `person:${pick.person.accountId}` === whose
+    ({ pick }) => pick.kind === 'person' && pick.person.accountId === person
   )?.pick
 }
 
@@ -49,7 +51,12 @@ async function readEdge(
   while (direction === -1 && !filter.needsYou && cursor && !signal.aborted) {
     const page = await call({ closedCursor: cursor, closedOnly: true })
     if (page.nextClosedCursor === cursor) {
-      throw new Error('The bot returned the same Closed items page cursor.')
+      throw new Error(
+        translate(
+          'bots.items.repeatedClosedCursor',
+          'The bot returned the same Closed items page cursor.'
+        )
+      )
     }
     items.push(...page.items)
     cursor = page.nextClosedCursor

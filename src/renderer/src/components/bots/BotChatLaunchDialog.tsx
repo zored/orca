@@ -52,30 +52,10 @@ function LaunchForm({
   const starting = choice && choice !== 'current' ? choice : bot
   const close = (): void => setBotChatLaunchPlace(null)
   const submit = async (): Promise<void> => {
-    const intent = watchChatOpenIntent()
     setPending(true)
     setError(null)
     try {
-      const sessionId = home
-        ? await resetWorkspaceAgentHome(resolved, choice)
-        : await startWorkspaceAgentSession(
-            bot,
-            choice && choice !== 'current' ? { agent: choice.agent, launch: choice.launch } : {},
-            workspaceId
-          )
-      if (useBotChatLaunchPlace.getState().place === place) {
-        close()
-      }
-      if (intent.moved()) {
-        return
-      }
-      await (resolved.isOwnWorkspace
-        ? openBotChatTab(resolved.agent, sessionId, intent)
-        : activateAiVaultStructuredSession(
-            { structuredSession: { workspaceId: resolved.workspaceId, sessionId } },
-            undefined,
-            resolved.activationTarget
-          ))
+      await launchChat(place, resolved, choice)
     } catch (failure: unknown) {
       const message = botErrorMessage(failure)
       if (useBotChatLaunchPlace.getState().place === place) {
@@ -84,8 +64,6 @@ function LaunchForm({
       } else {
         toast.error(message)
       }
-    } finally {
-      intent.stop()
     }
   }
   return (
@@ -101,8 +79,8 @@ function LaunchForm({
         <DialogHeader>
           <DialogTitle>
             {home
-              ? t('bots.replaceHome', 'Replace Home Chat')
-              : t('bots.newSideChat', 'New bot chat')}
+              ? t('bots.replaceHome.title', 'Replace Home Chat')
+              : t('bots.newSideChat.title', 'New bot chat')}
           </DialogTitle>
           {home ? (
             <DialogDescription>
@@ -162,4 +140,37 @@ function LaunchForm({
       </DialogContent>
     </Dialog>
   )
+}
+
+async function launchChat(
+  place: NonNullable<ReturnType<typeof useBotChatLaunchPlace.getState>['place']>,
+  resolved: ReturnType<typeof resolveWorkspaceAction>,
+  choice: BotAgentSetup | 'current' | undefined
+): Promise<void> {
+  const intent = watchChatOpenIntent()
+  try {
+    const sessionId =
+      place.mode === 'home'
+        ? await resetWorkspaceAgentHome(resolved, choice)
+        : await startWorkspaceAgentSession(
+            place.bot,
+            choice && choice !== 'current' ? { agent: choice.agent, launch: choice.launch } : {},
+            place.workspaceId
+          )
+    if (useBotChatLaunchPlace.getState().place === place) {
+      setBotChatLaunchPlace(null)
+    }
+    if (intent.moved()) {
+      return
+    }
+    await (resolved.isOwnWorkspace
+      ? openBotChatTab(resolved.agent, sessionId, intent)
+      : activateAiVaultStructuredSession(
+          { structuredSession: { workspaceId: resolved.workspaceId, sessionId } },
+          undefined,
+          resolved.activationTarget
+        ))
+  } finally {
+    intent.stop()
+  }
 }

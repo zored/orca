@@ -57,33 +57,29 @@ export function ProjectInstructionsSection({
       })
     return () => controller.abort()
   }, [project.id, t, target])
-  const save = async (): Promise<void> => {
+  const save = (): void => {
     if (!target || !loaded || pending || value.trim() === saved) {
       return
     }
     setPending(true)
     setError(null)
-    try {
-      const result = await callRuntimeRpc<{ project: Project }>(
-        target,
-        'project.instructions.set',
-        {
-          projectId: project.id,
-          path: value.trim() || null
-        }
-      )
-      const path = result.project.config?.instructionsPath ?? ''
-      setValue(path)
-      setSaved(path)
-      await appStoreActions.fetchRepos({
-        runtimeEnvironmentId: target.kind === 'environment' ? target.environmentId : null,
-        throwOnError: true
+    void callRuntimeRpc<{ project: Project }>(target, 'project.instructions.set', {
+      projectId: project.id,
+      path: value.trim() || null
+    })
+      .then(({ project: updatedProject }) => {
+        const path = updatedProject.config?.instructionsPath ?? ''
+        setValue(path)
+        setSaved(path)
+        return appStoreActions.fetchRepos({
+          runtimeEnvironmentId: target.kind === 'environment' ? target.environmentId : null,
+          throwOnError: true
+        })
       })
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
-    } finally {
-      setPending(false)
-    }
+      .catch((failure: unknown) =>
+        setError(failure instanceof Error ? failure.message : String(failure))
+      )
+      .finally(() => setPending(false))
   }
   return (
     <SettingsGroup title={t('settings.project.instructions.title', 'Project rules')}>
@@ -91,7 +87,7 @@ export function ProjectInstructionsSection({
         className="space-y-2 py-3.5"
         onSubmit={(event) => {
           event.preventDefault()
-          void save()
+          save()
         }}
       >
         <Label htmlFor={inputId}>
@@ -102,7 +98,7 @@ export function ProjectInstructionsSection({
             id={inputId}
             value={value}
             className="h-9"
-            placeholder="AGENTS.md"
+            placeholder={t('settings.project.instructions.examplePath', 'AGENTS.md')}
             aria-describedby={`${inputId}-description`}
             aria-invalid={error !== null}
             disabled={pending || !loaded}
