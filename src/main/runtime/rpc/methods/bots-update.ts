@@ -22,10 +22,14 @@ import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
 import { telegramConnectorOn } from '../../../telegram/telegram-switch'
+import { readBotLaunchModels, validatePickedBotLaunch } from '../../../bots/bot-launch-validation'
 
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
   const isTeammate = Boolean(botShareScopeOf(context))
+  if (isTeammate && (u.agent !== undefined || u.launch !== undefined)) {
+    throw new InvalidArgumentError("Only the owner can change the bot's default agent and model.")
+  }
   if (u.slackMirror !== undefined) {
     const refusal = 'Only the owner can change what posts to Slack'
     ownerOnly(context, refusal)
@@ -74,25 +78,28 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       'Only the owner can change connector bindings through bots.update.'
     )
   }
+  const { runtime } = context
+  const launchBot =
+    u.launch?.model || u.launch?.options?.effort
+      ? runtime.bots.list().find((entry) => entry.id === params.botId)
+      : undefined
+  const catalogAgent = launchBot ? (u.agent ?? launchBot.agent) : undefined
+  const listed =
+    launchBot && catalogAgent ? await readBotLaunchModels(runtime, launchBot, catalogAgent) : []
   let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {
+    const agent = u.agent ?? current.agent
+    if (u.launch?.model || u.launch?.options?.effort) {
+      validatePickedBotLaunch(runtime, agent, u.launch, catalogAgent === agent ? listed : [])
+    }
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
     projectChanged =
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
-  const launchChanged =
-    params.updates.launch !== undefined &&
-    prior.setup !== null &&
-    (prior.setup.agent === bot.agent
-      ? !sameBotAgentSetup(prior.setup, {
-          agent: bot.agent,
-          ...(bot.launch ? { launch: bot.launch } : {})
-        })
-      : bot.launch !== undefined)
-  if (launchChanged && prior.setup) {
+  if (prior.setup && !sameBotAgentSetup(prior.setup, bot)) {
     await syncBotLaunchOptions(context.runtime, bot.id, bot.agent, prior.setup)
   }
   if (params.updates.permissionMode !== undefined) {
@@ -117,8 +124,10 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     await botToolRelay.revokeHostMcp(bot.id, home)
     context.runtime.notifyMcpServersChanged()
   }
-  if (params.updates.agent !== undefined) {
-    void linkBotOwnSkills(botHomeFolder(bot), { agent: bot.agent }).catch(() => {})
+  if (prior.setup?.agent !== bot.agent) {
+    await linkBotOwnSkills(botHomeFolder(bot), { agent: bot.agent }).catch((error: unknown) => {
+      console.warn("[bots] the bot's own skills could not be linked", bot.id, error)
+    })
   }
   if (params.updates.paused === true) {
     await dropUnreadBotRequests(context.runtime, bot.id, 'paused')

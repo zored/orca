@@ -53,7 +53,9 @@ export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
 }
 
 /** Derive the exhaustive list here so shared modules need no renderer import. */
-export const ALL_TUI_AGENTS = Object.keys(TUI_AGENT_DISPLAY_NAMES) as readonly TuiAgent[]
+export const ALL_TUI_AGENTS = (Object.keys(TUI_AGENT_DISPLAY_NAMES) as TuiAgent[]).filter(
+  (agent) => agent !== 'codex-api'
+)
 
 /** The display name of `agent`, or null when it names no TUI agent. */
 export function tuiAgentDisplayName(agent: string): string | null {

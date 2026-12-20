@@ -1,8 +1,10 @@
 import type { StructuredAgentSessionFirstMessage } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type { reserveRequestFor } from './structured-agent-session-attach'
+import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 
 export type StructuredAgentSessionCreateOptions = {
   firstMessage?: StructuredAgentSessionFirstMessage
+  botLaunchSource?: AgentSessionRecord['botLaunchSource']
   /** Saved with the record as the user's own name, so automatic naming never runs for it. */
   userConversationName?: string
   /** In-process callers may reject background work after preparation without taking its slot;
@@ -20,5 +22,5 @@ export type StructuredAgentSessionCreateOptions = {
 /** What an in-process caller may give its create, beyond what any client can. */
 export type InProcessCreateOptions = Pick<
   StructuredAgentSessionCreateOptions,
-  'userConversationName' | 'beforeFirstMessage' | 'beforeDelivery'
+  'userConversationName' | 'beforeFirstMessage' | 'beforeDelivery' | 'botLaunchSource'
 >

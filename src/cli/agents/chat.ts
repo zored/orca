@@ -7,6 +7,11 @@ import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle
 type ChatRenameResult = { name: string | null; applied: boolean }
 
 export const CHAT_HANDLERS: Record<string, CommandHandler> = {
+  'chat close': async ({ flags, client, json }) => {
+    const sessionId = getRequiredStringFlag(flags, 'session')
+    const result = await client.call<{ ok: true }>('agentSession.close', { sessionId })
+    printResult(result, json, () => `Closed the tab for ${sessionId}. Its history is kept.`)
+  },
   'chat rename': async ({ flags, client, json }) => {
     const name = getRequiredStringFlag(flags, 'name')
     // An empty --session must not fall back to this chat; the injected id is local-only.

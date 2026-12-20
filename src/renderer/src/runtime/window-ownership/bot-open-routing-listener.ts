@@ -100,7 +100,7 @@ export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void
       runFromOwnerRouting(() =>
         startAndOpenBotChat(
           bot,
-          () => startBotSession(bot, { agent: bot.agent }),
+          () => startBotSession(bot, {}),
           (error) => toast.error(botErrorMessage(error))
         )
       )

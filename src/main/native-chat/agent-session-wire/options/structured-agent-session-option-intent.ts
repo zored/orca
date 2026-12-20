@@ -23,6 +23,7 @@ import {
 } from './structured-agent-session-pick-reply'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
 import { queuedPickApprovalRefusal } from '../operations/structured-agent-session-provider-handoff'
+import { STRUCTURED_LAUNCH_SEED_OPTION_IDS } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 
 function acceptsOptionPick(
   agents: Pick<StructuredAgentRegistry, 'definition'>,
@@ -63,6 +64,7 @@ export async function recordStructuredAgentSessionOptionIntent(
     store: Pick<AgentSessionRecordStore, 'getRecord' | 'replaceSessionOptions' | 'updateRecord'>
     agents: Pick<StructuredAgentRegistry, 'definition'>
     adapter?: Pick<StructuredAgentSessionAdapter, 'projectOptions' | 'permissionModePickRefused'>
+    isBotHome?: (workspaceId: string) => boolean
   } & Parameters<typeof savedAgentSessionCatalogModels>[0],
   ctx: Pick<AgentSessionTurnContext, 'sessionId' | 'fence' | 'publish' | 'now'>,
   input: {
@@ -144,7 +146,17 @@ export async function recordStructuredAgentSessionOptionIntent(
     // Preserve the wire’s permission mode within options.
     options = { ...record.options, [input.key]: input.value }
   } else {
-    const picked = { sessionId, fence, ...input, models: undefined, now: ctx.now() }
+    const botLaunchOverride =
+      STRUCTURED_LAUNCH_SEED_OPTION_IDS.some((key) => key === input.key) &&
+      (record.botLaunchSource === 'bot' || deps.isBotHome?.(record.location.workspaceId))
+    const picked = {
+      sessionId,
+      fence,
+      ...input,
+      models: undefined,
+      now: ctx.now(),
+      ...(botLaunchOverride ? { botLaunchOverride: true as const } : {})
+    }
     options =
       (await deps.store.updateRecord(picked.sessionId, { kind: 'pick-option', args: picked }))
         .options ?? {}

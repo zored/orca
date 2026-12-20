@@ -1,6 +1,10 @@
 import { toggleAgentTree } from '@/components/activity/agent-tree/agent-tree-tab'
 import { readBotsKeyboardCycleEntries } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
 import { readSidebarCycleOrigin } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
+import {
+  activeBotChatLaunchPlace,
+  setBotChatLaunchPlace
+} from '@/components/bots/bot-chat-launch-place'
 import { toggleInboxSidebarFocus } from '@/components/activity/inbox/inbox-sidebar-focus'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
@@ -28,7 +32,16 @@ export function createSidebarAppCommandHandlers({
   modalOutsidePalette: () => string
   ignorePalette: boolean
 }): [KeybindingActionId, () => boolean][] {
+  const openBotLaunch = (action: 'bot.chat.new' | 'bot.home.replace'): boolean => {
+    if (creationLayoutActive || modalOutsidePalette() !== 'none' || hasVisibleOverlay()) {
+      return false
+    }
+    const place = activeBotChatLaunchPlace(action === 'bot.chat.new' ? 'side' : 'home')
+    return Boolean(place && claim(action, () => setBotChatLaunchPlace(place)))
+  }
   return [
+    ['bot.chat.new', () => openBotLaunch('bot.chat.new')],
+    ['bot.home.replace', () => openBotLaunch('bot.home.replace')],
     [
       'sidebar.revealCurrent',
       () =>

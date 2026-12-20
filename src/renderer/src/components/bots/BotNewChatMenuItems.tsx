@@ -1,5 +1,9 @@
 import React from 'react'
-import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuShortcut
+} from '@/components/ui/dropdown-menu'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget } from '@/lib/bot-hosts'
@@ -14,6 +18,8 @@ import { AgentMenuLoadingRows } from '../agent/launch-menu/AgentMenuItems'
 import { botAgentLabel } from './bot-presentation'
 import { useBotNewChatLaunch } from './use-bot-new-chat-launch'
 import type { BotHomeOffers } from '../../../../shared/bots/bot-agent-choices'
+import { setBotChatLaunchPlace } from './bot-chat-launch-place'
+import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 
 /** The + menu's side-chat agent items in a bot's home, as far as `offers` has them. The menu's
  *  search field keeps focus on open; while it holds a query the same chats are search results
@@ -33,6 +39,8 @@ export function BotNewChatMenuItems({
 }): React.JSX.Element {
   const t = useTranslate()
   const { startSideChat } = useBotNewChatLaunch(bot, workspaceId)
+  const sideShortcut = useOptionalShortcutLabel('bot.chat.new')
+  const homeShortcut = useOptionalShortcutLabel('bot.home.replace')
 
   const entries = offers.agents
   const isTeammate = offers.workspaceTabs === 'teammate'
@@ -62,6 +70,27 @@ export function BotNewChatMenuItems({
       </DropdownMenuLabel>
       <AgentPickerResultsScroller>
         <div>
+          <DropdownMenuItem
+            variant="create"
+            onSelect={() => startSideChat()}
+            onKeyDown={sendTypingToSearch}
+          >
+            {t('bots.sideChatUseDefaults', 'Use bot defaults')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="create"
+            onSelect={() => setBotChatLaunchPlace({ bot, workspaceId, mode: 'side' })}
+          >
+            {t('bots.sideChatChooseSetup', 'Choose agent and model…')}
+            {sideShortcut ? <DropdownMenuShortcut>{sideShortcut}</DropdownMenuShortcut> : null}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="create"
+            onSelect={() => setBotChatLaunchPlace({ bot, workspaceId, mode: 'home' })}
+          >
+            {t('bots.replaceHome', 'Replace Home Chat')}
+            {homeShortcut ? <DropdownMenuShortcut>{homeShortcut}</DropdownMenuShortcut> : null}
+          </DropdownMenuItem>
           {entries.map(({ agent, unavailable }) => {
             const label = botAgentLabel(agent)
             const fullLabel = t('bots.newChatWithAgent', 'New chat with {{name}} · {{agent}}', {

@@ -1,20 +1,11 @@
-# Codex (API key)
+# Legacy Codex (API key)
 
-Choose Codex (API key) in the terminal agent picker, or run `orca codex-api`
-in an Orca terminal. The agent ID is `codex-api`.
+The former **Codex (API key)** launcher is retired. Its saved agent ID remains
+readable in history. An old default stays unselected until the owner chooses an
+agent, and `orca codex-api` reports that the launcher was removed.
 
-Install Codex on each execution host. In the home directory of the account
-that runs Codex, put the key in `$HOME/.config/orca/openai-api-key` on macOS
-and Linux, or `%USERPROFILE%\.config\orca\openai-api-key` on Windows.
-Restrict the file to that account (mode `600` on macOS and Linux). Paired
-servers need an Orca build with this launcher and their own copy of the file.
+Choose **Codex** to use the normal Codex account or **OpenCode** to use its configured
+provider. Orca leaves saved key files and the separate Codex data directory on disk.
 
-Every launch reads that file on the execution host and pipes the key to
-`codex login --with-api-key`. Codex keeps its API credentials and session
-data in a separate `.codex-api` directory in the same home. Replace the
-source file to rotate the key. A missing, unreadable or empty key file stops
-the launch before Codex starts.
-
-After an upstream merge, check agent detection and startup on macOS, paired
-Linux and Windows. Verify the missing-file error and that regular Codex keeps
-using its own login.
+After a merge, read a legacy terminal entry, try the retired CLI command, and verify
+that the normal Codex and OpenCode choices are available.

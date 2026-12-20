@@ -32,6 +32,8 @@ const STATIC_TITLE_COPY = {
   'view.agentTree': () => translate('keybindings.title.toggleAgentTree', 'Toggle Agent Tree'),
   'sidebar.botNeedsYou.next': () =>
     translate('keybindings.title.nextBotNeedsYou', 'Next bot that needs you'),
+  'bot.chat.new': () => translate('keybindings.title.newBotChat', 'New bot chat'),
+  'bot.home.replace': () => translate('keybindings.title.replaceBotHome', 'Replace bot Home Chat'),
   'sidebar.inbox.focus': () => translate('keybindings.title.sidebarInboxFocus', 'Focus Inbox'),
   'worktree.navigateUp': () =>
     translate('keybindings.title.worktreeNavigateUp', 'Previous worktree'),

@@ -142,6 +142,7 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   launchDirectory?: string
   /** Provider options the user chose, replayed whenever a new owner starts the session. */
   options?: Record<string, string>
+  botLaunchSource?: 'bot' | 'chat'
   /** The permission mode the user chose; Orca's, so a provider's options answer never replaces it. */
   permissionMode?: string
   usageLimitContinueCancel?: { turnItemId: string; resetsAt: number }
@@ -325,6 +326,9 @@ export function isPersistedAgentSessionObservationRecord(
     (record.launchDirectory === undefined ||
       isBoundedString(record.launchDirectory, MAX_PATH_LENGTH)) &&
     (record.options === undefined || isAgentSessionOptions(record.options)) &&
+    (record.botLaunchSource === undefined ||
+      record.botLaunchSource === 'bot' ||
+      record.botLaunchSource === 'chat') &&
     (record.permissionMode === undefined ||
       isBoundedString(record.permissionMode, MAX_ID_LENGTH)) &&
     isOptionalUsageLimitContinueCancel(record.usageLimitContinueCancel) &&

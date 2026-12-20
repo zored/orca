@@ -13,11 +13,15 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 | Distribution           | [Fork release workflow](release-workflow.md), [headless orcad/PL](headless-pl.md)                                                                                                                         |
 | Appearance             | [No backdrop blur](no-backdrop-blur.md)                                                                                                                                                                   |
 
-[Codex (API key)](codex-api.md) covers the host-local API-key launcher.
+[Legacy Codex (API key)](codex-api.md) covers retained history after launcher removal.
 
 [OpenCode with OpenAI](opencode-openai-api.md) covers the macOS Keychain relay and native Chat workers.
 
+[Bot provider settings](bot-provider.md) covers agent switches and which chats inherit them.
+
 [Bot navigation shortcuts](bot-navigation.md) covers the Bots and Projects keyboard routing.
+
+[Bot chats](bot-chats.md) covers quick launch, Home replacement and headless close.
 
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 

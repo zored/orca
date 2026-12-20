@@ -202,6 +202,9 @@ export async function commitProviderSwitchOnRecord(
       accountHome: target.accountHome,
       options: target.options,
       permissionMode: target.permissionMode,
+      ...(record.botLaunchSource === 'bot' && target.source !== 'default-follow'
+        ? { botLaunchSource: 'chat' as const }
+        : {}),
       handoff,
       ...(hasHistory
         ? {

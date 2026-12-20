@@ -45,7 +45,9 @@ const readEligibleRecord = (
 ) =>
   store.deletedChats.hasSession(id) || store.isSessionUnreadable(id)
     ? null
-    : ((r) => (r?.provider === provider ? r : null))(store.getRecord(id))
+    : ((r) => (r?.provider === provider && r.botLaunchSource !== 'chat' ? r : null))(
+        store.getRecord(id)
+      )
 
 function computeNextLaunchOptions(
   previous: Readonly<Record<string, string>>,
@@ -256,6 +258,7 @@ export async function applyStructuredAgentSessionLaunchOptionsBatch(
         fence: record.lease.runtimeFence,
         expectedUpdatedAt: record.updatedAt,
         expectedOptions: previous,
+        expectedBotLaunchSource: record.botLaunchSource,
         options: computed.nextOptions,
         now
       })

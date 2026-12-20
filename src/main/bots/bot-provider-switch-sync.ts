@@ -1,6 +1,6 @@
 // Syncs a bot's default agent and launch options when the owner's Home Chat switches harness.
 import { isBotAgent, type Bot } from '../../shared/bot-types'
-import { botHomeOfSession } from '../../shared/bots/bot-home-of'
+import { botHomeOfSession, botHomeAgent } from '../../shared/bots/bot-home-of'
 import { botLaunchFromChoices, BotLaunchSchema } from '../../shared/bots/bot-launch'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
@@ -33,10 +33,11 @@ export function createBotProviderSwitchSync(
     }
     const rootOf = deps.rootOfSession ?? ((id: string) => id)
     if (source === 'default-follow') {
-      if (botHomeOfSession(bot, record.sessionId, rootOf) !== 'owner') {
+      const of = botHomeOfSession(bot, record.sessionId, rootOf)
+      if (of === null) {
         return
       }
-      await deps.bots.setHome(bot.id, 'owner', {
+      await deps.bots.setHome(bot.id, of, {
         sessionId: record.sessionId,
         agent: record.provider,
         onlyIfSameHomeRoot: rootOf
@@ -78,16 +79,15 @@ export function createBotDefaultTargetResolver(
 ) {
   return (record: AgentSessionRecord): StructuredAgentSessionTargetSelection | undefined => {
     const bot = deps.botOfRecord(record)
-    if (
-      !bot ||
-      bot.chatAgent === undefined ||
-      bot.chatAgent !== record.provider ||
-      bot.chatAgent === bot.agent
-    ) {
+    if (!bot || record.provider === bot.agent || record.botLaunchSource === 'chat') {
       return undefined
     }
     const rootOf = deps.rootOfSession ?? ((id: string) => id)
-    if (botHomeOfSession(bot, record.sessionId, rootOf) !== 'owner') {
+    if (
+      record.botLaunchSource !== 'bot' &&
+      (botHomeAgent(bot, 'owner') !== record.provider ||
+        botHomeOfSession(bot, record.sessionId, rootOf) !== 'owner')
+    ) {
       return undefined
     }
     const options = botEffectiveLaunchOptions(deps.getSettings(), bot)

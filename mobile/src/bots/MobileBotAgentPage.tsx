@@ -286,7 +286,7 @@ function AgentSwitchDetails({ agent }: { agent: BotAgent }) {
       <View>
         <Text style={styles.label}>{t('bots.agentSwitch.staysSameHeading', 'Stays the same')}</Text>
         {bullet(t('bots.agentSwitch.keptItems', 'Home Chat history, memory, skills and tools'))}
-        {bullet(t('bots.agentSwitch.otherChatsKeep', 'Other chats keep their agent'))}
+        {bullet(t('bots.agentSwitch.chatOverridesStay', 'Chat-specific choices'))}
       </View>
     </View>
   )

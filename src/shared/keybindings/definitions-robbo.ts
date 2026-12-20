@@ -48,6 +48,26 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
     runsInChatPrompt: true
   },
   {
+    id: 'bot.chat.new',
+    title: 'New bot chat',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['bot', 'chat', 'agent', 'model'],
+    defaultBindings: platformBindings(['Mod+Alt+Shift+N']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
+  },
+  {
+    id: 'bot.home.replace',
+    title: 'Replace bot Home Chat',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['bot', 'chat', 'home', 'reset'],
+    defaultBindings: platformBindings(['Mod+Alt+H']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
+  },
+  {
     id: 'sidebar.inbox.focus',
     title: 'Focus Inbox',
     group: 'Global',

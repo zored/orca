@@ -35,6 +35,8 @@ export type KeybindingActionId =
   | 'sidebar.activity.toggle'
   | 'sidebar.inbox.focus'
   | 'sidebar.botNeedsYou.next'
+  | 'bot.chat.new'
+  | 'bot.home.replace'
   | 'view.agentTree'
   | 'worktree.navigateUp'
   | 'worktree.navigateDown'

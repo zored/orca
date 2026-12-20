@@ -96,7 +96,15 @@ export abstract class RuntimeChatWorkerEvents extends RuntimeStructuredAgentHost
 
   /** A chat worker whose provider died between turns tells the Run that dispatched it. */
   onStructuredIdleProviderDeathForMail(death: StructuredAgentSessionIdleDeath): void {
-    reportChatWorkerProviderDeath(death, this.workerTurnStopReportDeps)
+    const host = getStructuredAgentSessionHost()
+    const lease = host?.deps.store.getRecord(death.sessionId)?.lease
+    if (
+      lease?.deathEvidence?.ownerFence === death.fence &&
+      chatWorkerSettledRun(death.sessionId) !== null &&
+      host?.agentRunning(death.sessionId) === false
+    ) {
+      reportChatWorkerProviderDeath(death, this.getRuntimeId(), this.workerTurnStopReportDeps)
+    }
   }
 
   /** A chat worker a person closed mid-work fails its Dispatch and tells the Run, as a closed terminal does. */

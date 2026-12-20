@@ -18,6 +18,8 @@ import { carryQueuedMessages } from './bot-chat-queued-carry'
 import type { BotChatDependencies, BotChatHost } from './bot-chat-session'
 import { botHomeRootOf, nameNewHome } from './bot-home-chat-name'
 import { markChatClosingOnItsOwnTurn } from './bot-run-chat-own-close'
+import { botOnSetup, type BotAgentSetup } from '../../shared/bots/bot-agent-setup'
+import { botLaunchFromChoices } from '../../shared/bots/bot-launch'
 
 function followedModeOf(mode: string | undefined): BotHomeSave['followedMode'] {
   return mode === 'picked' || isAgentChatPermissionChoice(mode) ? mode : undefined
@@ -56,14 +58,27 @@ export function botHomeLifecycle(
     host: BotChatHost,
     bot: Bot,
     of: BotHomeOf,
-    requestedBy?: string
+    requestedBy?: string,
+    setup?: BotAgentSetup | 'current'
   ): Promise<string> => {
     // A removed or declined teammate never gets a chat made for them.
     if (!botHomeOpenable(bot, of)) {
       throw new Error('bot_not_shared')
     }
     const replaced = botHome(bot, of)
-    const hadOld = Boolean(replaced && host.deps.store.getConversation(replaced))
+    const previous = replaced ? host.deps.store.getConversation(replaced) : null
+    let picked = setup
+    if (picked === 'current') {
+      if (!previous || !isBotAgent(previous.provider)) {
+        throw new Error('The current Home Chat has no available agent to reuse.')
+      }
+      picked = {
+        agent: previous.provider,
+        launch: botLaunchFromChoices({ options: previous.options })
+      }
+    }
+    const target = picked ? botOnSetup(bot, picked) : bot
+    const hadOld = Boolean(previous)
     // Read before the close, which makes another tab its workspace's active one.
     const wasActive =
       hadOld && replaced !== null && of === 'owner' && deps.isTabActive?.(bot, replaced) === true
@@ -82,11 +97,11 @@ export function botHomeLifecycle(
     const sessionId = randomUUID()
     let saved: Bot
     try {
-      await deps.createChat(bot, sessionId, of)
+      await deps.createChat(target, sessionId, of, picked ? 'chat' : undefined)
       // Saved before anything else can fail, so the agent never loses a Home it made.
       saved = await deps.bots.setHome(bot.id, of, {
         sessionId,
-        agent: bot.agent,
+        agent: target.agent,
         followedMode: followedModeOf(host.deps.store.getConversation(sessionId)?.permissionMode)
       })
     } catch (error) {

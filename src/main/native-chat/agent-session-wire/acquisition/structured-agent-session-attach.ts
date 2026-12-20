@@ -208,6 +208,7 @@ export function reserveRequestFor(input: {
   fingerprint: string
   now: number
   models?: Parameters<AgentSessionRecordStore['reserveOwner']>[0]['models']
+  botLaunchSource?: AgentSessionRecord['botLaunchSource']
   userConversationName?: string
 }): Parameters<AgentSessionRecordStore['reserveOwner']>[0] {
   const { params, authority } = input
@@ -216,6 +217,7 @@ export function reserveRequestFor(input: {
     location: params.location,
     provider: params.provider,
     accountHome: params.accountHome,
+    ...(input.botLaunchSource ? { botLaunchSource: input.botLaunchSource } : {}),
     ...(params.options ? { options: params.options, models: input.models } : {}),
     ...(params.envelope.expectedRuntimeFence === null && params.surfaceTabId
       ? { surfaceTabId: params.surfaceTabId }

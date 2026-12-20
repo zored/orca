@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_TUI_AGENTS } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
-import { TUI_AGENT_AUTO_PICK_ORDER } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
-import { buildAgentCatalogEntries } from './agent-catalog-entries'
+import {
+  normalizeDefaultTuiAgent,
+  pickTuiAgent
+} from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { resolveAgentLaunchCommand } from '../../../../shared/agent-launch/startup/tui-agent-launch-command'
 
-describe('agent launcher order', () => {
-  it('lists every agent once, Antigravity right below Codex, in every launcher', () => {
-    expect(TUI_AGENT_AUTO_PICK_ORDER.slice(0, 6)).toEqual([
-      'claude',
-      'claude-agent-teams',
-      'openclaude',
-      'codex',
-      'codex-api',
-      'antigravity'
-    ])
-    expect([...TUI_AGENT_AUTO_PICK_ORDER].sort()).toEqual([...ALL_TUI_AGENTS].sort())
-    expect(buildAgentCatalogEntries().map((entry) => entry.id)).toEqual([
-      ...TUI_AGENT_AUTO_PICK_ORDER
-    ])
+describe('legacy Codex account isolation', () => {
+  it('reads the old provider without restarting it on a different account', () => {
+    const preferred = normalizeDefaultTuiAgent('codex-api')
+    expect(preferred).toBe('codex-api')
+    expect(pickTuiAgent(preferred, ['codex', 'opencode'])).toBeNull()
+    const options = { cmdOverrides: {}, platform: 'darwin', shell: 'posix' } as const
+    expect(resolveAgentLaunchCommand({ ...options, agent: 'codex-api' }).ok).toBe(false)
+    expect(resolveAgentLaunchCommand({ ...options, agent: 'codex' }).ok).toBe(true)
+    expect(resolveAgentLaunchCommand({ ...options, agent: 'opencode' }).ok).toBe(true)
   })
 })

@@ -172,7 +172,7 @@ async function startWorker({
           : failure
         reports.push(escalateChatWorkerError(request, deps))
       },
-      onIdleProviderDeath: (death) => reportChatWorkerProviderDeath(death, deps),
+      onIdleProviderDeath: (death) => reportChatWorkerProviderDeath(death, RUNTIME, deps),
       onUserClosedProvider: (closed) => reportChatWorkerClosedByUser(closed, RUNTIME, deps)
     }
   })
@@ -374,6 +374,21 @@ it('keeps inspection guidance when an idle provider exits behind a usage-limit m
   })
 })
 
+it('settles a launched Dispatch when its idle provider exits', async () => {
+  const worker = await startWorker()
+  reportChatWorkerProviderDeath(
+    { sessionId: SESSION, fence: worker.exit.fence, reason: 'provider exited' },
+    RUNTIME,
+    worker.deps
+  )
+  expect(worker.database.getDispatchContextById(worker.dispatch.id)).toMatchObject({
+    status: 'failed',
+    termination_reason: 'exited'
+  })
+  expect(worker.database.getWorkerDispatch(worker.dispatch.id)?.state).toBe('failed')
+  expect(worker.database.getTask(worker.task.id)?.status).toBe('ready')
+})
+
 it('wakes on a proven exit when the journal detail read fails and leaves an explicit stop quiet', async () => {
   const worker = await startWorker({ unavailableErrorRead: true })
   const writeStarted = deferred<void>()
@@ -512,6 +527,7 @@ it('wakes through the existing deadline when an idle provider exit report cannot
   })
   reportChatWorkerProviderDeath(
     { sessionId: SESSION, fence: worker.exit.fence, reason: null },
+    RUNTIME,
     worker.deps
   )
   const due = NOW + 60_000 + USAGE_LIMIT_STALL_MARGIN_MS

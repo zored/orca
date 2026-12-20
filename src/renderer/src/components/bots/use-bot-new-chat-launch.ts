@@ -11,7 +11,7 @@ import {
 
 export type BotNewChatLaunch = {
   /** A side chat with the agent on `agent`. */
-  startSideChat: (agent: BotAgent) => void
+  startSideChat: (agent?: BotAgent) => void
 }
 
 /** Starts side chats from a workspace's + menu, whether picked from the list or the search. */

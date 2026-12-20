@@ -58,6 +58,7 @@ describe('bot launch settings apply on the next turn', () => {
         bots: { list: () => [saved], update: editBot },
         ensureStructuredAgentSessionHost: async () => undefined,
         getOrchestrationDb: () => db,
+        structuredAgentModelCatalog: async () => undefined,
         listAutomationsForScope: listAuto,
         listAutomationRunsByAutomation: () => new Map(),
         requireStore: () => ({ getSettings: () => ({}) })
@@ -66,6 +67,13 @@ describe('bot launch settings apply on the next turn', () => {
       const ctx = { runtime } as unknown as RpcContext
       const save = (launch: Bot['launch'] | null) =>
         updateBot({ botId: saved.id, updates: { launch } }, ctx)
+      await expect(save({ model: 'gpt-6.3-astra' })).rejects.toThrow(
+        'Model gpt-6.3-astra is not a model for agent claude.'
+      )
+      await expect(save({ model: 'haiku', options: { effort: 'high' } })).rejects.toThrow(
+        'Agent claude model haiku does not support effort high.'
+      )
+      expect(saved.launch).toEqual({ model: m, options: { effort: 'medium', fastMode: 'true' } })
       const seed = async (
         sid: string,
         options: Record<string, string>,
@@ -82,7 +90,11 @@ describe('bot launch settings apply on the next turn', () => {
         })
         delete p.providerHandle
         Object.assign(p.envelope, { sessionId: sid, clientOperationId: hostTestOperationId() })
-        expect(await cur.host.create(QUEUED_RIG_CALLER, p)).toMatchObject({ ok: true })
+        expect(
+          await cur.host.create(QUEUED_RIG_CALLER, p, { botLaunchSource: 'bot' })
+        ).toMatchObject({
+          ok: true
+        })
       }
       const send = async (text: string, settle?: string, carried?: Record<string, string>) => {
         const idx = cur.dispatch.mock.calls.length

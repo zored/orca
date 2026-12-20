@@ -301,6 +301,7 @@ import {
   BotRoster,
   BotRunSendAgainParams,
   BotSessionStart,
+  BotStop,
   BotTakeOverParams
 } from './bots-params'
 import {
@@ -1619,6 +1620,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.slack.setUpApp': BotSlackSetUp,
   'bots.slack.setUpAppForAccount': BotSlackSetUpForAccount,
   'bots.slack.state': BotSlackBot,
+  'bots.stop': BotStop,
   'bots.suggest': BotSuggest,
   'bots.suggestions.dismiss': BotSuggestionAct,
   'bots.suggestions.start': BotSuggestionAct,

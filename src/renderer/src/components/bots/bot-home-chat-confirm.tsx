@@ -4,7 +4,6 @@ import { translate } from '@/i18n/i18n'
 import type { Bot, BotAgent } from '../../../../shared/bot-types'
 import { botAgentLabel } from './bot-presentation'
 
-/** Another agent can't carry the conversation, so a switch starts the Home Chat fresh. */
 export function useConfirmBotAgentSwitch(): (
   bot: Pick<Bot, 'name' | 'agent'>,
   next: BotAgent
@@ -19,23 +18,9 @@ export function useConfirmBotAgentSwitch(): (
           agent
         }),
         description: translate(
-          'bots.agentSwitch.description',
-          "{{name}}'s Home Chat starts fresh on {{agent}}. The current conversation stays in history.",
+          'bots.agentSwitch.defaultsDescription',
+          'Chats using {{name}}’s defaults continue on {{agent}} on their next turn. Chat-specific choices stay in effect.',
           { name: bot.name, agent }
-        ),
-        details: (
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            <li>
-              {translate('bots.agentSwitch.kept', 'Kept: soul, memory, automations, connectors')}
-            </li>
-            <li>{translate('bots.agentSwitch.notKept', 'Not kept: the current conversation')}</li>
-            <li>
-              {translate(
-                'bots.agentSwitch.threads',
-                "Slack threads with an existing Orca chat keep that chat's agent"
-              )}
-            </li>
-          </ul>
         ),
         confirmLabel: translate('bots.agentSwitch.action', 'Switch to {{agent}}', { agent }),
         // A tab in the bot's agent picker switches agents with the picker still open.

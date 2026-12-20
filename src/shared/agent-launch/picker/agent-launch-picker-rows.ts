@@ -37,7 +37,7 @@ export function orderAgentLaunchPickerAgents(
 ): TuiAgent[] {
   const enabled = filterEnabledTuiAgents(detected, disabled)
   const ordered = TUI_AGENT_AUTO_PICK_ORDER.filter((agent) => enabled.includes(agent))
-  return defaultAgent && defaultAgent !== 'blank' && ordered.includes(defaultAgent)
+  return defaultAgent && defaultAgent !== 'blank' && ordered.some((agent) => agent === defaultAgent)
     ? [defaultAgent, ...ordered.filter((agent) => agent !== defaultAgent)]
     : ordered
 }

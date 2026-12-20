@@ -69,6 +69,7 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
+- [Bot provider settings](docs/fork/bot-provider.md) lets you switch a bot’s agent from its settings or the CLI.
 - [Bot navigation shortcuts](docs/fork/bot-navigation.md) open numbered bots while Projects is folded and find the next bot that needs attention.
 - [Agent Tree](docs/fork/agent-tree.md) toggles from the keyboard and opens with the Last hour filter.
 - [OpenCode with OpenAI](docs/fork/opencode-openai-api.md) adds a macOS API-key lane for native chats and workers.
@@ -163,7 +164,9 @@ orca environment update --environment <host> --force
 
 ## Features
 
-[Codex (API key)](docs/fork/codex-api.md) uses a key file on the host that runs Codex.
+[Bot chats](docs/fork/bot-chats.md) covers quick launch, Home replacement and headless close.
+
+[Legacy Codex (API key)](docs/fork/codex-api.md) covers retained history after launcher removal.
 
 ### Agent presets in the new-tab menu
 

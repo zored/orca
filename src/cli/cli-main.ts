@@ -69,13 +69,10 @@ export async function runCliMain(
     return
   }
   if (argv[0] === 'codex-api') {
-    try {
-      const { launchCodexApi } = await import('./runtime/commands/codex-api.js')
-      process.exitCode = await launchCodexApi(argv.slice(1), cwd)
-    } catch (error) {
-      reportCliError(error, false, { commandPath: ['codex-api'] })
-      process.exitCode = 1
-    }
+    process.stderr.write(
+      'Codex (API key) is retired in this Orca build. Choose an agent explicitly to start a new session.\n'
+    )
+    process.exitCode = 1
     return
   }
   if (argv[0] === 'claude-teams') {

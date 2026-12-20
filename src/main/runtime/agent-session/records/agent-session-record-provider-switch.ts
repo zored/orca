@@ -21,6 +21,7 @@ export type AgentSessionProviderSwitchCommit = {
   provider: StructuredAgentId
   accountHome: AgentSessionAccountHome
   options?: Record<string, string>
+  botLaunchSource?: AgentSessionRecord['botLaunchSource']
   permissionMode?: string
   handoff?: AgentSessionProviderHandoff
   /** The transcript divider this switch owes; absent when the chat had no history. */
@@ -101,6 +102,7 @@ export function commitAgentSessionProviderSwitch(
   const nextFence = nextAgentSessionFence(record.lease)
   const nextLease = { ...record.lease, runtimeFence: nextFence, provenHandleLinkId: null }
   const divider = commit.divider ? { providerSwitchDivider: commit.divider } : {}
+  const launchSource = commit.botLaunchSource ? { botLaunchSource: commit.botLaunchSource } : {}
   if (
     commit.restorePrevious &&
     previousHandoff &&
@@ -112,6 +114,7 @@ export function commitAgentSessionProviderSwitch(
     const restoredBoundary = previousHandoff.previousContextBoundary
     return {
       ...kept,
+      ...launchSource,
       providerSwitchedAtFence: nextFence,
       provider: commit.provider,
       accountHome: commit.accountHome,
@@ -133,6 +136,7 @@ export function commitAgentSessionProviderSwitch(
   }
   return {
     ...kept,
+    ...launchSource,
     providerSwitchedAtFence: nextFence,
     provider: commit.provider,
     accountHome: commit.accountHome,

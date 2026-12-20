@@ -16,7 +16,10 @@ import {
   type WorkspaceAgentContext
 } from '../../../../shared/bots/workspace-agent-resolution'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import type { BotSessionStartParams } from '../../../../shared/rpc-contract/bots-params'
+import type {
+  BotChatResetParams,
+  BotSessionStartParams
+} from '../../../../shared/rpc-contract/bots-params'
 
 export const TEAMMATE_WORKSPACE_ACTION_UNAVAILABLE = 'teammate_workspace_action_unavailable'
 
@@ -83,6 +86,19 @@ export async function startWorkspaceAgentSession(
     'bots.session.start',
     { ...params, botId: resolved.agent.id }
   )
+  return sessionId
+}
+
+export async function resetWorkspaceAgentHome(
+  resolved: ResolvedWorkspaceAction,
+  setup: BotChatResetParams['setup']
+): Promise<string> {
+  const { sessionId } = await callRuntimeRpc<{ sessionId: string }>(
+    requireTarget(resolved),
+    'bots.chat.reset',
+    { botId: resolved.agent.id, setup }
+  )
+  await refreshBotHost(resolved.catalogHostId)
   return sessionId
 }
 

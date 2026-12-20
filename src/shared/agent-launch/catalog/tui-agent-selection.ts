@@ -26,7 +26,6 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'claude-agent-teams',
   'openclaude',
   'codex',
-  'codex-api',
   'antigravity',
   'grok',
   'copilot',
@@ -81,7 +80,7 @@ export function pickTuiAgent(
   disabled?: Iterable<unknown> | null,
   chosenUsable?: (agent: TuiAgent) => boolean
 ): TuiAgent | null {
-  if (preferred === 'blank') {
+  if (preferred === 'blank' || preferred === 'codex-api') {
     return null
   }
   const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
@@ -95,7 +94,7 @@ export function pickTuiAgent(
     return preferred
   }
   for (const agent of TUI_AGENT_AUTO_PICK_ORDER) {
-    if (agent !== 'codex-api' && detectedSet.has(agent) && !disabledSet.has(agent)) {
+    if (detectedSet.has(agent) && !disabledSet.has(agent)) {
       return agent
     }
   }
@@ -127,7 +126,7 @@ export function haveSameDisabledTuiAgents(left: unknown, right: unknown): boolea
 }
 
 export function isTuiAgentEnabled(agent: TuiAgent, disabled?: Iterable<unknown> | null): boolean {
-  return !normalizeDisabledTuiAgents(disabled).includes(agent)
+  return agent !== 'codex-api' && !normalizeDisabledTuiAgents(disabled).includes(agent)
 }
 
 export function buildAgentAvailabilitySettingsUpdate(
@@ -153,5 +152,5 @@ export function filterEnabledTuiAgents<T extends TuiAgent>(
   disabled?: Iterable<unknown> | null
 ): T[] {
   const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
-  return [...agents].filter((agent) => !disabledSet.has(agent))
+  return [...agents].filter((agent) => agent !== 'codex-api' && !disabledSet.has(agent))
 }

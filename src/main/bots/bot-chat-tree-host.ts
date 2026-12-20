@@ -1,8 +1,6 @@
 // `bots.chatTree`: a bot's chats with the workers each started, built on the bot's host from its own records.
-import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { AgentListVerdict } from '../../shared/agent-status/presentation/agent-list-status'
 import { handedAgentRows } from '../../shared/bots/bot-activity-handed-agents'
-import type { BotChatTreeWorker } from '../../shared/bots/bot-chat-tree'
 import {
   buildBotChatTree,
   placeBotChatDispatches,
@@ -38,6 +36,7 @@ import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-se
 import { hasPairedServerCards } from '../runtime/orchestration/db/federation/paired-server-asks-store'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botEffectiveLaunchOptions, findReusableEmptyBotChat } from './bot-start-options'
+import { handedWorker, workerStatusEvidence } from './bot-chat-tree-worker-status'
 
 export type BotChatTreeHost = BotActivityHost & {
   /** The chat records, which live in the chat host that opens lazily. */
@@ -61,43 +60,6 @@ export type BotChatTreeHost = BotActivityHost & {
   launchOptions?: (bot: Pick<Bot, 'agent' | 'launch'>) => Readonly<Record<string, string>>
 }
 
-function handedWorker(row: ReturnType<typeof handedAgentRows>[number]): BotChatTreeWorker {
-  return {
-    key: row.key,
-    title: row.title,
-    state:
-      row.dot === 'permission' || row.dot === 'blocked' || row.dot === 'waiting'
-        ? 'needs-you'
-        : 'running',
-    startedAt: row.at,
-    ...(row.workspaceId ? { worktreeId: row.workspaceId } : {}),
-    ...(row.paneKey ? { paneKey: row.paneKey } : {}),
-    note: 'handed-over',
-    ...(row.hostId ? { hostId: row.hostId } : {})
-  }
-}
-
-/** The status row a worker's agent and host are read from, as a key that changes when that row does. */
-function workerStatusEvidence(
-  rows: readonly AgentStatusIpcPayload[]
-): (worker: OrchestrationSessionWorker) => string {
-  const byPane = new Map<string, AgentStatusIpcPayload>()
-  const byHandle = new Map<string, AgentStatusIpcPayload>()
-  for (const row of rows) {
-    byPane.set(row.paneKey, row)
-    if (row.terminalHandle) {
-      byHandle.set(row.terminalHandle, row)
-    }
-  }
-  const key = (row: AgentStatusIpcPayload | undefined): string =>
-    row ? `${row.agentType ?? ''}|${row.connectionId ?? ''}` : ''
-  // A worker's row is matched by its pane, else by its terminal handle.
-  return (worker) =>
-    `${key(worker.paneKey ? byPane.get(worker.paneKey) : undefined)}/${key(
-      worker.address ? byHandle.get(worker.address) : undefined
-    )}`
-}
-
 async function readBotChatBase(host: BotChatTreeHost, bot: Bot) {
   const store = await host.sessionRecords()
   const inputs = readBotChatInputs(host, bot)
@@ -118,12 +80,22 @@ async function readBotChatBase(host: BotChatTreeHost, bot: Bot) {
 export async function openEmptyBotChat(
   host: BotChatTreeHost,
   bot: Bot,
-  reusable: (chatId: string) => boolean = () => true
+  reusable: (chatId: string) => boolean = () => true,
+  launchSource?: 'bot' | 'chat'
 ): Promise<string | null> {
   const { store, inputs, build } = await readBotChatBase(host, bot)
   const tabbed = new Set((await host.chatTabs(inputs.workspaceId)).map((tab) => tab.sessionId))
   const chats = orderedBaseChats(build.chats.values())
-  return findReusableEmptyBotChat(chats, tabbed, store, bot, reusable, host.launchOptions)
+  return findReusableEmptyBotChat(
+    chats,
+    tabbed,
+    store,
+    bot,
+    (chatId) =>
+      (launchSource === undefined || store?.getRecord(chatId)?.botLaunchSource === launchSource) &&
+      reusable(chatId),
+    host.launchOptions
+  )
 }
 
 export async function readBotChatTree(

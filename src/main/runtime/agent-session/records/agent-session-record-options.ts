@@ -21,6 +21,7 @@ export function replaceAgentSessionRecordOptions(
 export type AtRestAgentSessionOptionsReplacement = AgentSessionOptionsReplacement & {
   expectedUpdatedAt: number
   expectedOptions: Readonly<Record<string, string>>
+  expectedBotLaunchSource?: AgentSessionRecord['botLaunchSource']
 }
 
 export function shallowOptionsEqual(
@@ -44,6 +45,8 @@ export function replaceAtRestAgentSessionOptionsBatch(
       record.lease.runtimeFence !== entry.fence ||
       record.lease.claimStatus !== 'released' ||
       record.lease.ownerProcess !== null ||
+      ('expectedBotLaunchSource' in entry &&
+        record.botLaunchSource !== entry.expectedBotLaunchSource) ||
       !shallowOptionsEqual(record.options ?? {}, entry.expectedOptions)
     ) {
       continue
@@ -63,17 +66,19 @@ export type AgentSessionOptionPick = {
   key: string
   value: string
   models: AgentSessionAdmissionModels
+  botLaunchOverride?: true
   now: number
 }
 
 export function pickAgentSessionOption(
   record: AgentSessionRecord,
-  { key, value, models: _models, ...at }: AgentSessionOptionPick
+  { key, value, models: _models, botLaunchOverride, ...at }: AgentSessionOptionPick
 ): AgentSessionRecord {
-  return replaceAgentSessionRecordOptions(record, {
+  const next = replaceAgentSessionRecordOptions(record, {
     ...at,
     options: { ...record.options, [key]: value }
   })
+  return botLaunchOverride ? { ...next, botLaunchSource: 'chat' } : next
 }
 
 /** Fill only missing options for the still-current model; explicit picks always win. */

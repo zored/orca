@@ -77,8 +77,14 @@ export function syncBotLaunchOptions(
           continue
         }
         const record = store.getRecord(sessionId)
-        const root = record?.provider === bot.agent ? rootOf(sessionId) : null
+        const root =
+          record?.provider === bot.agent && record.botLaunchSource !== 'chat'
+            ? rootOf(sessionId)
+            : null
         if (!root || isBotGroupMemberSession(root)) {
+          continue
+        }
+        if (record?.botLaunchSource !== 'bot' && !homeRoots.has(root)) {
           continue
         }
         candidates.push({ sessionId, root })

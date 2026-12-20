@@ -1,16 +1,33 @@
 import type { StructuredAgentSessionIdleDeath } from '../../../../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
+import type { OrchestrationDb } from '../../db/orchestration-db'
+import { readWorkerPresence } from '../../db/worker-presence/worker-presence-store'
 import { chatWorkerDispatches } from './chat-worker-error-escalation'
 import { readUsageLimitStall } from './chat-worker-usage-limit-stall-read'
-import type { WorkerTurnStopReportDeps } from './worker-turn-stop-report'
+import { parsePayload } from './chat-worker-usage-limit-stall-report'
+import { presenceReportId, type WorkerTurnStopReportDeps } from './worker-turn-stop-report'
 import { observeWorker } from './worker-presence-report'
 import {
   isWorkerStartOrStopUndecided,
   observeWorkerEnd
 } from '../lifecycle/worker-exit-observation'
 
+function restsAtUsageLimit(db: OrchestrationDb, dispatchId: string): boolean {
+  const presence = readWorkerPresence(db, dispatchId)
+  if (
+    presence?.presence !== 'resting' ||
+    !presence.fence?.startsWith('request:') ||
+    presence.reportedGeneration === null
+  ) {
+    return false
+  }
+  const report = db.getMessageById(presenceReportId(dispatchId, presence.reportedGeneration))
+  return parsePayload(report?.payload ?? null)?.failureKind === 'usageLimitReached'
+}
+
 /** A chat worker's provider died with no turn running: nothing else tells its coordinator. */
 export function reportChatWorkerProviderDeath(
   death: StructuredAgentSessionIdleDeath,
+  runtimeId: string,
   deps: WorkerTurnStopReportDeps
 ): void {
   try {
@@ -19,8 +36,27 @@ export function reportChatWorkerProviderDeath(
       return
     }
     for (const { dispatch, from } of chatWorkerDispatches(death.sessionId, db)) {
-      if (isWorkerStartOrStopUndecided(db.getWorkerDispatch(dispatch.id)?.state)) {
+      const worker = db.getWorkerDispatch(dispatch.id)
+      if (isWorkerStartOrStopUndecided(worker?.state)) {
         deps.usageLimitStall?.release(dispatch.id)
+        continue
+      }
+      if (worker && !restsAtUsageLimit(db, dispatch.id)) {
+        const error = death.reason ?? 'The worker’s agent process exited.'
+        observeWorkerEnd(
+          db,
+          runtimeId,
+          dispatch,
+          {
+            fence: `${death.sessionId}:${death.fence}`,
+            from,
+            error,
+            options: { workerProcessExited: true, terminationReason: 'exited' },
+            processExited: true,
+            gone: { reason: 'exited', cause: error, lastOutput: undefined }
+          },
+          deps
+        )
         continue
       }
       // Mail starts the chat again, and its next working edge makes a later death news again.

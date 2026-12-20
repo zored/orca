@@ -1,15 +1,8 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Bot } from '../../shared/bot-types'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
 import { agentSessionMessagePayload } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { BOT_ITEM_MAIL_SENDER } from '../../shared/bots/bot-item-mail-sender'
-import { BotController } from './bot-controller'
-import { localBotHomeFilesystem, writeBotHome } from './bot-home'
-import { botStructuredSessionWiring } from './bot-structured-session-wiring'
 import { makeTestBot } from './bot.test-fixture'
 import {
   createQueuedMessageTestRig,
@@ -17,107 +10,22 @@ import {
   type QueuedMessageTestRig
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
-import {
-  HOST_TEST_LOCATION,
-  hostTestOperationId
-} from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
+import { hostTestOperationId } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 
-const tempDirs: string[] = []
+import {
+  botLocation,
+  createBotHarness,
+  removeBotHarnessFixtures
+} from './bot-home-default-follow.test-fixture'
+
 const claudeHome = { variable: 'CLAUDE_CONFIG_DIR', path: '/private-fixture/claude' } as const
 const codexHome = { variable: 'CODEX_HOME', path: '/private-fixture/codex' } as const
 const geminiHome = { variable: 'GEMINI_CLI_HOME', path: '/private-fixture/gemini' } as const
 
 afterEach(async () => {
   vi.restoreAllMocks()
-  while (tempDirs.length > 0) {
-    const dir = tempDirs.pop()
-    if (dir) {
-      await rm(dir, { recursive: true, force: true })
-    }
-  }
+  await removeBotHarnessFixtures()
 })
-
-async function createBotHarness(initial: Bot) {
-  const botsRoot = await mkdtemp(join(tmpdir(), 'orca-bot-follow-'))
-  tempDirs.push(botsRoot)
-  let savedBot: Bot = { ...initial, folder: initial.id }
-  await writeBotHome(localBotHomeFilesystem, join(botsRoot, savedBot.id), savedBot)
-  const agentChangedCalls: Bot[] = []
-  let flushCount = 0
-  const rootCalls: string[] = []
-  const store = {
-    getBots: () => [savedBot],
-    saveBot: (next: Bot) => {
-      savedBot = next
-    },
-    removeBot: () => {},
-    getProjectGroups: () => [],
-    createProjectGroup: () => ({ id: 'pg', name: 'Bots', hidden: true, createdAt: 0 }),
-    getFolderWorkspaces: () => [],
-    updateFolderWorkspace: () => {},
-    getRepos: () => [],
-    getSettings: () => ({}),
-    flushPendingOrThrowAsync: async () => {
-      flushCount += 1
-    }
-  }
-  const bots = new BotController({
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrow RuntimeStore subset for BotController tests.
-    getStore: () => store as never,
-    notifyBotsWritten: () => {},
-    createFolderWorkspace: async () => {
-      throw new Error('unused')
-    },
-    deleteFolderWorkspace: async () => {},
-    deleteBotAutomations: async () => {},
-    botAgentChanged: (next) => agentChangedCalls.push(next),
-    botsRoot: () => botsRoot,
-    slackIconsRoot: () => join(botsRoot, 'icons'),
-    filesystem: localBotHomeFilesystem
-  })
-  const rootBySession = new Map<string, string>()
-  const wiring = botStructuredSessionWiring({
-    store: () => store,
-    bots,
-    chats: {
-      sourcesAfter: async () => ({ places: [], urls: [] }),
-      turnRanSince: async () => false
-    },
-    work: {
-      turnNote: async () => null,
-      handedOver: () => {},
-      turnEnded: () => {}
-    },
-    lookAround: {
-      botOfLook: () => null,
-      botOfTidyUp: () => null,
-      lookTurnIsQuiet: () => false
-    },
-    turnReplied: () => {},
-    rootOfSession: (id) => {
-      rootCalls.push(id)
-      return rootBySession.get(id) ?? id
-    }
-  })
-  return {
-    botsRoot,
-    bots,
-    wiring,
-    rootBySession,
-    rootCalls,
-    flushes: () => flushCount,
-    agentChangedCalls,
-    bot: () => savedBot
-  }
-}
-
-function botLocation(folderWorkspaceId: string) {
-  return {
-    ...HOST_TEST_LOCATION,
-    workspaceId: folderWorkspaceKey(folderWorkspaceId),
-    workspaceKind: 'folder' as const
-  }
-}
 
 async function sendMail(
   rig: QueuedMessageTestRig,
