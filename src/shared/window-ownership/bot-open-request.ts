@@ -1,4 +1,7 @@
 import type { ExecutionHostId } from '../execution-host/execution-host'
+import type { BotItemFilter } from '../bots/bot-item-groups'
+import type { BotItemWalk } from '../bots/bot-item-walk'
+import type { BotItemsWhose } from '../bots/bot-chat-people'
 import { parseWorkspaceKey } from '../workspace/identity/workspace-scope'
 import { isNonEmptyString, isPlainObject, parseExactHostId } from './window-claim-codec'
 
@@ -35,7 +38,7 @@ export type BotOpenTarget =
       readonly itemId?: string
     }
   | { readonly kind: 'newChat' }
-  | { readonly kind: 'item'; readonly uid: string }
+  | { readonly kind: 'item'; readonly uid: string; readonly cycle?: BotItemCycleView }
   | { readonly kind: 'itemNumber'; readonly number: number }
   | { readonly kind: 'settings'; readonly place?: BotOpenSettingsPlace }
   | { readonly kind: 'connectors'; readonly entryKey?: string }
@@ -53,6 +56,12 @@ export type BotOpenFileTarget = {
 }
 
 export type BotOpenTargetKind = BotOpenTarget['kind']
+
+export type BotItemCycleView = {
+  filter: BotItemFilter
+  whose: BotItemsWhose
+  walk: BotItemWalk
+}
 
 /** Cross-window request to open a surface of a bot in the window owning its home. */
 export type BotOpenRequest = {
@@ -76,6 +85,44 @@ function isOpenableAbsolutePath(value: unknown): value is string {
 
 function isPositiveSafeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+}
+
+function isItemScope(value: unknown): value is readonly string[] | null {
+  return value === null || (Array.isArray(value) && value.every(isNonEmptyString))
+}
+
+function isItemsWhose(value: unknown): value is BotItemsWhose {
+  return (
+    value === 'default' ||
+    value === 'everyone' ||
+    value === 'owner' ||
+    (typeof value === 'string' && value.startsWith('person:') && value.length > 'person:'.length)
+  )
+}
+
+function parseItemCycle(value: unknown, uid: string): BotItemCycleView | null {
+  if (!isPlainObject(value) || !isPlainObject(value.filter) || !isPlainObject(value.walk)) {
+    return null
+  }
+  const { filter, walk, whose } = value
+  if (
+    !isItemScope(filter.chatIds) ||
+    !isItemScope(filter.botIds) ||
+    typeof filter.needsYou !== 'boolean' ||
+    !isItemsWhose(whose) ||
+    !Array.isArray(walk.uids) ||
+    !walk.uids.every(isNonEmptyString) ||
+    !walk.uids.includes(uid) ||
+    !isPositiveSafeInteger(walk.total) ||
+    walk.total < walk.uids.length
+  ) {
+    return null
+  }
+  return {
+    filter: { chatIds: filter.chatIds, botIds: filter.botIds, needsYou: filter.needsYou },
+    whose,
+    walk: { uids: walk.uids, total: walk.total }
+  }
 }
 
 function parseBotOpenFileTarget(raw: Record<string, unknown>): BotOpenFileTarget | null {
@@ -123,8 +170,16 @@ export function parseBotOpenTarget(raw: unknown): BotOpenTarget | null {
     }
     case 'newChat':
       return { kind: 'newChat' }
-    case 'item':
-      return isNonEmptyString(raw.uid) ? { kind: 'item', uid: raw.uid } : null
+    case 'item': {
+      if (!isNonEmptyString(raw.uid)) {
+        return null
+      }
+      if (raw.cycle === undefined) {
+        return { kind: 'item', uid: raw.uid }
+      }
+      const cycle = parseItemCycle(raw.cycle, raw.uid)
+      return cycle ? { kind: 'item', uid: raw.uid, cycle } : null
+    }
     case 'itemNumber':
       return typeof raw.number === 'number' && Number.isSafeInteger(raw.number) && raw.number > 0
         ? { kind: 'itemNumber', number: raw.number }

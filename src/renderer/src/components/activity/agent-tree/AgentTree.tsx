@@ -67,7 +67,7 @@ export default function AgentTree({ onClose }: { onClose: () => void }): React.J
     unread: false,
     nonempty: false,
     closedItems: false,
-    recent: false
+    recent: true
   })
   const { query, status, host, agent, recent, coordinators, unread, nonempty, closedItems } =
     filters

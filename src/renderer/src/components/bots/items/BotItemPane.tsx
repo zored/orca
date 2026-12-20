@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
+import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { BotItemView } from './BotItemView'
@@ -38,6 +39,7 @@ export function BotItemPane({
   walk,
   offline,
   onBack,
+  onBoundary,
   named = false
 }: {
   bot: Bot
@@ -47,11 +49,18 @@ export function BotItemPane({
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
+  onBoundary?: (direction: 1 | -1) => void
   /** Opened from a group's list: the back row names whose item it is. */
   named?: boolean
 }): React.JSX.Element {
   return (
-    <BotItemPaneFrame walk={walk} offline={offline} onBack={onBack} owner={named ? bot : null}>
+    <BotItemPaneFrame
+      walk={walk}
+      offline={offline}
+      onBack={onBack}
+      onBoundary={onBoundary}
+      owner={named ? bot : null}
+    >
       {(slots) => (
         <BotItemView
           key={uid}
@@ -75,12 +84,14 @@ export function BotItemPaneFrame({
   walk,
   offline,
   onBack,
+  onBoundary,
   owner = null,
   children
 }: {
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
+  onBoundary?: (direction: 1 | -1) => void
   /** Whose item it is, named after Back. */
   owner?: Bot | null
   children: (slots: BotItemPaneSlots) => React.ReactNode
@@ -101,28 +112,34 @@ export function BotItemPaneFrame({
       opening: now.opening && now.uid === walk.uid
     }
   })
-  const step = useLatestHandler((direction: 1 | -1, from: BotItemStepOrigin): void => {
-    const place = shown.current.place
-    if (offline || !place) {
-      return
+  const step = useLatestHandler(
+    (direction: 1 | -1, from: BotItemStepOrigin, chord = false): void => {
+      const place = shown.current.place
+      if (offline || !place || walk.pending) {
+        return
+      }
+      if (direction === 1 ? place.index === place.total : place.index === 1) {
+        if (chord && onBoundary) {
+          onBoundary(direction)
+          return
+        }
+        announcer.current?.say(
+          direction === 1
+            ? t('bots.items.view.lastItem', 'Last item')
+            : t('bots.items.view.firstItem', 'First item')
+        )
+        return
+      }
+      if (onBoundary) {
+        cancelPendingBotThreadOpen()
+      }
+      const before = shown.current.uid
+      flushSync(() => walk.step(direction))
+      if (shown.current.uid !== before) {
+        focusAfterStep(root.current, comment.current, from)
+      }
     }
-    if (direction === 1 ? place.index === place.total : place.index === 1) {
-      announcer.current?.say(
-        direction === 1
-          ? t('bots.items.view.lastItem', 'Last item')
-          : t('bots.items.view.firstItem', 'First item')
-      )
-      return
-    }
-    if (walk.pending) {
-      return
-    }
-    const before = shown.current.uid
-    flushSync(() => walk.step(direction))
-    if (shown.current.uid !== before) {
-      focusAfterStep(root.current, comment.current, from)
-    }
-  })
+  )
   const onShown = useLatestHandler((item: BotItem): void => {
     const now = shown.current
     if (now.opening) {

@@ -19,7 +19,10 @@ export type BotItemStepOrigin = BotItemStepDirection | 'editor' | null
 
 export function useBotItemChords(
   root: RefObject<HTMLDivElement | null>,
-  handlers: { back: () => void; step: (direction: 1 | -1, from: BotItemStepOrigin) => void }
+  handlers: {
+    back: () => void
+    step: (direction: 1 | -1, from: BotItemStepOrigin, chord: true) => void
+  }
 ): void {
   const back = useLatestHandler(handlers.back)
   const step = useLatestHandler(handlers.step)
@@ -62,7 +65,7 @@ export function useBotItemChords(
       event.preventDefault()
       event.stopPropagation()
       if (!event.repeat) {
-        step(direction, stepOrigin(target))
+        step(direction, stepOrigin(target), true)
       }
     }
     addAppKeyListener('keydown', onKeyDown)

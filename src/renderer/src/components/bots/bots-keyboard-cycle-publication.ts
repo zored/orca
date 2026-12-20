@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useRowKeyboardPreview } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  selectSidebarBotDigits,
+  useRowKeyboardPreview
+} from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
+import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { composeWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import {
@@ -10,52 +14,71 @@ import {
   type BotsKeyboardCycleEntry
 } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
 import type { Bot } from '../../../../shared/bot-types'
+import { summarizeBotPreview } from '../../../../shared/bots/bot-collapsed-preview'
 import { botsListIsCyclable, planBotsCycleRows } from './bots-keyboard-cycle-rows'
 import { openBotFromSidebar } from './BotRow'
+import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import type { useBotPreviewFacts } from './BotCollapsedPreview'
 
 type CycleBotEntry = { id: string; bot: Bot; home: { id: string } }
 /** A list entry: a bot's row, or a group's, which is not a stop. */
-type CycleListEntry = ({ kind: 'bot' } & CycleBotEntry) | { kind: 'group' }
+type CycleListEntry = ({ kind: 'bot' } & CycleBotEntry) | { kind: 'group'; id: string }
+type SidebarFacts = ReturnType<typeof useBotPreviewFacts>
+
+function useBotSidebarEntryFacts(
+  entries: readonly { id: string }[],
+  facts: SidebarFacts
+): SidebarFacts {
+  return useMemo(() => {
+    const byEntry = new Map(facts.map((fact) => [botSidebarEntryKey(fact.bot), fact]))
+    return entries.flatMap((entry) => byEntry.get(entry.id) ?? [])
+  }, [facts, entries])
+}
 
 /**
  * Hands the Previous/Next workspace shortcut the Bots rows on screen, in order: one per bot, read
  * at key press so folds, search and reordering apply. Worker lines under a bot are not stops.
  */
-export function useBotsKeyboardCyclePublication(args: {
-  entries: readonly CycleListEntry[]
-  listRef: React.RefObject<HTMLDivElement | null>
-  /** The list is unfolded and has rows. */
-  listShown: boolean
-  onOpenBot: () => void
-}): void {
+export function useBotsKeyboardCyclePublication(
+  args: {
+    entries: readonly CycleListEntry[]
+    listRef: React.RefObject<HTMLDivElement | null>
+    /** The list is unfolded and has rows. */
+    listShown: boolean
+    onOpenBot: () => void
+  },
+  savedFacts: SidebarFacts,
+  searchOpen: boolean
+) {
+  const facts = useBotSidebarEntryFacts(args.entries, savedFacts)
   const [owner] = useState(() => Symbol('bots-keyboard-cycle'))
-  const latest = useRef(args)
+  const latest = useRef({ ...args, facts })
   useEffect(() => {
-    latest.current = args
+    latest.current = { ...args, facts }
   })
   useEffect(() => {
     publishBotsKeyboardCycleEntries(owner, () => readCycleEntries(latest.current))
     return () => clearBotsKeyboardCycleEntries(owner)
   }, [owner])
+  const botDigits = useAppStoreFields(
+    ['sidebarBody', 'settings', 'orcaProfileAuthStatus', 'collapsedGroups'],
+    selectSidebarBotDigits
+  )
+  const modifiers = useShortcutKeyDetails('workspace.selectByIndex').keys.slice(0, -1)
+  const shortcuts = new Map<string, string[]>(
+    botDigits && !searchOpen && modifiers.length
+      ? cycleRows(args.entries)
+          .slice(0, 9)
+          .map((row, index) => [row.owner.entryKey, [...modifiers, String(index + 1)]])
+      : []
+  )
+  return { shortcuts, facts, preview: summarizeBotPreview(facts) }
 }
 
-function readCycleEntries(args: {
-  entries: readonly CycleListEntry[]
-  listRef: React.RefObject<HTMLDivElement | null>
-  listShown: boolean
-  onOpenBot: () => void
-}): BotsKeyboardCycleEntry[] {
-  const list = args.listRef.current
-  const cyclable = botsListIsCyclable({
-    shown: args.listShown,
-    mounted: list !== null,
-    underSearchResults: list?.closest('[data-bot-sidebar-list-under-results]') != null
-  })
-  if (!cyclable || !list) {
-    return []
-  }
-  const rows = planBotsCycleRows(
-    args.entries
+function cycleRows(entries: readonly CycleListEntry[]) {
+  const { getKnownWorktreeById } = useAppStore.getState()
+  return planBotsCycleRows(
+    entries
       .flatMap((entry) => (entry.kind === 'bot' ? [entry] : []))
       .map((entry) => ({
         entryKey: entry.id,
@@ -63,19 +86,37 @@ function readCycleEntries(args: {
         hostId: entry.bot.hostId,
         bot: entry.bot
       }))
+  ).filter((row) => getKnownWorktreeById(row.worktreeId, row.executionHostId) !== undefined)
+}
+
+function readCycleEntries(
+  args: Parameters<typeof useBotsKeyboardCyclePublication>[0] & {
+    facts: SidebarFacts
+  }
+): BotsKeyboardCycleEntry[] {
+  const list = args.listRef.current
+  if (
+    !botsListIsCyclable({
+      shown: args.listShown,
+      mounted: list !== null,
+      underSearchResults: list?.closest('[data-bot-sidebar-list-under-results]') != null
+    })
+  ) {
+    return []
+  }
+  const needsYou = new Set(
+    args.facts
+      .filter((fact) => fact.sortSignal === 'attention')
+      .map((fact) => botSidebarEntryKey(fact.bot))
   )
-  // A home the store doesn't hold (its server away, a shared agent not listed yet) can't open now,
-  // and the row's open reports success before that settles, so it is no stop: neither a press nor a
-  // held key's preview lands on it.
-  const { getKnownWorktreeById } = useAppStore.getState()
-  return rows
-    .filter((row) => getKnownWorktreeById(row.worktreeId, row.executionHostId) !== undefined)
-    .map((row) => ({
-      entryKey: row.owner.entryKey,
-      worktreeId: row.worktreeId,
-      executionHostId: row.executionHostId,
-      open: () => openBotFromSidebar(row.owner.bot, args.onOpenBot)
-    }))
+  return cycleRows(args.entries).map((row) => ({
+    entryKey: row.owner.entryKey,
+    worktreeId: row.worktreeId,
+    executionHostId: row.executionHostId,
+    bot: row.owner.bot,
+    needsYou: needsYou.has(row.owner.entryKey),
+    open: () => openBotFromSidebar(row.owner.bot, args.onOpenBot)
+  }))
 }
 
 /**

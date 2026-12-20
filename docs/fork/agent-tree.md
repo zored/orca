@@ -1,6 +1,6 @@
 # Agent Tree
 
-Open **Agent Tree** from Inbox or with Option+Shift+A on macOS (Alt+Shift+A on Windows and Linux). It opens in the Activity editor area. Click a bot to open its Home chat, or use its chevron to see workspaces, coordinators, sessions and Items. Shift-click a chevron to fold or unfold its descendants too.
+Open **Agent Tree** from Inbox or with Option+Shift+A on macOS (Alt+Shift+A on Windows and Linux). Press the shortcut again to hide it. The tree opens in Activity with the **Last hour** filter selected. Clear that filter to see older sessions. Click a bot to open its Home Chat, or use its chevron to see workspaces, coordinators, sessions and Items. Shift-click a chevron to fold or unfold its descendants too.
 
 Hover a chat or bot name for the latest TLDR. Opening a chat copies its Orca ID. The **Live** label means the host reports a running provider or connected terminal; other chats stay readable. Search can match the TLDR as well as the title, host or provider.
 

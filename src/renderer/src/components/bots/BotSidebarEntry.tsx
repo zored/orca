@@ -68,6 +68,7 @@ export function BotSidebarEntry({
   isActive,
   onOpen,
   drag,
+  shortcutKeys,
   beginRename = false,
   onBeginRenameConsumed,
   alwaysExpanded = false,
@@ -80,6 +81,7 @@ export function BotSidebarEntry({
   isActive: boolean
   onOpen: () => void
   drag?: BotSidebarEntryDrag
+  shortcutKeys?: string[]
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
   alwaysExpanded?: boolean
@@ -149,6 +151,7 @@ export function BotSidebarEntry({
         onOpen={onOpen}
         windowMarkerKey={windowMarkerKey}
         dragHandle={drag !== undefined && !offline}
+        shortcutKeys={shortcutKeys}
         beginRename={beginRename}
         onBeginRenameConsumed={onBeginRenameConsumed}
         selection={selection}

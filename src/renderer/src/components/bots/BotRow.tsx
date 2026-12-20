@@ -67,6 +67,7 @@ type BotRowProps = {
   windowMarkerKey?: string | null
   /** The Bots section's reorder: this row is where a drag starts. */
   dragHandle?: boolean
+  shortcutKeys?: string[]
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
   selection?: BotSidebarRowSelection
@@ -80,6 +81,7 @@ export function BotRow({
   fold = null,
   windowMarkerKey = null,
   dragHandle = false,
+  shortcutKeys,
   beginRename = false,
   onBeginRenameConsumed,
   selection
@@ -148,6 +150,7 @@ export function BotRow({
         dimmed={bot.paused || offline}
         actionsDisabled={offline || shared}
         dragHandle={dragHandle}
+        shortcutKeys={shortcutKeys}
         beginRename={beginRename}
         onBeginRenameConsumed={onBeginRenameConsumed}
         onOpen={open}

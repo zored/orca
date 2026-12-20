@@ -7,6 +7,7 @@ import type { AppState } from '@/store/types'
 import { selectBotsEnabled } from '@/lib/bots-enabled'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { PROJECTS_SECTION_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
   isSidebarCycleOriginCurrent,
@@ -31,6 +32,12 @@ export function selectSidebarBotsShown(
     (state.sidebarBody ?? 'workspaces') !== 'agents' &&
     selectBotsEnabled(state)
   )
+}
+
+export function selectSidebarBotDigits(
+  state: Parameters<typeof selectSidebarBotsShown>[0] & Pick<AppState, 'collapsedGroups'>
+): boolean {
+  return selectSidebarBotsShown(state) && state.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
 }
 
 export function readSidebarCycleOrigin(

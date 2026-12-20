@@ -1,4 +1,5 @@
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { Bot } from '../../../../../../shared/bot-types'
 
 /** A Bots section row the Previous/Next workspace shortcut can land on: a bot's own row. */
 export type BotsKeyboardCycleEntry = {
@@ -7,6 +8,8 @@ export type BotsKeyboardCycleEntry = {
   /** The row's sidebar id (`folder:<id>` for a home), as the active workspace names it. */
   worktreeId: string
   executionHostId: ExecutionHostId
+  bot?: Bot
+  needsYou?: boolean
   /** Opens the row as a click on it does. False when it can't open yet. */
   open: () => boolean
 }

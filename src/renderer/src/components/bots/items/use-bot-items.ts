@@ -42,7 +42,7 @@ export const KEPT_ITEM_LISTS = 8
 const SUMMARY = { summary: true }
 
 /** The list call for a bot (or some of its chats, or one person's), every read a summary. */
-function listCall(
+export function botItemsListCall(
   bot: BotRef,
   chatIds: readonly string[] | null,
   whose: BotItemsWhose
@@ -72,7 +72,7 @@ const itemsRead: BotHostRead<BotItemsRead> = createBotHostRead<BotItemsRead>(
     // The first read after a reopen builds on the kept list, whose deeper pages missed the notices while
     // it was closed: it reads every loaded page again, not only once the first page moves.
     load: (bot, previous, ask, show, live, waiting) =>
-      loadBotItemsList(listCall(bot, null, 'default'), previous, ask, {
+      loadBotItemsList(botItemsListCall(bot, null, 'default'), previous, ask, {
         show,
         live,
         waiting,
@@ -196,7 +196,7 @@ export function useBotChatItems(
     if ((chats === null && whose === 'default') || chats?.length === 0) {
       return
     }
-    const call = listCall({ hostId, id }, chats, whose)
+    const call = botItemsListCall({ hostId, id }, chats, whose)
     const key = scopedReadKey({ hostId, id }, chats, whose)
     let live = true
     let last: BotItemsRead | null =

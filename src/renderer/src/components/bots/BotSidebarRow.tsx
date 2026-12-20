@@ -20,6 +20,7 @@ import { BotBatchContextMenuContent } from './BotBatchContextMenu'
 import { BotSidebarRowMenuContent } from './BotRowContextMenu'
 import type { BotSidebarRowSelection, BotSidebarSelectionEntry } from './use-bot-sidebar-selection'
 import type { UsageLimitStopBadgeTip } from './BotUsageLimitMark'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 
 export type { BotSidebarRowSelection }
 
@@ -48,6 +49,7 @@ export type BotSidebarRowProps = {
   actionsDisabled?: boolean
   /** The Bots section's reorder: this row is where a drag starts. */
   dragHandle?: boolean
+  shortcutKeys?: string[]
   /** Set for a row that folds: whether it is unfolded. */
   expanded?: boolean
   onOpen: (event: { detail: number; target: EventTarget; repeat?: boolean }) => void
@@ -122,6 +124,7 @@ export function BotSidebarRow({
   dimmed = false,
   actionsDisabled = false,
   dragHandle = false,
+  shortcutKeys,
   onOpen,
   onRename,
   beginRename = false,
@@ -266,6 +269,9 @@ export function BotSidebarRow({
                       <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
                         {age}
                       </span>
+                    ) : null}
+                    {shortcutKeys ? (
+                      <ShortcutKeyCombo keys={shortcutKeys} size="compact" className="shrink-0" />
                     ) : null}
                   </div>
                   {line}

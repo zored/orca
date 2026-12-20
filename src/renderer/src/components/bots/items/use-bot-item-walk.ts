@@ -35,7 +35,7 @@ export type BotItemWalkState = {
   /** The last step's page read failed. */
   failed: boolean
   canStep: (direction: 1 | -1) => boolean
-  open: (uid: string) => void
+  open: (uid: string, walk?: BotItemWalk) => void
   step: (direction: 1 | -1) => void
   retry: () => void
   markGone: (uid: string) => void
@@ -73,8 +73,8 @@ export function useBotItemWalk(list: BotItemWalkList, botKey: string): BotItemWa
     setFailed(null)
   }
 
-  const open = (uid: string): void =>
-    settle({ uid, walk: botItemWalkOf(list.groups, list.closedTotal, uid), gone: false })
+  const open = (uid: string, walk = botItemWalkOf(list.groups, list.closedTotal, uid)): void =>
+    settle({ uid, walk, gone: false })
 
   const moved = (from: Open, walk: BotItemWalk, to: string): Open => ({
     uid: to,

@@ -18,6 +18,9 @@ import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-work
 import { registerUnmountedWorkspaceCycleShortcutListener } from './unmounted-workspace-cycle-shortcut'
 import { moveActiveTabToNewWindow } from '@/lib/workspace/ownership/move-active-tab-to-new-window'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
+import { readBotsKeyboardCycleEntries } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
+import { selectSidebarBotDigits } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
+import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 
 export function toggleQuickCommandsMenuFromShortcut(): void {
   window.dispatchEvent(new CustomEvent(TOGGLE_QUICK_COMMANDS_MENU_EVENT))
@@ -61,7 +64,13 @@ export function jumpToWorktreeIndexFromShortcut(index: number): void {
     emitCmdJRowIndexJump(index)
     return
   }
-  if (store.activeView !== 'terminal') {
+  if (store.activeView !== 'terminal' || isModalBackdropShown()) {
+    return
+  }
+  if (selectSidebarBotDigits(store)) {
+    if (readBotsKeyboardCycleEntries()[index]?.open()) {
+      requestScrollToCurrentWorkspaceReveal({ highlight: false })
+    }
     return
   }
   const visibleTargets = getVisibleWorktreeShortcutTargets()

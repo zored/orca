@@ -29,11 +29,21 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
   },
   {
     id: 'view.agentTree',
-    title: 'Open Agent Tree',
+    title: 'Toggle Agent Tree',
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'activity', 'agents', 'tree'],
     defaultBindings: platformBindings(['Alt+Shift+A']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
+  },
+  {
+    id: 'sidebar.botNeedsYou.next',
+    title: 'Next bot that needs you',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'bot', 'needs you', 'attention'],
+    defaultBindings: platformBindings(['Mod+Alt+N']),
     allowInTerminal: true,
     runsInChatPrompt: true
   },

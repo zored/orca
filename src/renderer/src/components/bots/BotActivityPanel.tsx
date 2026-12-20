@@ -5,8 +5,10 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useTranslate } from '@/i18n/use-translate'
+import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
+import type { BotItemCycleView } from '../../../../shared/window-ownership/bot-open-request'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
@@ -53,6 +55,7 @@ import { BotItemsSection } from './items/BotItemsSection'
 import { BotItemsReadFailed } from './items/BotItemsReadFailed'
 import { BotItemPane } from './items/BotItemPane'
 import { hasPendingBotItemOpenRequest, useBotItemOpenRequest } from './items/bot-item-open'
+import { botItemCyclePerson, cycleBotItem } from './items/bot-item-keyboard-cycle'
 import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
 import { useBotItems } from './items/use-bot-items'
 import { useBotItemsSeenMark, useMarkBotItemsOpened } from './items/use-bot-items-seen-mark'
@@ -82,7 +85,7 @@ export default function BotActivityPanel(): React.JSX.Element | null {
   if (!bot) {
     return <ChatWorkersActivity />
   }
-  return <BotActivityForBot key={bot.id} bot={bot} />
+  return <BotActivityForBot key={botRefKey(bot)} bot={bot} />
 }
 
 /** A shared agent shows a teammate their own Activity, read-only: its settings stay its owner's. */
@@ -197,13 +200,18 @@ function BotActivityTab({
     items.landed,
     walk.uid === null && !hasPendingBotItemOpenRequest(bot)
   )
-  const openItem = (uid: string): void => {
+  const openItem = (uid: string, _owner?: string, cycle?: BotItemCycleView): void => {
     setReturnTo(null)
-    walk.open(uid)
+    if (cycle) {
+      setFilterState(cycle.filter)
+      setPicked(botItemCyclePerson(bot, cycle.whose) ?? null)
+    }
+    walk.open(uid, cycle?.walk)
   }
   // A chat's item chip asks for an item: open it here when it is this bot's.
   useBotItemOpenRequest(bot, openItem)
   const back = (): void => {
+    cancelPendingBotThreadOpen()
     const left = walk.close()
     const listed = BOT_ITEM_GROUP_IDS.flatMap((id) => list.groups[id].map((item) => item.uid))
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
@@ -259,6 +267,9 @@ function BotActivityTab({
         walk={walk}
         offline={offline}
         onBack={back}
+        onBoundary={(direction) => {
+          void cycleBotItem(bot, uid, direction, filter, botItemsWhoseOfPick(pick, bot))
+        }}
       />
     )
   }

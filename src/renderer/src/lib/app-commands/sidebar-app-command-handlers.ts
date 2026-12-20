@@ -1,4 +1,6 @@
-import { openAgentTree } from '@/components/activity/agent-tree/agent-tree-tab'
+import { toggleAgentTree } from '@/components/activity/agent-tree/agent-tree-tab'
+import { readBotsKeyboardCycleEntries } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
+import { readSidebarCycleOrigin } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
 import { toggleInboxSidebarFocus } from '@/components/activity/inbox/inbox-sidebar-focus'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
@@ -58,7 +60,33 @@ export function createSidebarAppCommandHandlers({
       () =>
         !creationLayoutActive &&
         modalOutsidePalette() === 'none' &&
-        claim('view.agentTree', openAgentTree)
+        claim('view.agentTree', toggleAgentTree)
+    ],
+    [
+      'sidebar.botNeedsYou.next',
+      () => {
+        if (creationLayoutActive || modalOutsidePalette() !== 'none') {
+          return false
+        }
+        const entries = readBotsKeyboardCycleEntries()
+        const origin = readSidebarCycleOrigin(useAppStore.getState())
+        const index = entries.findIndex(
+          (entry) =>
+            entry.worktreeId === origin.worktreeId &&
+            (!origin.executionHostId || entry.executionHostId === origin.executionHostId)
+        )
+        const next = [...entries.slice(index + 1), ...entries.slice(0, Math.max(0, index))].find(
+          (entry) => entry.needsYou
+        )
+        return Boolean(
+          next &&
+          claim('sidebar.botNeedsYou.next', () => {
+            if (next.open()) {
+              requestScrollToCurrentWorkspaceReveal({ highlight: false })
+            }
+          })
+        )
+      }
     ],
     [
       'sidebar.inbox.focus',

@@ -29,7 +29,9 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.sidebarRevealCurrent', 'Reveal Current in Sidebar'),
   'sidebar.activity.toggle': () =>
     translate('keybindings.title.sidebarActivityToggle', 'Toggle Activity in Sidebar'),
-  'view.agentTree': () => translate('keybindings.title.agentTree', 'Open Agent Tree'),
+  'view.agentTree': () => translate('keybindings.title.toggleAgentTree', 'Toggle Agent Tree'),
+  'sidebar.botNeedsYou.next': () =>
+    translate('keybindings.title.nextBotNeedsYou', 'Next bot that needs you'),
   'sidebar.inbox.focus': () => translate('keybindings.title.sidebarInboxFocus', 'Focus Inbox'),
   'worktree.navigateUp': () =>
     translate('keybindings.title.worktreeNavigateUp', 'Previous worktree'),

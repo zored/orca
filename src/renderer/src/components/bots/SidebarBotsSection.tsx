@@ -37,10 +37,7 @@ import {
   LazyNewBotDialog
 } from './lazy-bot-dialogs'
 import { useBotPreviewFacts } from './BotCollapsedPreview'
-import {
-  botPreviewSignal,
-  summarizeBotPreview
-} from '../../../../shared/bots/bot-collapsed-preview'
+import { botPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
 import { BotSidebarSearchHost } from './BotSidebarSearch'
 import { useBotCollapseAll } from './use-bot-collapse-all'
 import { useBotSidebarSearch } from './use-bot-sidebar-search'
@@ -210,20 +207,19 @@ export function SidebarBotsSection({
     setNewMenuOpen(false)
   }
   const collapseAll = useBotCollapseAll(entries, savedEntries)
-  const facts = useMemo(() => {
-    const factById = new Map(savedFacts.map((fact) => [botSidebarEntryKey(fact.bot), fact]))
-    return entries.flatMap((entry) => factById.get(entry.id) ?? [])
-  }, [savedFacts, entries])
-  const preview = summarizeBotPreview(facts)
   // Bots reorder through the project-group header drag: one root bucket, each bot's order saved on its host.
   const drag = useBotSidebarReorder(entries, listRef, draggable)
 
   const listShown = !collapsed && entries.length > 0
   const singleBotExpanded =
     windowScoped && savedEntries.length === 1 && unresolvedClaims.length === 0
-  const reveal = useBotsSidebarReveal(listRef, listShown, savedEntries, search.endForReveal)
+  const reveal = useBotsSidebarReveal(listRef, listShown, savedEntries, endForReveal)
   // Previous/Next workspace reaches the bot rows on screen, and a held key previews them as in Projects.
-  useBotsKeyboardCyclePublication({ entries, listRef, listShown, onOpenBot })
+  const { shortcuts, facts, preview } = useBotsKeyboardCyclePublication(
+    { entries, listRef, listShown, onOpenBot },
+    savedFacts,
+    searchOpen
+  )
   const { keyboardPreview, isActiveHome } = useBotsActiveHome(activeBotMatchWorkspaceId, entries)
   const handleRenameEntry = useCallback(
     (entryKey: string) => {
@@ -375,6 +371,7 @@ export function SidebarBotsSection({
                           isActive={isActiveHome(entry.bot, entry.home.id)}
                           onOpen={onOpenBot}
                           drag={entryDrag}
+                          shortcutKeys={shortcuts.get(entry.id)}
                           alwaysExpanded={singleBotExpanded}
                           ignoreSleepingWorkers={tabScoped}
                           onShortcutWorkersChange={onShortcutWorkersChange}

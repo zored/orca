@@ -34,6 +34,7 @@ export type KeybindingActionId =
   | 'sidebar.revealCurrent'
   | 'sidebar.activity.toggle'
   | 'sidebar.inbox.focus'
+  | 'sidebar.botNeedsYou.next'
   | 'view.agentTree'
   | 'worktree.navigateUp'
   | 'worktree.navigateDown'

@@ -69,6 +69,8 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
+- [Bot navigation shortcuts](docs/fork/bot-navigation.md) open numbered bots while Projects is folded and find the next bot that needs attention.
+- [Agent Tree](docs/fork/agent-tree.md) toggles from the keyboard and opens with the Last hour filter.
 - [OpenCode with OpenAI](docs/fork/opencode-openai-api.md) adds a macOS API-key lane for native chats and workers.
 
 ### `v1.4.312` upstream merge

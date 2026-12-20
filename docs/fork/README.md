@@ -17,6 +17,8 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [OpenCode with OpenAI](opencode-openai-api.md) covers the macOS Keychain relay and native Chat workers.
 
+[Bot navigation shortcuts](bot-navigation.md) covers the Bots and Projects keyboard routing.
+
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
 [Nested Source Control](nested-source-control.md) covers unregistered checkouts in folder workspaces.

@@ -107,8 +107,9 @@ export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void
       return
     case 'item':
       runFromOwnerRouting(() => {
-        openBotHome(bot)
-        openBotItem(bot, target.uid)
+        if (openBotHome(bot)) {
+          openBotItem(bot, target.uid, undefined, target.cycle)
+        }
       })
       return
     case 'itemNumber': {
