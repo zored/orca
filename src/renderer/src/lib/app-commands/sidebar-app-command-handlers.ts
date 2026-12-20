@@ -59,7 +59,12 @@ export function createSidebarAppCommandHandlers({
         !creationLayoutActive &&
         claim('sidebar.activity.toggle', () => {
           const store = useAppStore.getState()
-          if (showWorkspaceListThen(useAppStore, () => store.setSidebarBody('agents'))) {
+          if (
+            showWorkspaceListThen(
+              { getState: useAppStore.getState, setState: useAppStore.setState },
+              () => store.setSidebarBody('agents')
+            )
+          ) {
             return
           }
           store.setSidebarBody(

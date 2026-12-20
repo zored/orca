@@ -3,7 +3,8 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { resolveNotificationTabOwner } from '@/attention/notification-subject-owner'
@@ -24,8 +25,16 @@ export function CoordinatorWorkerNotificationMenuItem({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const paneKey = chatPaneKey(sessionId)
-  const dispatchId = useAppStore((state) =>
-    coordinatorWorkerDispatchId(canonicalOrchestrationForRow(state, paneKey))
+  const dispatchId = useAppStoreFields(
+    [
+      ...workspaceOwnerKeys,
+      'unifiedTabsByWorktree',
+      'tabsByWorktree',
+      'ptyIdsByTabId',
+      'runtimeAgentOrchestrationByPaneKey',
+      'remoteAgentOrchestrationByHost'
+    ],
+    (state) => coordinatorWorkerDispatchId(canonicalOrchestrationForRow(state, paneKey))
   )
   const notifications = useAppStoreKey('settings', (settings) => settings?.notifications)
   if (!dispatchId || !notifications || notifications.muteCoordinatorWorkers === false) {

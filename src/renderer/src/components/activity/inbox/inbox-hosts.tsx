@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { subscribeAppStoreKeys, useAppStoreKey } from '@/store/use-app-store-keys'
+import { SEAM_TAB_MAP_FIELDS } from '@/store/workspace-layout/seam-record-fields'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
@@ -320,14 +321,9 @@ function followInboxHost(source: InboxSource, report: (read: InboxHostRead) => v
   const stopReconnect =
     source.target.kind === 'environment'
       ? subscribeRuntimeHostContactRegained(source.target.environmentId, restart)
-      : useAppStore.subscribe((state, previous) => {
-          if (
-            state.tabsByWorktree !== previous.tabsByWorktree ||
-            state.agentStatusByPaneKey !== previous.agentStatusByPaneKey
-          ) {
-            scheduleRead()
-          }
-        })
+      : subscribeAppStoreKeys([SEAM_TAB_MAP_FIELDS[0], 'agentStatusByPaneKey'], () =>
+          scheduleRead()
+        )
   return () => {
     stopped = true
     clearTimeout(timer)
