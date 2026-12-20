@@ -94,6 +94,7 @@ export function createLocalWorkerStartDispatch(
     baseBranch: params.baseBranch ?? null,
     terminal: params.terminal ?? null,
     agent: agent ?? null,
+    ...(params.contextProfile ? { contextProfile: params.contextProfile } : {}),
     // Mail from a reuse start that never binds still names the agent already running there.
     launch: params.terminal
       ? reusedWorkerLaunchReceipt(

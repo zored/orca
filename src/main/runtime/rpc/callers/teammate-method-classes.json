@@ -1220,6 +1220,7 @@
     "project.checkSecretsReadiness",
     "project.deleteSecretBinding",
     "project.list",
+    "project.instructions.set",
     "project.listSecretBindings",
     "project.readInlineIcons",
     "project.setSecretBinding",

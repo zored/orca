@@ -168,6 +168,10 @@ orca environment update --environment <host> --force
 
 [Legacy Codex (API key)](docs/fork/codex-api.md) covers retained history after launcher removal.
 
+[Project rules](docs/fork/project-instructions.md) covers rules file settings on the project host.
+
+[Worker context profiles](docs/fork/worker-context.md) covers compact briefs and the offline comparison.
+
 ### Agent presets in the new-tab menu
 
 A plugin can put its own group of agent presets at the top of the `+` new-tab menu, above Claude,

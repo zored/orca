@@ -1,15 +1,13 @@
+import { requireFederatedWorkerStartCapabilities } from './federated-worker-start-capabilities'
 import type { FederatedWorkerStartRequest } from './federated-worker-start-request'
 import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
-  ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
   ORCHESTRATION_FEDERATION_CONTROL_MAIL_PROTOCOL_VERSION,
   ORCHESTRATION_FEDERATION_CONTROL_MAIL_RUNTIME_CAPABILITY,
   ORCHESTRATION_FEDERATION_LIFECYCLE_SETTLEMENT_PROTOCOL_VERSION,
   ORCHESTRATION_FEDERATION_LIFECYCLE_SETTLEMENT_RUNTIME_CAPABILITY,
-  ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY,
   ORCHESTRATION_WORKER_TURN_STOP_REPORTS_RUNTIME_CAPABILITY
 } from '../../../../shared/orchestration/orchestration-runtime-capabilities'
-import { orchestrationMigrationData } from '../../../../shared/orchestration/orchestration-rpc-contract'
 import { OrchestrationError } from '../orchestration-error'
 import {
   assertWorkerLaunchPreferencesCreateTerminal,
@@ -80,19 +78,7 @@ export async function startFederatedWorker(args: FederatedWorkerStartRequest): P
     undefined,
     pairingFence
   )) as RuntimeStatus
-  if (!status.capabilities?.includes(ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY)) {
-    throw new OrchestrationError(
-      'orchestration_migration_required',
-      `Connected server ${server.name} does not support the current orchestration contract. No effects were applied.`,
-      orchestrationMigrationData('runtime_capability_missing')
-    )
-  }
-  if (!status.capabilities?.includes(ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY)) {
-    throw new OrchestrationError(
-      'capability_unsupported',
-      `Connected server ${server.name} does not support orchestration federation.`
-    )
-  }
+  requireFederatedWorkerStartCapabilities(status.capabilities, server.name, params.contextProfile)
   const launchPlan = resolveFederatedWorkerLaunchPreferences({
     params,
     createsWorktree,
@@ -143,6 +129,7 @@ export async function startFederatedWorker(args: FederatedWorkerStartRequest): P
       baseBranch: params.baseBranch ?? null,
       terminal: params.terminal ?? null,
       agent: params.agent ?? null,
+      ...(params.contextProfile ? { contextProfile: params.contextProfile } : {}),
       launch: requestedLaunch,
       timeoutMs: budgets.readinessTimeoutMs,
       setup: setupDecision,
@@ -211,6 +198,7 @@ export async function startFederatedWorker(args: FederatedWorkerStartRequest): P
             agent: params.agent,
             model,
             effort,
+            ...(params.contextProfile ? { contextProfile: params.contextProfile } : {}),
             timeoutMs: budgets.readinessTimeoutMs,
             devMode: params.devMode
           },

@@ -1,8 +1,7 @@
+import { buildFederatedWorkerPreamble } from './federated-worker-preamble'
 import type { RuntimeTerminalCreate } from '../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 import { waitForWorkerAgentReady } from '../../terminal/wait/launched-agent-composer-readiness'
 import { agentStartupBlockedMessage } from '../../terminal/wait/agent-startup-blocked-message'
-import { buildDispatchPreamble } from '../workers/launch/worker-dispatch-preamble'
-import { resolveDeliveryDispatchCliTarget } from '../workers/launch/orchestration-cli-command'
 import { sendAgentTurn } from '../turn-delivery/send-agent-turn'
 import { createWorkerBriefWriteGuard } from '../../terminal/wait/launched-agent-write-guard'
 import { OrchestrationError } from '../orchestration-error'
@@ -248,21 +247,13 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
           turn: {
             purpose: 'dispatch-preamble',
             operationId: orchestrationMutation.requestId,
-            body: buildDispatchPreamble({
-              taskId: params.taskId,
-              dispatchId: params.dispatchId,
-              taskSpec: params.taskSpec,
-              coordinatorHandle: 'Run home (relayed by Orca)',
-              workerHandle: terminalHandle,
-              devMode: params.devMode,
-              // Enforce the execution host's nesting cap using its own setting.
-              canDispatchSubWorkers: (params.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
-              subWorkersInOwnRun: true,
-              ...(await resolveDeliveryDispatchCliTarget(runtime, terminalHandle, {
-                recheckLiveForeground: Boolean(params.terminal),
-                fallbackAgent: params.terminal ? null : agent
-              }))
-            })
+            body: await buildFederatedWorkerPreamble(
+              runtime,
+              params,
+              worktree,
+              terminalHandle,
+              agent
+            )
           }
         }).finally(() => briefGuard?.dispose())
         effects.push({

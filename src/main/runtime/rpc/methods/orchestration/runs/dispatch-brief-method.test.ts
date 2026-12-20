@@ -59,7 +59,7 @@ describe('orchestration.brief RPC and CLI command', () => {
     }
   })
 
-  function setupFixture() {
+  function setupFixture(contextProfile?: 'compact') {
     const db = new OrchestrationDb(':memory:')
     openDbs.push(db)
     const runtime = new OrcaRuntimeService(null)
@@ -76,6 +76,7 @@ describe('orchestration.brief RPC and CLI command', () => {
       taskRunId: run.id,
       startOptions: {
         agent: 'codex',
+        ...(contextProfile ? { contextProfile } : {}),
         launch: { effective: { model: 'gpt-5.2-codex', effort: 'high' } }
       },
       runtimeEpoch: 'epoch_1'
@@ -110,6 +111,27 @@ describe('orchestration.brief RPC and CLI command', () => {
     })
     return { db, runtime, run, task, dispatch }
   }
+
+  it('reconstructs the persisted compact brief with the same rules and task after a reload', async () => {
+    const { db, runtime, task, dispatch } = setupFixture('compact')
+    db.recordDispatchBriefContext(dispatch.id, {
+      projectInstructions: '=== PROJECT RULES ===\nKeep all fixtures offline.'
+    })
+    const result = await callBrief(
+      { dispatch: dispatch.id },
+      {
+        runtime,
+        orchestrationCompatibilityEvidence: {
+          terminalHandle: 'term_worker',
+          paneKey: 'tab_w:leaf_w'
+        }
+      }
+    )
+    expect(result.preamble).toContain('orca skills get orchestration')
+    expect(result.preamble).toContain('Keep all fixtures offline.')
+    expect(result.preamble).toContain(`--task-id ${task.id} --dispatch-id ${dispatch.id}`)
+    expect(result.preamble.endsWith(`=== TASK ===\n${task.spec}`)).toBe(true)
+  })
 
   it('prints the exact same text the old path pasted and stamps brief_fetched_at for the assigned worker', async () => {
     const { db, runtime, task, dispatch } = setupFixture()

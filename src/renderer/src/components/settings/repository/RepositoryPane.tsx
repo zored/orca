@@ -243,6 +243,7 @@ export function RepositoryPane({
       key={`project-config:${selectedHostId}:${repo.id}`}
       repo={repo}
       project={project}
+      selectedHostId={selectedHostId}
       yamlHooks={yamlHooks}
       updateProject={updateProject}
       forceVisible={forceFullPaneForRepoMatch}

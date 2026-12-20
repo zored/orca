@@ -10,6 +10,17 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
     examples: ['orca project list', 'orca project list --json']
   },
   {
+    path: ['project', 'instructions', 'set'],
+    summary: 'Set or clear the project’s rules file on its host',
+    usage:
+      'orca project instructions set --project <name-or-id> (--path <relative-path> | --clear) [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'project', 'path', 'clear'],
+    booleanFlags: ['clear'],
+    notes: [
+      'Use --environment to edit a paired host. The path is relative to the project root on that host.'
+    ]
+  },
+  {
     path: ['project', 'setups'],
     summary: 'List project host setups',
     usage: 'orca project setups [--project <id>] [--host <host>] [--json]',

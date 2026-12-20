@@ -23,6 +23,10 @@ Use this map when merging a new [stablyai/orca](https://github.com/stablyai/orca
 
 [Bot chats](bot-chats.md) covers quick launch, Home replacement and headless close.
 
+[Project rules](project-instructions.md) covers setting a project rules file on its host.
+
+[Worker context profiles](worker-context.md) covers compact briefs and the offline comparison.
+
 [Agent Tree](agent-tree.md) covers the live workspace and session view opened from Inbox.
 
 [Nested Source Control](nested-source-control.md) covers unregistered checkouts in folder workspaces.

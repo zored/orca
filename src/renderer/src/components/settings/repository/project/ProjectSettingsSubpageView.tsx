@@ -38,6 +38,7 @@ import {
   type SecretProviderDialogKind
 } from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
+import { ProjectInstructionsSection } from './ProjectInstructionsSection'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
 
 type ProjectSettingsSubpageViewProps = {
@@ -119,6 +120,13 @@ export function ProjectSettingsSubpageView(
             searchEntry={props.sidebarVisibilityEntry}
             forceVisible
           />
+          {project && updateProject ? (
+            <ProjectInstructionsSection
+              key={`${project.id}:${selectedHostId}:${project.config?.instructionsPath ?? ''}`}
+              project={project}
+              hostId={selectedHostId}
+            />
+          ) : null}
         </>
       )
       break

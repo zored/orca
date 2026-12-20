@@ -50,6 +50,7 @@ import {
 } from '../../../../../orchestration/workers/launch/worker-start-card'
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty, type WorkerFollowUp } from '../follow-up/worker-follow-up-placement'
+import { readWorkerProjectRules } from '../../../../../orchestration/workers/launch/worker-project-instructions'
 
 export async function startLocalWorker(args: {
   params: WorkerStartInput
@@ -107,10 +108,9 @@ export async function startLocalWorker(args: {
   const creationTarget = createsWorktree
     ? await creationTargetFor(coordinatorWorktreeId)
     : undefined
-  let resolvedWorktree: { id: string; repoId: string } | undefined =
-    await refuseUnmatchedWorkerSelector(targetLabel, () =>
-      resolveExistingWorkerWorkspace(runtime, creationTarget, existingWorktree)
-    )
+  const resolvedWorktree = await refuseUnmatchedWorkerSelector(targetLabel, () =>
+    resolveExistingWorkerWorkspace(runtime, creationTarget, existingWorktree)
+  )
   if (terminal) {
     await assertExplicitWorkerUsable({
       runtime,
@@ -136,13 +136,15 @@ export async function startLocalWorker(args: {
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
+  const repoSelector = creationTarget?.repoSelector
+  const projectInstructions = await readWorkerProjectRules(runtime, resolvedWorktree, repoSelector)
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,
     createsWorktree,
     mode,
     resolvedWorktreeId: resolvedWorktree?.id,
-    repoSelector: creationTarget?.repoSelector,
+    repoSelector,
     agent,
     launchReceipt: launch.receipt
   })
@@ -181,6 +183,7 @@ export async function startLocalWorker(args: {
     })
   }
   try {
+    db.recordDispatchBriefContext(started.dispatch.id, { projectInstructions })
     placed = await placeWorkerAgent({
       runtime,
       db,

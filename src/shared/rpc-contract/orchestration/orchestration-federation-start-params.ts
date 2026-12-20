@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-param-primitives'
-import { OptionalWorkerLaunchPreference } from './orchestration-worker-start-params'
+import {
+  OptionalWorkerLaunchPreference,
+  WorkerContextProfileSchema
+} from './orchestration-worker-start-params'
 import {
   CrossStoreParentRefSchema,
   WorkspaceBotOwnerSchema
@@ -30,6 +33,7 @@ export const FederationAttachStartParams = lazyZodSchema(() =>
     agent: OptionalString,
     model: OptionalWorkerLaunchPreference,
     effort: OptionalWorkerLaunchPreference,
+    contextProfile: WorkerContextProfileSchema.optional(),
     timeoutMs: OptionalFiniteNumber,
     devMode: z.boolean().optional(),
     /** The coordinator's workspace, for `--on <server> --worktree new-child`; sent only to servers

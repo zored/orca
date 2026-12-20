@@ -88,8 +88,7 @@ export function buildStoredDispatchBriefPreamble(args: {
         briefContext?.coordinatorHandle ?? dispatch.creator_handle ?? 'coordinator',
         db
       )
-  const raw =
-    args.fallbackAgent == null ? db.getWorkerDispatch(dispatch.id)?.start_options : undefined
+  const raw = db.getWorkerDispatch(dispatch.id)?.start_options
   const options = raw ? workerStartOptions(raw) : undefined
   const fallbackAgent =
     args.fallbackAgent ?? (typeof options?.agent === 'string' ? options.agent.trim() || null : null)
@@ -104,7 +103,9 @@ export function buildStoredDispatchBriefPreamble(args: {
       ? { ...resolvedCliTarget, runsInAntigravity: briefContext.runsInAntigravity }
       : resolvedCliTarget
   const preamble = buildDispatchPreamble({
-    configured: workerSettings(options)?.configured,
+    configured: args.fallbackAgent == null ? workerSettings(options)?.configured : undefined,
+    contextProfile: options?.contextProfile === 'compact' ? 'compact' : undefined,
+    projectInstructions: briefContext?.projectInstructions,
     canDispatchSubWorkers: dispatch.depth < runtime.getNestedWorkerMaxDepth(),
     taskId: task.id,
     dispatchId: dispatch.id,

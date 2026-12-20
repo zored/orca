@@ -115,6 +115,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Projects:',
   '  project list              List durable projects known to Orca',
+  '  project instructions set Set the project rules file on its host',
   '  project setups            List project host setups',
   '  project setup-existing-folder Make a project available on a host by importing an existing folder',
   '  project setup-clone       Make a project available on a host by cloning a repository',

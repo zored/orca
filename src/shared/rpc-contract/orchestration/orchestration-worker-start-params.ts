@@ -15,6 +15,9 @@ export const OptionalWorkerLaunchPreference = lazyZodSchema(() =>
     .optional()
 )
 
+export const WorkerContextProfileSchema = lazyZodSchema(() => z.enum(['full', 'compact']))
+export type WorkerContextProfile = z.infer<typeof WorkerContextProfileSchema>
+
 export const WorkerStartParams = lazyZodSchema(() =>
   z
     .object({
@@ -37,6 +40,7 @@ export const WorkerStartParams = lazyZodSchema(() =>
       agent: OptionalString,
       model: OptionalWorkerLaunchPreference,
       effort: OptionalWorkerLaunchPreference,
+      contextProfile: WorkerContextProfileSchema.optional(),
       retryOf: OptionalString,
       timeoutMs: OptionalFiniteNumber,
       devMode: z.boolean().optional(),

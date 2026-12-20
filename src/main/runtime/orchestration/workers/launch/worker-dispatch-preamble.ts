@@ -5,6 +5,7 @@ import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/age
 import { ORCA_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
+import type { WorkerContextProfile } from '../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 
 export type PreambleParams = {
   configured?: WorkerSelection
@@ -12,6 +13,8 @@ export type PreambleParams = {
   // Dispatch ids fence completion authority across retries of one Task.
   dispatchId: string
   taskSpec: string
+  contextProfile?: WorkerContextProfile
+  projectInstructions?: string
   /** A terminal handle, or a session's `orca_session_id:<id>`; a terminal handle is not printed. */
   coordinatorHandle: string
   /** The paired Orca's name when it coordinates this worker's Run from another computer. */
@@ -127,6 +130,31 @@ export function buildDispatchPreamble(params: PreambleParams): string {
     workerKind: params.workerKind ?? 'prompt-returning-agent',
     chat
   })
+  const drift =
+    params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
+  const task = `${params.projectInstructions ? `\n\n${params.projectInstructions}` : ''}\n\n=== TASK ===\n${params.taskSpec}`
+  if (params.contextProfile === 'compact') {
+    return `You are working inside Orca, a multi-agent IDE. You are a dispatched worker.
+${dispatchIdentityLines(params)}
+
+The coordinator cannot see this ${surface}. Use Orca mail. Unthreaded status to your coordinator is recorded without waking it. Use task-update --note for progress. ${AGENT_MAIL_ANSWER_RULE}
+Do only this task. Start helpers only if the task asks and dispatch is allowed. Terminals you open close with this worker unless you pass --keep-open for the user.
+${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}
+=== CLI COMMANDS ===
+
+${antigravitySandboxLine(cli, params.runsInAntigravity)}\`\`\`sh
+${checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.workerHandle })}  # Ask, then end the turn so Orca can wake you. Do not use a local question prompt.
+  ${cli} orchestration ask --from ${params.workerHandle} --question "<your question>"
+  ${cli} orchestration send --from ${params.workerHandle} --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id ${params.taskId} --dispatch-id ${params.dispatchId}
+  ${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject "<short status>" --body "<what you did. what you found. what is left.>" --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
+\`\`\`
+
+Send worker_done once and wait for confirmation. Use --outcome failed only if you could not finish the task. A finished check can succeed with findings. Send worker_done now if only CI or review is pending and name what is pending.
+${params.canDispatchSubWorkers ? `Helpers: wait for every helper to settle and name any that failed.${params.subWorkersInOwnRun ? ' Helpers must be in your own Run.' : ''}\n` : ''}
+Help on demand: \`${cli} orchestration --help\` and \`${cli} skills get orchestration\`.
+
+${postDoneInstructions}${drift}${task}`
+  }
 
   // Use one-line recipes across POSIX/PowerShell/cmd; fence comments and use plain reasons to avoid misleading Chat rendering (STA-8200).
   const header = `You are working inside Orca, a multi-agent IDE. You are a dispatched worker.
@@ -164,20 +192,13 @@ ${checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.wo
 
 ${postDoneInstructions}`
 
-  // Show real drift even below refusal threshold so workers notice stale artifacts early.
-  const drift =
-    params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
-
   const subDispatch = params.canDispatchSubWorkers
     ? params.subWorkersInOwnRun
       ? buildOwnRunSubDispatchSection(cli)
       : buildSubDispatchSection(cli, params.workerHandle)
     : ''
 
-  return `${header}${drift}${subDispatch}
-
-=== TASK ===
-${params.taskSpec}`
+  return `${header}${drift}${subDispatch}${task}`
 }
 
 export type DispatchPreambleSendOptions = Pick<

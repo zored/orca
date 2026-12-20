@@ -176,12 +176,24 @@ function isLocalMemberSource(member: { sourcePath?: string; sourceHostId?: strin
   )
 }
 
-async function readBoundedProjectInstructions(
+export function projectInstructionRoot(
+  project: Project,
+  store: BotProjectRuntimeEnvStore | undefined
+): string | null {
+  return (
+    collectProjectLocalRepos(project, store)[0]?.path ??
+    project.members?.find(isLocalMemberSource)?.sourcePath ??
+    null
+  )
+}
+
+export async function readBoundedProjectInstructions(
   primaryRootPath: string,
-  instructionsPath: string
+  instructionsPath: string,
+  options: { requireComplete?: true } = {}
 ): Promise<string | null> {
   const trimmed = instructionsPath.trim()
-  if (!trimmed || path.isAbsolute(trimmed)) {
+  if (!trimmed || path.isAbsolute(trimmed) || path.win32.isAbsolute(trimmed)) {
     return null
   }
   const canonicalRoot = await fs.realpath(primaryRootPath).catch(() => null)
@@ -202,8 +214,12 @@ async function readBoundedProjectInstructions(
     return null
   }
   try {
-    const buffer = Buffer.allocUnsafe(MAX_PROJECT_INSTRUCTIONS_BYTES)
-    const { bytesRead } = await fh.read(buffer, 0, MAX_PROJECT_INSTRUCTIONS_BYTES, 0)
+    const limit = MAX_PROJECT_INSTRUCTIONS_BYTES + Number(Boolean(options.requireComplete))
+    const buffer = Buffer.allocUnsafe(limit)
+    const { bytesRead } = await fh.read(buffer, 0, limit, 0)
+    if (bytesRead > MAX_PROJECT_INSTRUCTIONS_BYTES) {
+      return null
+    }
     const text = buffer.subarray(0, bytesRead).toString('utf8').trim()
     return text.length > 0 ? text : null
   } catch {
@@ -254,10 +270,7 @@ export async function buildBotBoundProjectInstructions(
   }
 
   const instructionsPath = project.config?.instructionsPath?.trim()
-  const primaryRoot =
-    localRepos[0]?.path ??
-    project.members?.find((member) => isLocalMemberSource(member))?.sourcePath ??
-    null
+  const primaryRoot = projectInstructionRoot(project, store)
   if (instructionsPath && primaryRoot) {
     const content = await readBoundedProjectInstructions(primaryRoot, instructionsPath)
     if (content) {

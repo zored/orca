@@ -1,14 +1,17 @@
 import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { ProjectMembersSection } from './ProjectMembersSection'
 import { ProjectEnvVarsSection } from './ProjectEnvVarsSection'
 import { ProjectSecretConnectorsSection } from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
+import { ProjectInstructionsSection } from './ProjectInstructionsSection'
 
 type ProjectConfigurationSectionsProps = {
   repo: Repo
   project: Project | null
+  selectedHostId: ExecutionHostId
   yamlHooks: OrcaHooks | null
   updateProject?: (
     projectId: string,
@@ -20,6 +23,7 @@ type ProjectConfigurationSectionsProps = {
 export function ProjectConfigurationSections({
   repo,
   project,
+  selectedHostId,
   yamlHooks,
   updateProject,
   forceVisible = false
@@ -29,6 +33,11 @@ export function ProjectConfigurationSections({
   }
   return (
     <>
+      <ProjectInstructionsSection
+        key={`${project.id}:${selectedHostId}:${project.config?.instructionsPath ?? ''}`}
+        project={project}
+        hostId={selectedHostId}
+      />
       <ProjectMembersSection
         repo={repo}
         project={project}

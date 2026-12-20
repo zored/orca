@@ -1,10 +1,11 @@
-import { defineMethod } from '../../core'
+import { defineMethod, InvalidArgumentError, notShared } from '../../core'
 import { ownerOnly } from '../bots-caller-gates'
 import { refuseWindowsDriveGitMembers } from '../../../repositories/windows-drive-folder-exemption'
 import { projectRepoResultVisibilityForClient } from '../../workspace-client-views/repo-visibility-projection'
 import { getHostProjectSecretBindingStore } from '../../../../credentials/project-secrets/host-project-secret-binding-store'
 import {
   ProjectList,
+  ProjectInstructionsSet,
   ProjectReadInlineIcons,
   ProjectHostSetupClone,
   ProjectHostSetupCreate,
@@ -21,6 +22,10 @@ import {
   projectCatalogIcons,
   readCatalogIcons
 } from '../../workspace-client-views/deferred-catalog-icons'
+import {
+  projectInstructionRoot,
+  readBoundedProjectInstructions
+} from '../../../../bots/bot-project-session-context'
 
 export const PROJECT_RUNTIME_METHODS = [
   defineMethod({
@@ -44,6 +49,47 @@ export const PROJECT_RUNTIME_METHODS = [
     params: ProjectReadInlineIcons,
     handler: ({ ids }, { runtime }) =>
       readCatalogIcons([...runtime.listVisibleRepos(), ...runtime.listProjects()], ids)
+  }),
+  defineMethod({
+    name: 'project.instructions.set',
+    ...notShared('settings-write'),
+    params: ProjectInstructionsSet,
+    handler: async ({ projectId, path }, { runtime, callerScope, plugin }) => {
+      if (plugin || callerScope?.kind === 'bot-share' || callerScope?.kind === 'mobile') {
+        throw new InvalidArgumentError('Only the project owner can edit the rules file path.')
+      }
+      const findProject = () => {
+        const project = runtime.listProjects().find((entry) => entry.id === projectId)
+        if (!project) {
+          throw new InvalidArgumentError(`No project with id ${projectId} on this host.`)
+        }
+        return project
+      }
+      if (path !== null) {
+        const store = runtime.requireStore()
+        const root = projectInstructionRoot(findProject(), store)
+        if (!root) {
+          throw new InvalidArgumentError(
+            'This project has no rules file root on the selected host.'
+          )
+        }
+        if (!(await readBoundedProjectInstructions(root, path, { requireComplete: true }))) {
+          throw new InvalidArgumentError(
+            `Cannot read a non-empty rules file of at most 32 KiB at "${path}" inside the project root on this host.`
+          )
+        }
+        if (projectInstructionRoot(findProject(), store) !== root) {
+          throw new InvalidArgumentError(
+            'The project root changed. Save the rules file path again.'
+          )
+        }
+      }
+      const { instructionsPath: _previous, ...config } = findProject().config ?? {}
+      const project = runtime.updateProject(projectId, {
+        config: path === null ? config : { ...config, instructionsPath: path }
+      })
+      return { project }
+    }
   }),
   defineMethod({
     name: 'project.update',

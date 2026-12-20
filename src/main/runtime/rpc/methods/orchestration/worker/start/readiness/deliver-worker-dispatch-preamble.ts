@@ -30,6 +30,8 @@ import type { AgentMessageSource } from '../../../../../../../../shared/agent-se
 import type { WorkerTurnStartObservation } from './worker-start-turn-observation'
 import { STRUCTURED_AGENT_SESSION_STARTUP_CEILING_MS } from '../../../../../../../native-chat/agent-session-wire/startup/structured-agent-session-startup-attempt-contract'
 import type { createStructuredWorkerSessionForWorktree } from '../placement/worker-placement-topology'
+import { workerStartOptions } from '../../../../../../orchestration/workers/launch/worker-launch-observation'
+import { parseDispatchBriefContext } from '../../../../../../orchestration/db/dispatch-context/dispatch-brief'
 
 type StructuredSession = Awaited<ReturnType<typeof createStructuredWorkerSessionForWorktree>> | null
 
@@ -67,8 +69,13 @@ export async function deliverWorkerDispatchPreamble(args: {
     recheckLiveForeground: !chat && !structuredSession && !args.launchedAgent,
     fallbackAgent: args.launchedAgent ?? args.structuredSession?.identity.agent
   })
+  const raw = args.db.getWorkerDispatch(args.dispatchId)?.start_options
+  const dispatch = args.db.getDispatchContextById(args.dispatchId)
   const preamble = buildDispatchPreamble({
     configured: args.configured,
+    contextProfile:
+      raw && workerStartOptions(raw).contextProfile === 'compact' ? 'compact' : undefined,
+    projectInstructions: parseDispatchBriefContext(dispatch?.brief_context)?.projectInstructions,
     // Only depth gates nesting; resolve structured callers' workspace so they can dispatch like PTY workers.
     canDispatchSubWorkers: args.dispatchDepth < runtime.getNestedWorkerMaxDepth(),
     taskId: args.taskId,
@@ -88,7 +95,6 @@ export async function deliverWorkerDispatchPreamble(args: {
     unreadMail: args.db.getLatestUnreadMessageSequence(`dispatch:${args.dispatchId}`) !== undefined
   })
   if (chat) {
-    const dispatch = args.db.getDispatchContextById(args.dispatchId)
     if (!dispatch) {
       throw new OrchestrationError(
         'dispatch_not_found',
