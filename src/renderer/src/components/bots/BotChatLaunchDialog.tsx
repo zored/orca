@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import { watchChatOpenPickFence } from '@/lib/agent-session/open/chat-open-still-wanted'
 import { watchChatOpenIntent } from '@/lib/agent-session/open/chat-open-intent'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotAgentLaunchPicker, type BotAgentSetup } from './BotAgentLaunchPicker'
@@ -31,6 +32,8 @@ import {
 } from './workspace-agent-target'
 import { botAgentLabel, botErrorMessage } from './bot-presentation'
 import { openBotChatTab } from './bot-session-open'
+
+const replacing = new Set<string>()
 
 export default function BotChatLaunchDialog(): React.JSX.Element | null {
   const place = useBotChatLaunchPlace((state) => state.place)
@@ -129,6 +132,11 @@ function LaunchForm({
       return
     }
     submitting.current = true
+    if (home) {
+      close()
+      await replaceHomeInBackground(t, place, resolved, choice)
+      return
+    }
     setPending(true)
     setError(null)
     try {
@@ -271,12 +279,39 @@ function LaunchForm({
   )
 }
 
+async function replaceHomeInBackground(
+  t: ReturnType<typeof useTranslate>,
+  ...[place, resolved, choice]: Parameters<typeof launchChat>
+): Promise<void> {
+  const key = JSON.stringify([resolved.catalogHostId, resolved.workspaceId, resolved.agent.id])
+  if (replacing.has(key)) {
+    return
+  }
+  replacing.add(key)
+  const progress = toast.loading(
+    t('bots.replaceHome.pending', 'Replacing Home Chat for {{bot}}…', { bot: place.bot.name })
+  )
+  try {
+    await launchChat(place, resolved, choice)
+    toast.success(
+      t('bots.replaceHome.done', 'Replaced Home Chat for {{bot}}', { bot: place.bot.name }),
+      { id: progress }
+    )
+  } catch (failure: unknown) {
+    toast.error(botErrorMessage(failure), { id: progress })
+  } finally {
+    replacing.delete(key)
+  }
+}
+
 async function launchChat(
   place: NonNullable<ReturnType<typeof useBotChatLaunchPlace.getState>['place']>,
   resolved: ReturnType<typeof resolveWorkspaceAction>,
   choice: BotAgentSetup | 'current' | undefined
 ): Promise<void> {
   const intent = watchChatOpenIntent()
+  const pick =
+    place.mode === 'home' ? watchChatOpenPickFence({ worktreeId: resolved.workspaceId }) : undefined
   try {
     const sessionId =
       place.mode === 'home'
@@ -292,7 +327,8 @@ async function launchChat(
     if (useBotChatLaunchPlace.getState().place === place) {
       setBotChatLaunchPlace(null)
     }
-    if (intent.moved()) {
+    pick?.setSessionId(sessionId)
+    if (intent.moved() || pick?.stillWanted() === false || useBotChatLaunchPlace.getState().place) {
       return
     }
     await (resolved.isOwnWorkspace
@@ -303,6 +339,7 @@ async function launchChat(
           resolved.activationTarget
         ))
   } finally {
+    pick?.stop()
     intent.stop()
   }
 }

@@ -14,6 +14,11 @@ action has already replaced Home, reopen the dialog to review its settings.
 
 ### Home Chat rotation
 
+Confirming **Replace Home** closes the picker. You can keep working in another chat
+or project while the bot saves. You can also reopen Home to watch the save. A second
+request for the same Home won’t start another replacement. Manual and automatic
+replacements leave your new selection alone if you switch tabs.
+
 Before replacing Home, Orca gives the old chat one turn to save the handoff. The bot adds
 unsaved owner decisions and preferences to `MEMORY.md`, corrects outdated entries, and
 removes entries that no longer apply. It uses `orca bot memory forget --fact` before removing

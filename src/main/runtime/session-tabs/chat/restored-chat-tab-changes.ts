@@ -154,6 +154,10 @@ export abstract class OrcaRuntimeWithStructuredSessionTabProjection extends Orca
       : true
   }
 
+  activeLocalTabId(workspaceId: string): string | null {
+    return this.localStructuredSessionSnapshot(workspaceId)?.activeTabId ?? null
+  }
+
   /** Whether the chat's tab is the one its workspace has active, as the window last published it. */
   isActiveStructuredAgentSessionTab(workspaceId: string, sessionId: string): boolean {
     const snapshot = this.localStructuredSessionSnapshot(workspaceId)

@@ -34819,6 +34819,8 @@
       "keepNew": "Keep new default"
     },
     "replaceHome": {
+      "pending": "Replacing Home Chat for {{bot}}…",
+      "done": "Replaced Home Chat for {{bot}}",
       "adoptFailed": "Could not replace Home Chat",
       "presets": "Model presets",
       "save": "Save selection",

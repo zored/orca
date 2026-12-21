@@ -28,6 +28,7 @@ export type BotChatDependencies = {
   ) => Promise<void>
   /** Shows the owner's Home tab again if it was closed. */
   showTab: (bot: Bot, sessionId: string) => Promise<void>
+  activeTabId?: (bot: Bot) => string | null
   /** Whether the chat's tab is the one the agent's home has active. */
   isTabActive?: (bot: Bot, sessionId: string) => boolean
   /** Makes the chat's tab its workspace's active one without showing that workspace. */

@@ -60,6 +60,11 @@ export const BOT_KICKOFF_METHODS = [
       runtime.bots.assertEnabled()
       const of = callerHomeOf(botShareScopeOf(context))
       const chats = runtimeBotChats(runtime)
+      // Reading the saving Home needs neither the mutation lock nor another kickoff.
+      const saving = chats.savingHome(params.botId, of)
+      if (saving) {
+        return { sessionId: saving }
+      }
       const current = () => runtime.bots.list().find((entry) => entry.id === params.botId)
       // Under the Home's lock, a Home replaced before replaced Homes were renamed is renamed too.
       const sessionId = await chats.withChat(params.botId, of, async (id) => {

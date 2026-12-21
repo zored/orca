@@ -24,6 +24,7 @@ import { botHomeRootOf, nameNewHome } from './bot-home-chat-name'
 import { markChatClosingOnItsOwnTurn } from './bot-run-chat-own-close'
 import { botOnSetup, type BotAgentSetup } from '../../shared/bots/bot-agent-setup'
 import { botLaunchFromChoices } from '../../shared/bots/bot-launch'
+import { saveBeforeClose } from './bot-home-replacement'
 
 function followedModeOf(mode: string | undefined): BotHomeSave['followedMode'] {
   return mode === 'picked' || isAgentChatPermissionChoice(mode) ? mode : undefined
@@ -47,6 +48,7 @@ export function botHomeLifecycle(
     | 'bots'
     | 'createChat'
     | 'showTab'
+    | 'activeTabId'
     | 'isTabActive'
     | 'activateTab'
     | 'closeChat'
@@ -57,6 +59,12 @@ export function botHomeLifecycle(
     | 'homeOfChat'
   >
 ) {
+  // Closing Home selects a fallback tab. A later pick takes precedence over the replacement.
+  const followHome = (bot: Bot, wasActive: boolean) => {
+    const fallback = wasActive ? deps.activeTabId?.(bot) : null
+    return () => wasActive && deps.activeTabId?.(bot) === fallback
+  }
+
   /** Retired first, so a failure restores the old tab and leaves the agent pointing at its old Home.
    *  `requestedBy`: the chat whose agent asked, when one did. */
   const replace = async (
@@ -91,14 +99,12 @@ export function botHomeLifecycle(
     }
     const target = picked ? botOnSetup(bot, picked) : bot
     const hadOld = Boolean(previous)
-    // Read before the close, which makes another tab its workspace's active one.
-    const wasActive =
-      hadOld && replaced !== null && of === 'owner' && deps.isTabActive?.(bot, replaced) === true
+    let wasActive = false
     const sessionId = randomUUID()
     if (hadOld && replaced) {
-      const savedAfter = deps.saveHome ? Date.now() : undefined
-      await deps.saveHome?.(bot, of, replaced, sessionId)
+      const savedAfter = await saveBeforeClose(deps.saveHome, bot, of, replaced, sessionId)
       await autoCheck?.('before-close')
+      wasActive = of === 'owner' && deps.isTabActive?.(bot, replaced) === true
       // The Home's own turn asked (`orca bot new-chat`), so the close cuts that turn as it asked.
       const unmark = replaced === requestedBy ? markChatClosingOnItsOwnTurn(replaced) : () => {}
       const closed = await deps.closeChat(replaced, savedAfter).catch((error: unknown) => {
@@ -110,6 +116,7 @@ export function botHomeLifecycle(
         throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
       }
     }
+    const stillActive = followHome(bot, wasActive)
     let saved: Bot
     try {
       await deps.createChat(target, sessionId, of, picked ? 'chat' : undefined, permissionMode)
@@ -124,12 +131,14 @@ export function botHomeLifecycle(
       })
     } catch (error) {
       if (hadOld && replaced && of === 'owner') {
-        const restore = wasActive && deps.activateTab ? deps.activateTab : deps.showTab
-        await restore(bot, replaced).catch(() => undefined)
+        const restore = stillActive() && deps.activateTab ? deps.activateTab : deps.showTab
+        await restore(bot, replaced).catch((cause: unknown) =>
+          console.error('[bots] Could not restore the previous Home tab', cause)
+        )
       }
       throw error
     }
-    if (wasActive) {
+    if (stillActive()) {
       await deps
         .activateTab?.(saved, sessionId)
         .catch((error: unknown) =>
@@ -234,9 +243,8 @@ export function botHomeLifecycle(
     if (!host.deps.store.getConversation(oldSessionId)) {
       throw new Error('Could not save the old Home Chat because its conversation is unavailable.')
     }
+    const savedAfter = await saveBeforeClose(deps.saveHome, bot, of, oldSessionId, nextSessionId)
     const wasActive = of === 'owner' && deps.isTabActive?.(bot, oldSessionId) === true
-    const savedAfter = deps.saveHome ? Date.now() : undefined
-    await deps.saveHome?.(bot, of, oldSessionId, nextSessionId)
     const closed = await deps.closeChat(oldSessionId, savedAfter)
     if (!closed.stopped) {
       throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
@@ -245,6 +253,7 @@ export function botHomeLifecycle(
       of === 'owner' && isBotAgent(nextRecord.provider) && nextRecord.provider !== bot.agent
         ? nextRecord.provider
         : undefined
+    const stillActive = followHome(bot, wasActive)
     let saved: Bot
     try {
       saved = await deps.bots.setHome(
@@ -263,12 +272,14 @@ export function botHomeLifecycle(
       )
     } catch (error) {
       if (of === 'owner') {
-        const restore = wasActive && deps.activateTab ? deps.activateTab : deps.showTab
-        await restore(bot, oldSessionId).catch(() => undefined)
+        const restore = stillActive() && deps.activateTab ? deps.activateTab : deps.showTab
+        await restore(bot, oldSessionId).catch((cause: unknown) =>
+          console.error('[bots] Could not restore the previous Home tab', cause)
+        )
       }
       throw error
     }
-    if (wasActive) {
+    if (stillActive()) {
       await deps
         .activateTab?.(saved, nextSessionId)
         .catch((error: unknown) =>

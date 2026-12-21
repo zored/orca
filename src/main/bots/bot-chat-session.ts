@@ -14,6 +14,7 @@ import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-sc
 import { botHomeRootOf } from './bot-home-chat-name'
 import { botHomeOfChat } from './bot-conversation-acts-for'
 import { botHome, botHomeActsFor, botHomeKey, type BotHomeOf } from '../../shared/bots/bot-home-of'
+import { runHomeReplacement, savingHome } from './bot-home-replacement'
 import { botHomeLifecycle } from './bot-home-lifecycle'
 import { saveBotHome } from './bot-home-save'
 export { BOT_CREATED_KICKOFF } from '../../shared/bot-created-kickoff'
@@ -116,19 +117,23 @@ export function botChatSessions(deps: BotChatDependencies) {
     setup?: BotAgentSetup | 'current',
     expectedHomeSessionId?: string | null,
     autoCheck?: (phase: 'before-save' | 'before-close') => Promise<void>
-  ): Promise<string> =>
-    underLock(homeLockKey(botId, of), botId, async (host, bot) => {
-      const retiring = botHome(bot, of)
-      const key = sessionLockKey(botId, retiring ? botHomeRootOf(host)(retiring) : '')
-      return runKeyedSerializedOperation(queues, key, async () => {
-        await autoCheck?.('before-save')
-        if (expectedHomeSessionId !== undefined && expectedHomeSessionId !== retiring) {
-          throw new Error('Home Chat changed. Reopen the replacement dialog.')
-        }
-        const next = await replace(host, bot, of, requestedBy, setup, autoCheck)
-        return shown(host, bot, of, next)
+  ): Promise<string> => {
+    const homeKey = homeLockKey(botId, of)
+    return runHomeReplacement(homeKey, () =>
+      underLock(homeKey, botId, async (host, bot) => {
+        const retiring = botHome(bot, of)
+        const key = sessionLockKey(botId, retiring ? botHomeRootOf(host)(retiring) : '')
+        return runKeyedSerializedOperation(queues, key, async () => {
+          await autoCheck?.('before-save')
+          if (expectedHomeSessionId !== undefined && expectedHomeSessionId !== retiring) {
+            throw new Error('Home Chat changed. Reopen the replacement dialog.')
+          }
+          const next = await replace(host, bot, of, requestedBy, setup, autoCheck)
+          return shown(host, bot, of, next)
+        })
       })
-    })
+    )
+  }
 
   const adoptContinuedHome = (botId: string, of: BotHomeOf, replaced: string, next: string) =>
     underLock(homeLockKey(botId, of), botId, async (host, bot) => {
@@ -215,6 +220,7 @@ export function botChatSessions(deps: BotChatDependencies) {
 
   return {
     ensure,
+    savingHome: (botId: string, of: BotHomeOf) => savingHome(requireBot(botId), of),
     reset,
     adoptContinuedHome,
     withChat,
@@ -305,6 +311,7 @@ export async function startBotSession(
 }
 
 export function runtimeBotChats(runtime: OrcaRuntimeService) {
+  const workspace = (bot: Bot) => folderWorkspaceKey(bot.folderWorkspaceId)
   return botChatSessions({
     bots: runtime.bots,
     host: () => requireStructuredHost(runtime),
@@ -317,16 +324,14 @@ export function runtimeBotChats(runtime: OrcaRuntimeService) {
       })
     },
     showTab: (bot, sessionId) => showBotSessionTab(runtime, bot, sessionId),
-    isTabActive: (bot, sessionId) =>
-      runtime.isActiveStructuredAgentSessionTab(
-        folderWorkspaceKey(bot.folderWorkspaceId),
-        sessionId
-      ),
+    activeTabId: (bot) => runtime.activeLocalTabId(workspace(bot)),
+    isTabActive: (bot, id) => runtime.isActiveStructuredAgentSessionTab(workspace(bot), id),
     activateTab: async (bot, sessionId) => {
       await showBotSessionTab(runtime, bot, sessionId, { activate: true })
-      runtime.focusLaunchedChatInHostWindow(folderWorkspaceKey(bot.folderWorkspaceId), sessionId, {
-        inPlace: true
-      })
+      const workspaceId = workspace(bot)
+      if (runtime.isActiveStructuredAgentSessionTab(workspaceId, sessionId)) {
+        runtime.focusLaunchedChatInHostWindow(workspaceId, sessionId, { inPlace: true })
+      }
     },
     syncVisibleTab: (host, bot, sessionId) =>
       syncBotSessionTabSnapshot(runtime, host, bot, sessionId),

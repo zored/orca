@@ -69,6 +69,7 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
+- [Home Chat replacement](docs/fork/bot-chats.md#home-chat-rotation) runs in the background and keeps the tab you switched to.
 - [Bot provider settings](docs/fork/bot-provider.md) lets you switch a bot’s agent from its settings or the CLI.
 - [Bot navigation shortcuts](docs/fork/bot-navigation.md) open numbered bots while Projects is folded and find the next bot that needs attention.
 - [Agent Tree](docs/fork/agent-tree.md) toggles from the keyboard and opens with the Last hour filter.

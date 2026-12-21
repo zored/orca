@@ -82,7 +82,12 @@ describe('a Home Chat for each person', () => {
 
   /** `aliceHomeName`: what an older build saved on Alice's Home; null for none, as this one saves.
    *  `loaded`: whether the runtime's bots are readable yet when the record store first reads. */
-  async function setup(aliceHomeName: string | null = null, loaded = true) {
+  async function setup(
+    aliceHomeName: string | null = null,
+    loaded = true,
+    saveHome?: () => Promise<void>,
+    creating?: () => Promise<void>
+  ) {
     let bot: Bot = makeTestBot({
       id: 'bot-1',
       agent: 'codex',
@@ -193,7 +198,10 @@ describe('a Home Chat for each person', () => {
         }
       },
       host: async () => host,
+      saveHome,
+      activeTabId: () => activeTab,
       createChat: async (_bot, sessionId, of) => {
+        await creating?.()
         if (createFails) {
           throw new Error('agent_unavailable')
         }
@@ -549,6 +557,76 @@ describe('a Home Chat for each person', () => {
     }
     isTheirHomeTab(await chats.withChat('bot-1', ALICE, (sessionId) => sessionId))
     isTheirHomeTab(await chats.reset('bot-1', ALICE))
+  })
+
+  it.each(['manual', 'automatic'])('keeps navigation live during a %s Home save', async (mode) => {
+    const saving = Promise.withResolvers<void>()
+    const saved = Promise.withResolvers<void>()
+    const { chats, makeActive, activeTab, bot, created } = await setup(null, true, () => {
+      saving.resolve()
+      return saved.promise
+    })
+    makeActive(HOST_TEST_SESSION)
+    const phases: string[] = []
+    const replacing = chats.reset(
+      'bot-1',
+      'owner',
+      undefined,
+      'current',
+      HOST_TEST_SESSION,
+      mode === 'automatic'
+        ? async (phase) => {
+            phases.push(phase)
+          }
+        : undefined
+    )
+    await saving.promise
+    try {
+      expect(chats.savingHome('bot-1', 'owner')).toBe(HOST_TEST_SESSION)
+      expect(await chats.ensure('bot-1', ALICE)).toBe(ALICE_HOME)
+      expect(bot().chatSessionId).toBe(HOST_TEST_SESSION)
+      expect(created).toEqual([])
+      makeActive('another-tab')
+      await expect(chats.reset('bot-1', 'owner')).rejects.toThrow('already being replaced')
+    } finally {
+      saved.resolve()
+    }
+    const next = await replacing
+    expect(bot().chatSessionId).toBe(next)
+    expect(activeTab()).toBe('another-tab')
+    expect(phases).toEqual(mode === 'automatic' ? ['before-save', 'before-close'] : [])
+  })
+
+  it('keeps a tab picked while the replacement is being created', async () => {
+    const creating = Promise.withResolvers<void>()
+    const ready = Promise.withResolvers<void>()
+    const { chats, makeActive, activeTab } = await setup(null, true, undefined, () => {
+      creating.resolve()
+      return ready.promise
+    })
+    makeActive(HOST_TEST_SESSION)
+    const replacing = chats.reset('bot-1', 'owner')
+    await creating.promise
+    makeActive('another-tab')
+    ready.resolve()
+    await replacing
+    expect(activeTab()).toBe('another-tab')
+  })
+
+  it('keeps Home and permits retry when its save fails', async () => {
+    let fail = true
+    const { chats, bot, created } = await setup(null, true, async () => {
+      if (fail) {
+        throw new Error('journal unavailable')
+      }
+    })
+    await expect(chats.reset('bot-1', 'owner')).rejects.toThrow('journal unavailable')
+    expect(bot().chatSessionId).toBe(HOST_TEST_SESSION)
+    expect(chats.savingHome('bot-1', 'owner')).toBeUndefined()
+    expect(created).toEqual([])
+    fail = false
+    const next = await chats.reset('bot-1', 'owner')
+    expect(bot().chatSessionId).toBe(next)
   })
 
   it('makes the new Home active only where the old Home was the active tab', async () => {
