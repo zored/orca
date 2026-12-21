@@ -50,8 +50,10 @@ The current turn finishes on its original provider. The next turn follows the bo
 including later changes to its provider, model and effort. The same chat keeps its
 history and permissions. Side chats keep their own settings. A missing Home is an error.
 
-`orca chat close --session <id>` closes the tab without a GUI. Its conversation
-stays in history. A bot chat can keep running after its tab closes. To stop the
+`orca chat close --session <id>` closes the tab without a GUI. For a paired host,
+add `--environment <host>` to both the close command and `orca agent read <id>`
+to verify the conversation remains in history. The CLI advertises structured
+session support for the close request. A bot chat can keep running after its tab closes. To stop the
 running chat agents and dispatched workers of a bot, use `orca bot stop --bot <name>`.
 The command reports partial stops, including workers kept open or whose stop could
 not be confirmed. A proven unexpected idle exit settles a launched worker's Dispatch.
