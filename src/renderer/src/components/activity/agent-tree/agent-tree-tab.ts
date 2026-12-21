@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import { activateWorkspacesRailItem } from '@/components/app-rail/app-rail-navigation'
 
 type AgentTreeTab = 'closed' | 'background' | 'selected'
 
@@ -17,6 +18,7 @@ export function toggleAgentTree(): void {
     useAgentTreeTab.getState().tab === 'selected'
   ) {
     setAgentTreeTab('closed')
+    activateWorkspacesRailItem({ getState: useAppStore.getState, setState: useAppStore.setState })
     return
   }
   openAgentTree()
