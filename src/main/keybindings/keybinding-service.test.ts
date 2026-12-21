@@ -56,11 +56,11 @@ describe('KeybindingService dispatch overrides', () => {
         })
     })
     // A chord synced or restored from a profile that had the board.
-    service.setActionBindings('workspace.openBoard', ['Mod+Alt+Shift+B'])
-    const chord = { type: 'keyDown', key: 'b', code: 'KeyB', meta: true, alt: true, shift: true }
+    service.setActionBindings('workspace.openBoard', ['Mod+Shift+5'])
+    const chord = { type: 'keyDown', key: '5', code: 'Digit5', meta: true, shift: true }
 
     expect(resolveWindowShortcutAction(chord, 'darwin', service.getOverrides())).toBeNull()
-    expect(service.getSnapshot().overrides['workspace.openBoard']).toEqual(['Mod+Alt+Shift+B'])
+    expect(service.getSnapshot().overrides['workspace.openBoard']).toEqual(['Mod+Shift+5'])
 
     // Existing profiles, and records without the stamp, keep the chord.
     for (const available of [true, undefined]) {

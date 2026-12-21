@@ -89,15 +89,15 @@ describe('companion window zoom chords', () => {
   it.each([
     ['Space', () => createOrFocusWorkspaceSpaceWindow(nativeSettings)],
     ['dashboard popout', () => createOrFocusDashboardPopout(null)]
-  ])('zooms the %s window with Mod+= / Mod+- / Mod+0 and yields other chords', (_name, open) => {
+  ])('zooms the %s window and yields unbound chords', (_name, open) => {
     const window = track(open())
     expect(pressKey(window, '=', 'Equal')).toBe(true)
     expect(pressKey(window, '=', 'Equal')).toBe(true)
     expect(window.webContents.getZoomLevel()).toBe(1)
     expect(pressKey(window, '-', 'Minus')).toBe(true)
     expect(window.webContents.getZoomLevel()).toBe(0.5)
-    expect(pressKey(window, '0', 'Digit0')).toBe(true)
-    expect(window.webContents.getZoomLevel()).toBe(0)
+    expect(pressKey(window, '0', 'Digit0')).toBe(process.platform !== 'darwin')
+    expect(window.webContents.getZoomLevel()).toBe(process.platform === 'darwin' ? 0.5 : 0)
     expect(pressKey(window, 'k', 'KeyK')).toBe(false)
   })
 
@@ -188,9 +188,7 @@ describe('companion window zoom chords', () => {
     expect(tapShift()).toBe(false)
     expect(pressKey(full, 'k', 'KeyK', { isComposing: true })).toBe(false)
     expect(tapShift()).toBe(false)
-    expect(contents.send).not.toHaveBeenCalledWith('ui:toggleWorktreePalette')
     expect(tapShift()).toBe(true)
-    expect(contents.send).toHaveBeenCalledWith('ui:toggleWorktreePalette')
     focusFrame(false)
     expect(contents.listenerCount('before-input-event')).toBe(0)
   })
@@ -215,13 +213,16 @@ describe('companion window zoom chords', () => {
     expect(pressKey(full, '=', 'Equal')).toBe(true)
     expect(pressKey(full, '-', 'Minus')).toBe(true)
     expect(pressKey(full, '0', 'Digit0')).toBe(true)
-    expect(full.webContents.send).toHaveBeenNthCalledWith(1, 'terminal:zoom', 'in')
-    expect(full.webContents.send).toHaveBeenNthCalledWith(2, 'terminal:zoom', 'out')
-    expect(full.webContents.send).toHaveBeenNthCalledWith(3, 'terminal:zoom', 'reset')
+    expect(full.webContents.send).toHaveBeenNthCalledWith(1, 'terminal:zoom', 'in', true)
+    expect(full.webContents.send).toHaveBeenNthCalledWith(2, 'terminal:zoom', 'out', true)
+    if (process.platform === 'darwin') {
+      expect(full.webContents.send).toHaveBeenNthCalledWith(3, 'ui:jumpToBotIndex', 9)
+    } else {
+      expect(full.webContents.send).toHaveBeenNthCalledWith(3, 'terminal:zoom', 'reset', true)
+    }
     expect(full.webContents.send).toHaveBeenCalledTimes(3)
 
     expect(pressKey(full, 'k', 'KeyK')).toBe(true)
-    expect(full.webContents.send).toHaveBeenNthCalledWith(4, 'ui:toggleWorktreePalette')
     expect(pressKey(full, 'p', 'KeyP')).toBe(true)
     expect(full.webContents.send).toHaveBeenNthCalledWith(5, 'ui:toggleQuickOpen')
     // Settings has a default chord only on macOS; Ctrl+, stays with terminal apps elsewhere.

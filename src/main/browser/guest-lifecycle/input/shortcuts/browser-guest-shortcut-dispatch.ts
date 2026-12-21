@@ -87,6 +87,13 @@ export function forwardGuestShortcutInput(
       const renderer = resolveRenderer(browserTabId)
       return renderer !== null && isLocalRenderer?.(renderer) === true
     })()
+  if (action?.type === 'jumpToBotIndex') {
+    event.preventDefault()
+    if (!input.isAutoRepeat) {
+      resolveRenderer(browserTabId)?.send('ui:jumpToBotIndex', action.index)
+    }
+    return true
+  }
   if (action?.type === 'zoom') {
     if (!page && !ctx.ownsPageZoom) {
       // Why: a plugin frame has no page zoom; Orca zooms what it would with focus outside a pane.

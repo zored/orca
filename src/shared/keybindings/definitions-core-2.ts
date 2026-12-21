@@ -47,7 +47,7 @@ export const KEYBINDING_DEFINITION_CORE_2: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'zoom', 'reset', 'size', 'actual'],
-    defaultBindings: platformBindings(['Mod+0'])
+    defaultBindings: { darwin: [], linux: ['Mod+0'], win32: ['Mod+0'] }
   },
   {
     id: 'worktree.history.back',

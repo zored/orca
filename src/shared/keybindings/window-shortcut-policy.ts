@@ -1,3 +1,4 @@
+import { macBotShortcutIndex } from './mac-bot-shortcut'
 import { getKeybindingDefinition } from './definitions'
 import { isKeybindingAllowedInTerminal, isKeybindingPotentialTerminalConflict } from './effective'
 import { keybindingMatchesAction, matchKeybindingDigitIndex } from './matching'
@@ -39,6 +40,7 @@ export type WindowShortcutAction =
   | { type: 'openTasks' }
   | { type: 'toggleAgentDashboard' }
   | { type: 'switchRecentTab' }
+  | { type: 'jumpToBotIndex'; index: number }
   | { type: 'jumpToWorktreeIndex'; index: number }
   | { type: 'jumpToTabIndex'; index: number }
   | { type: 'worktreeHistoryNavigate'; direction: 'back' | 'forward' }
@@ -159,6 +161,10 @@ export function resolveWindowShortcutAction(
   keybindings?: KeybindingOverrides,
   resolveOptions: WindowShortcutResolveOptions = {}
 ): WindowShortcutAction | null {
+  const botIndex = macBotShortcutIndex(input, platform)
+  if (botIndex !== null) {
+    return { type: 'jumpToBotIndex', index: botIndex }
+  }
   const { floatingWorkspaceShortcutsActive, ...options } = resolveOptions
   if (keybindingMatchesAction('worktree.history.back', input, platform, keybindings, options)) {
     return {
@@ -315,6 +321,8 @@ export function getWindowShortcutActionId(action: WindowShortcutAction): Keybind
       return action.direction === 'back' ? 'worktree.history.back' : 'worktree.history.forward'
     case 'dictationKeyDown':
       return 'voice.dictation'
+    case 'jumpToBotIndex':
+      return null
     case 'jumpToWorktreeIndex':
       return 'workspace.selectByIndex'
     case 'jumpToTabIndex':

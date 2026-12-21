@@ -27,6 +27,9 @@ export function resolveWindowShortcutDispatch(
     return 'pass'
   }
 
+  if (action.type === 'jumpToBotIndex') {
+    return isAutoRepeat ? 'consume' : 'dispatch'
+  }
   const isIndexJump = action.type === 'jumpToWorktreeIndex' || action.type === 'jumpToTabIndex'
   // Renderer index handlers skip repeats; contain them here or raw keys leak to xterm/DOM.
   if (isAutoRepeat && (isIndexJump || (action.type === 'zoom' && action.direction === 'reset'))) {

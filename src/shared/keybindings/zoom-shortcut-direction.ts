@@ -1,4 +1,5 @@
 import type { UIZoomDirection } from '../app-lifecycle/windows/ui-zoom-level'
+import { macBotShortcutIndex } from './mac-bot-shortcut'
 import { keybindingMatchesAction } from './matching'
 import type {
   KeybindingActionId,
@@ -19,6 +20,9 @@ export function resolveZoomShortcutDirection(
   keybindings?: KeybindingOverrides,
   options: KeybindingMatchOptions = { context: 'app' }
 ): UIZoomDirection | null {
+  if (macBotShortcutIndex(input, platform) !== null) {
+    return null
+  }
   for (const [actionId, direction] of ZOOM_SHORTCUTS) {
     if (keybindingMatchesAction(actionId, input, platform, keybindings, options)) {
       return direction

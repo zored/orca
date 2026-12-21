@@ -206,7 +206,9 @@ describe('setupGuestShortcutForwarding pageZoomId for non-browser-page guests', 
     expect(sent).toEqual([
       ['ui:zoomBrowserPage', { browserPageId: 'doc-page-1', direction: 'in' }],
       ['ui:zoomBrowserPage', { browserPageId: 'doc-page-1', direction: 'out' }],
-      ['ui:zoomBrowserPage', { browserPageId: 'doc-page-1', direction: 'reset' }],
+      mod
+        ? ['ui:jumpToBotIndex', 9]
+        : ['ui:zoomBrowserPage', { browserPageId: 'doc-page-1', direction: 'reset' }],
       ['ui:zoomBrowserPage', { browserPageId: 'doc-page-1', direction: 'in' }]
     ])
     dispose()

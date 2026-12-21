@@ -162,7 +162,7 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
       'index'
     ],
     // Why: one remappable row covers the whole 1-9 range (stored chord is a representative; any of 1-9 fires it).
-    defaultBindings: platformBindings(['Mod+1'])
+    defaultBindings: { darwin: [], linux: ['Mod+1'], win32: ['Mod+1'] }
   },
   {
     id: 'voice.dictation',
@@ -273,7 +273,6 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'sidebar', 'worktree', 'focus'],
-    // Why: keep zoom.reset on the browser-standard Mod+0; this chord was unreachable while it shared that default (#8584).
     defaultBindings: platformBindings(['Mod+Shift+0'])
   },
   {

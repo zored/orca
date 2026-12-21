@@ -1,3 +1,4 @@
+import { jumpToBotIndexFromShortcut } from '@/components/bots/bot-digit-shortcut'
 import { isLinkEditorShortcut } from '@/components/editor/rich-markdown/links/rich-markdown-link-editor-shortcut'
 import {
   isEventTargetInsideFloatingWorkspacePanel,
@@ -92,6 +93,8 @@ function runWindowShortcutAction(
       return toggleAgentDashboardFromWindowShortcut()
     case 'switchRecentTab':
       return switchRecentTabFromShortcut()
+    case 'jumpToBotIndex':
+      return jumpToBotIndexFromShortcut(action.index)
     case 'jumpToWorktreeIndex':
       return jumpToWorktreeIndexFromShortcut(action.index)
     case 'jumpToTabIndex':

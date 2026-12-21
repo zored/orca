@@ -71,7 +71,7 @@ where the build was refreshed. The running user app was not restarted.
 
 - [Home Chat replacement](docs/fork/bot-chats.md#home-chat-rotation) runs in the background and keeps the tab you switched to.
 - [Bot provider settings](docs/fork/bot-provider.md) lets you switch a bot’s agent from its settings or the CLI.
-- [Bot navigation shortcuts](docs/fork/bot-navigation.md) open numbered bots while Projects is folded and find the next bot that needs attention.
+- [Bot navigation shortcuts](docs/fork/bot-navigation.md) select the first ten bots on macOS from any section, including Projects.
 - [Agent Tree](docs/fork/agent-tree.md) toggles from the keyboard and opens with the Last hour filter.
 - [OpenCode with OpenAI](docs/fork/opencode-openai-api.md) adds a macOS API-key lane for native chats and workers.
 
@@ -165,14 +165,14 @@ orca environment update --environment <host> --force
 
 ## Features
 
-[Bot chats](docs/fork/bot-chats.md): `⌘0` starts a default chat in a bot workspace. `⌘⌥⇧B`
+[Bot chats](docs/fork/bot-chats.md) use the bot defaults from the + menu. `⌘⌥⇧B`
 opens the model picker and `⌘⌥⇧H` opens Home replacement. Both offer ten model presets.
 Homes save memory and a journal handoff before replacement. Homes with at least 200,000
 context tokens rotate after a configurable idle period.
 `orca bot set --bot king --home-inherit` restores the existing Home's link to the bot's
 defaults from the next turn.
 
-[Bot navigation](docs/fork/bot-navigation.md): `⌘1–9` selects bots with Projects folded.
+[Bot navigation](docs/fork/bot-navigation.md) follows sidebar order. On macOS, `⌘1–9` selects the first nine bots and `⌘0` selects the tenth.
 `⌘⌥Y` finds a Needs you card. Use `⌘⌥↑/↓` to move between cards and add Shift to change status.
 
 [Legacy Codex (API key)](docs/fork/codex-api.md) covers retained history after launcher removal.

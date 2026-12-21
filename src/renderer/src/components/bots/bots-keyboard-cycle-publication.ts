@@ -5,6 +5,8 @@ import {
   selectSidebarBotDigits,
   useRowKeyboardPreview
 } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { formatKeybinding } from '../../../../shared/keybindings/formatting'
 import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { composeWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -57,19 +59,24 @@ export function useBotsKeyboardCyclePublication(
     latest.current = { ...args, facts }
   })
   useEffect(() => {
-    publishBotsKeyboardCycleEntries(owner, () => readCycleEntries(latest.current))
+    publishBotsKeyboardCycleEntries(owner, (includeHidden) =>
+      readCycleEntries(latest.current, includeHidden)
+    )
     return () => clearBotsKeyboardCycleEntries(owner)
   }, [owner])
   const botDigits = useAppStoreFields(
     ['sidebarBody', 'settings', 'orcaProfileAuthStatus', 'collapsedGroups'],
     selectSidebarBotDigits
   )
-  const modifiers = useShortcutKeyDetails('workspace.selectByIndex').keys.slice(0, -1)
+  const platform = getShortcutPlatform()
+  const mac = platform === 'darwin'
+  const workspaceKeys = useShortcutKeyDetails('workspace.selectByIndex').keys
+  const modifiers = (mac ? formatKeybinding('Mod+1', platform) : workspaceKeys).slice(0, -1)
   const shortcuts = new Map<string, string[]>(
-    botDigits && !searchOpen && modifiers.length
+    (mac || botDigits) && !searchOpen && modifiers.length
       ? cycleRows(args.entries)
-          .slice(0, 9)
-          .map((row, index) => [row.owner.entryKey, [...modifiers, String(index + 1)]])
+          .slice(0, mac ? 10 : 9)
+          .map((row, index) => [row.owner.entryKey, [...modifiers, String((index + 1) % 10)]])
       : []
   )
   return { shortcuts, facts, preview: summarizeBotPreview(facts) }
@@ -92,10 +99,12 @@ function cycleRows(entries: readonly CycleListEntry[]) {
 function readCycleEntries(
   args: Parameters<typeof useBotsKeyboardCyclePublication>[0] & {
     facts: SidebarFacts
-  }
+  },
+  includeHidden = false
 ): BotsKeyboardCycleEntry[] {
   const list = args.listRef.current
   if (
+    !includeHidden &&
     !botsListIsCyclable({
       shown: args.listShown,
       mounted: list !== null,

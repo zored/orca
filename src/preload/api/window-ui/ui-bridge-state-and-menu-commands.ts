@@ -150,6 +150,10 @@ export const uiStateAndMenuCommandsApi = {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     return subscribeToIpc('ui:toggleAgentDashboard', listener)
   },
+  onJumpToBotIndex: (callback: (index: number) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, index: number) => callback(index)
+    return subscribeToIpc('ui:jumpToBotIndex', listener)
+  },
   onJumpToWorktreeIndex: (callback: (index: number) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, index: number) => callback(index)
     return subscribeToIpc('ui:jumpToWorktreeIndex', listener)

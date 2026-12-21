@@ -16,13 +16,17 @@ export type BotsKeyboardCycleEntry = {
 
 const NO_ENTRIES: readonly BotsKeyboardCycleEntry[] = []
 
-let published: { owner: symbol; read: () => readonly BotsKeyboardCycleEntry[] } | null = null
+let lastBotKeys: string[] | undefined
+let published: {
+  owner: symbol
+  read: (includeHidden?: boolean) => readonly BotsKeyboardCycleEntry[]
+} | null = null
 
 /** The mounted Bots section's rows on screen, in order, read at key press, so a fold, a search or
  *  a reorder since the last render applies. */
 export function publishBotsKeyboardCycleEntries(
   owner: symbol,
-  read: () => readonly BotsKeyboardCycleEntry[]
+  read: (includeHidden?: boolean) => readonly BotsKeyboardCycleEntry[]
 ): void {
   published = { owner, read }
 }
@@ -30,10 +34,19 @@ export function publishBotsKeyboardCycleEntries(
 /** Only the publisher clears, so a remounting section can't wipe its successor's rows. */
 export function clearBotsKeyboardCycleEntries(owner: symbol): void {
   if (published?.owner === owner) {
+    lastBotKeys = published.read(true).map((row) => row.entryKey)
     published = null
   }
 }
 
 export function readBotsKeyboardCycleEntries(): readonly BotsKeyboardCycleEntry[] {
   return published?.read() ?? NO_ENTRIES
+}
+
+export function readBotDigitRows(): readonly BotsKeyboardCycleEntry[] | undefined {
+  return published?.read(true)
+}
+
+export function lastSidebarBotKeys(): readonly string[] | undefined {
+  return lastBotKeys
 }

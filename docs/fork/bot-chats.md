@@ -1,7 +1,8 @@
 # Bot chats
 
-In a bot workspace, Command+0 (Ctrl+0 on Windows and Linux) opens a chat with the bot's
-defaults. Elsewhere it resets zoom. To pick a model, use **Choose agent and model…** or press
+Choose **Use bot defaults** in the + menu to start a chat. On Windows and Linux, Ctrl+0
+does the same in a bot workspace and resets zoom elsewhere. On macOS, Command+0
+[opens the tenth bot](bot-navigation.md). To pick a model, use **Choose agent and model…** or press
 Command+Option+Shift+B (Ctrl+Alt+Shift+B on Linux and Windows). Pick a provider, model
 and effort together, or choose **Use bot defaults** to follow the bot on later turns.
 
