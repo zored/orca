@@ -22,7 +22,8 @@ export function activeBotChatLaunchPlace(
   if (state.activeView !== 'terminal' || !readBotsEnabled()) {
     return null
   }
-  const workspaceId = getActiveSidebarWorkspaceId(state.activeWorkspaceKey, state.activeWorktreeId)
+  const workspaceId =
+    state.activeWorktreeId ?? getActiveSidebarWorkspaceId(state.activeWorkspaceKey, null)
   const bot = findBotByWorkspace(
     readBots(),
     workspaceId,

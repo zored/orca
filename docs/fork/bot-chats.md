@@ -1,13 +1,21 @@
 # Bot chats
 
-In a bot workspace, choose **Choose agent and model…** from the new-tab menu, or press
+In a bot workspace, Command+0 (Ctrl+0 on Windows and Linux) opens a chat with the bot's
+defaults. Elsewhere it resets zoom. To pick a model, use **Choose agent and model…** or press
 Command+Option+Shift+N (Ctrl+Alt+Shift+N on Linux and Windows). Pick a provider, model
 and effort together, or choose **Use bot defaults** to follow the bot on later turns.
 
-**Replace Home Chat** uses the same picker. Press Command+Option+H (Ctrl+Alt+H on
+**Replace Home Chat** uses the same picker. Press Command+Option+Shift+H (Ctrl+Alt+Shift+H on
 Linux and Windows) from the bot workspace. **Use current Home settings** copies the
 current Home's agent and launch choices into the replacement. An explicit choice is
-saved on the replacement chat. The previous Home stays in history.
+saved on the replacement chat. The previous Home stays in history. Compare the current
+Home's provider, model and effort with **Use bot defaults** before clicking **Replace Home**.
+
+In either dialog, pick a model and effort, expand **Model presets**, then click **Save
+selection** beside one of the ten slots. Command+Option+Shift+1–9 or 0 (Ctrl+Alt+Shift
+on Windows and Linux) selects that slot in either dialog, including in the open picker.
+Click **Start chat** or **Replace Home** to confirm. Slots stay in the local profile and
+store only provider, model and effort. Rebind them in **Settings → Shortcuts → Bot model preset**.
 
 `orca chat close --session <id>` closes the tab without a GUI. Its conversation
 stays in history. A bot chat can keep running after its tab closes. To stop the

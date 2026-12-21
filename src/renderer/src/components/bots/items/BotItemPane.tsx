@@ -22,6 +22,7 @@ import { BotItemStepper, botItemStepArrow } from './BotItemStepper'
 import { useBotItemChords, type BotItemStepOrigin } from './use-bot-item-chords'
 
 const PENDING_NOTICE_DELAY_MS = 400
+type ItemChord = (direction: 1 | -1, focusEditor: boolean, changeStatus: boolean) => void
 
 /** What the pane hands the item: the ref its comment box fills, the arrows for its tool row, and the
  *  call it makes once per mount when the item first shows. */
@@ -39,7 +40,8 @@ export function BotItemPane({
   walk,
   offline,
   onBack,
-  onBoundary,
+  onChord,
+  focusEditor,
   named = false
 }: {
   bot: Bot
@@ -49,7 +51,8 @@ export function BotItemPane({
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
-  onBoundary?: (direction: 1 | -1) => void
+  onChord?: ItemChord
+  focusEditor?: boolean
   /** Opened from a group's list: the back row names whose item it is. */
   named?: boolean
 }): React.JSX.Element {
@@ -58,7 +61,8 @@ export function BotItemPane({
       walk={walk}
       offline={offline}
       onBack={onBack}
-      onBoundary={onBoundary}
+      onChord={onChord}
+      focusEditor={focusEditor}
       owner={named ? bot : null}
     >
       {(slots) => (
@@ -84,14 +88,16 @@ export function BotItemPaneFrame({
   walk,
   offline,
   onBack,
-  onBoundary,
+  onChord,
+  focusEditor,
   owner = null,
   children
 }: {
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
-  onBoundary?: (direction: 1 | -1) => void
+  onChord?: ItemChord
+  focusEditor?: boolean
   /** Whose item it is, named after Back. */
   owner?: Bot | null
   children: (slots: BotItemPaneSlots) => React.ReactNode
@@ -113,16 +119,21 @@ export function BotItemPaneFrame({
     }
   })
   const step = useLatestHandler(
-    (direction: 1 | -1, from: BotItemStepOrigin, chord = false): void => {
+    (
+      direction: 1 | -1,
+      from: BotItemStepOrigin,
+      chord = false,
+      changeStatus: boolean = false
+    ): void => {
       const place = shown.current.place
+      if (chord && onChord && !offline && !walk.pending) {
+        onChord(direction, from === 'editor', changeStatus)
+        return
+      }
       if (offline || !place || walk.pending) {
         return
       }
       if (direction === 1 ? place.index === place.total : place.index === 1) {
-        if (chord && onBoundary) {
-          onBoundary(direction)
-          return
-        }
         announcer.current?.say(
           direction === 1
             ? t('bots.items.view.lastItem', 'Last item')
@@ -130,7 +141,7 @@ export function BotItemPaneFrame({
         )
         return
       }
-      if (onBoundary) {
+      if (onChord) {
         cancelPendingBotThreadOpen()
       }
       const before = shown.current.uid
@@ -142,6 +153,14 @@ export function BotItemPaneFrame({
   )
   const onShown = useLatestHandler((item: BotItem): void => {
     const now = shown.current
+    if (
+      focusEditor &&
+      item.uid === now.uid &&
+      (canBotItemPaneTakeFocus() ||
+        document.activeElement?.hasAttribute('data-bot-item-focus-home'))
+    ) {
+      comment.current?.focusEnd()
+    }
     if (now.opening) {
       // The open itself, shown now or late: not announced.
       if (item.uid === now.uid) {
@@ -159,7 +178,7 @@ export function BotItemPaneFrame({
     }
   })
   const loading = useSlowPending(walk.pending)
-  useBotItemChords(root, { back: onBack, step })
+  useBotItemChords(root, { back: onBack, step, allowStatus: Boolean(onChord) })
   // Open: focus here, so Esc works while the item reads; the item takes it once it shows.
   useEffect(() => {
     root.current?.focus({ preventScroll: true })

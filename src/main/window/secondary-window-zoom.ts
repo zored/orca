@@ -149,7 +149,9 @@ export function installSecondaryFullWindowInputRouting(
     const direction = resolveZoomShortcutDirection(input, keybindings, matchOptions)
     if (direction) {
       event.preventDefault()
-      contents.send('terminal:zoom', direction)
+      if (direction !== 'reset' || !input.isAutoRepeat) {
+        contents.send('terminal:zoom', direction, true)
+      }
       return
     }
     // Held switchers commit on modifier keyup, which the outer renderer never sees here; same as the main window.

@@ -15,6 +15,10 @@ const DEFERRED_SIDEBAR_ACTIONS: readonly KeybindingActionId[] = [
   'sidebar.revealCurrent',
   'sidebar.activity.toggle',
   'sidebar.inbox.focus',
+  'sidebar.botNeedsYou.next',
+  'bot.chat.new',
+  'bot.home.replace',
+  'bot.needsYou.first',
   'view.agentTree'
 ]
 

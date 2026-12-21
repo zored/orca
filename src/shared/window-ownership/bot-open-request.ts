@@ -1,5 +1,9 @@
 import type { ExecutionHostId } from '../execution-host/execution-host'
-import type { BotItemFilter } from '../bots/bot-item-groups'
+import {
+  BOT_ITEM_GROUP_IDS,
+  type BotItemGroupId,
+  type BotItemFilter
+} from '../bots/bot-item-groups'
 import type { BotItemWalk } from '../bots/bot-item-walk'
 import type { BotItemsWhose } from '../bots/bot-chat-people'
 import { parseWorkspaceKey } from '../workspace/identity/workspace-scope'
@@ -58,6 +62,8 @@ export type BotOpenFileTarget = {
 export type BotOpenTargetKind = BotOpenTarget['kind']
 
 export type BotItemCycleView = {
+  status?: Exclude<BotItemGroupId, 'closed'>
+  focusEditor?: boolean
   filter: BotItemFilter
   whose: BotItemsWhose
   walk: BotItemWalk
@@ -105,7 +111,11 @@ function parseItemCycle(value: unknown, uid: string): BotItemCycleView | null {
     return null
   }
   const { filter, walk, whose } = value
+  const status = BOT_ITEM_GROUP_IDS.find((id) => id === value.status)
   if (
+    status === 'closed' ||
+    (value.status !== undefined && !status) ||
+    (value.focusEditor !== undefined && typeof value.focusEditor !== 'boolean') ||
     !isItemScope(filter.chatIds) ||
     !isItemScope(filter.botIds) ||
     typeof filter.needsYou !== 'boolean' ||
@@ -120,6 +130,8 @@ function parseItemCycle(value: unknown, uid: string): BotItemCycleView | null {
   }
   return {
     filter: { chatIds: filter.chatIds, botIds: filter.botIds, needsYou: filter.needsYou },
+    ...(status ? { status } : {}),
+    ...(value.focusEditor === true ? { focusEditor: true } : {}),
     whose,
     walk: { uids: walk.uids, total: walk.total }
   }

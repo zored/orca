@@ -11,7 +11,9 @@ import {
   type BotItemsWhose
 } from '../../../../../shared/bots/bot-chat-people'
 import {
-  BOT_ITEM_GROUP_IDS,
+  BOT_ITEM_NO_FILTER,
+  botItemInChats,
+  type BotItemGroups,
   botItemStaleDays,
   filterBotItems,
   groupBotItems,
@@ -20,6 +22,8 @@ import {
 import type { Bot } from '../../../../../shared/bot-types'
 import { openBotItem, runBotItemLinkOpen } from './bot-item-open'
 import { botItemsListCall } from './use-bot-items'
+import { findCycleItem, statusOrder, type ActiveStatus } from './bot-item-cycle-order'
+import { botItemGroupName } from '../../../../../shared/bots/bot-item-status-name'
 
 export function botItemCyclePerson(
   bot: Bot,
@@ -37,95 +41,117 @@ export function botItemCyclePerson(
   )?.pick
 }
 
-async function readEdge(
-  bot: Bot,
-  direction: 1 | -1,
-  filter: BotItemFilter,
-  whose: BotItemsWhose,
-  signal: AbortSignal
-) {
+async function readGroups(bot: Bot, filter: BotItemFilter, whose: BotItemsWhose) {
   const call = botItemsListCall(bot, filter.chatIds, whose)
   const first = await call({})
-  const items = [...first.items]
-  let cursor = first.nextClosedCursor
-  while (direction === -1 && !filter.needsYou && cursor && !signal.aborted) {
-    const page = await call({ closedCursor: cursor, closedOnly: true })
-    if (page.nextClosedCursor === cursor) {
-      throw new Error(
-        translate(
-          'bots.items.repeatedClosedCursor',
-          'The bot returned the same Closed items page cursor.'
-        )
-      )
-    }
-    items.push(...page.items)
-    cursor = page.nextClosedCursor
-  }
-  const groups = groupBotItems(
-    filterBotItems(items, filter),
+  return groupBotItems(
+    filterBotItems(first.items, filter),
     botItemStaleDays(bot.itemsStale),
     Date.now(),
     first.seenEventId
   )
-  const order = direction === 1 ? BOT_ITEM_GROUP_IDS : BOT_ITEM_GROUP_IDS.toReversed()
-  const section = order.find((id) => groups[id].length > 0)
-  if (!section) {
-    return null
-  }
-  const uids = groups[section].map((item) => item.uid)
-  const uid = uids.at(direction === 1 ? 0 : -1)!
-  const total =
-    section === 'closed' && cursor
-      ? Math.max(uids.length, (first.counts.done ?? 0) + (first.counts.canceled ?? 0))
-      : uids.length
-  return { uid, walk: { uids, total } }
 }
 
 export function cycleBotItem(
   source: Bot,
-  sourceUid: string,
   direction: 1 | -1,
-  filter: BotItemFilter,
-  whose: BotItemsWhose
+  options: {
+    uid?: string
+    selected?: ActiveStatus
+    changeStatus?: boolean
+    focusEditor?: boolean
+    chatId?: string
+    filter?: BotItemFilter
+    whose?: BotItemsWhose
+  }
 ): Promise<void> {
+  const {
+    uid,
+    selected = 'needs_you',
+    changeStatus,
+    focusEditor,
+    chatId,
+    whose = 'default'
+  } = options
+  const filter = changeStatus
+    ? { ...(options.filter ?? BOT_ITEM_NO_FILTER), needsYou: false }
+    : (options.filter ?? BOT_ITEM_NO_FILTER)
   const bots = readBotsKeyboardCycleEntries().flatMap(({ bot }) => (bot ? [bot] : []))
-  const start = bots.findIndex((bot) => botRefKey(bot) === botRefKey(source))
-  if (start === -1 || filter.chatIds?.length === 0) {
-    return Promise.resolve()
+  let start = bots.findIndex((bot) => botRefKey(bot) === botRefKey(source))
+  if (start < 0) {
+    start = bots.push(source) - 1
   }
   return runBotItemLinkOpen(
-    ['item-edge', botRefKey(source), sourceUid, direction],
+    [
+      'item-edge',
+      botRefKey(source),
+      uid ?? '',
+      direction,
+      selected,
+      Number(changeStatus ?? false),
+      chatId ?? ''
+    ],
     async (signal, openPage) => {
-      for (let step = 1; step < bots.length && !signal.aborted; step++) {
-        const bot = bots[(start + direction * step + bots.length) % bots.length]!
-        if (isBotHostDown(bot.hostId) || botItemCyclePerson(bot, whose) === undefined) {
-          continue
-        }
-        const edge = await readEdge(bot, direction, filter, whose, signal).catch(
-          (error: unknown) => {
-            if (!signal.aborted) {
-              toast.error(
-                translate('bots.items.cycleReadFailed', 'Could not read tasks for {{bot}}.', {
-                  bot: bot.name
-                })
-              )
-              console.warn('[bots] item shortcut: failed to read the next bot’s items', error)
-            }
-            return null
+      const groups = new Map<number, BotItemGroups | null>()
+      const preferred = new Set<string>()
+      const edge = await findCycleItem(
+        bots.length,
+        start,
+        changeStatus ? 1 : direction,
+        changeStatus ? statusOrder(selected, direction) : [selected],
+        async (index, status) => {
+          const bot = bots[index]!
+          if (
+            signal.aborted ||
+            isBotHostDown(bot.hostId) ||
+            botItemCyclePerson(bot, whose) === undefined
+          ) {
+            return []
           }
-        )
-        if (!edge || signal.aborted) {
-          continue
-        }
-        const cycle = { filter, whose, walk: edge.walk }
-        if (routeBotOpen(bot, { kind: 'item', uid: edge.uid, cycle })) {
-          return
-        }
-        if (openPage(bot)) {
-          openBotItem(bot, edge.uid, undefined, cycle)
-          return
-        }
+          if (!groups.has(index)) {
+            groups.set(
+              index,
+              await readGroups(bot, filter, whose).catch((error: unknown) => {
+                if (!signal.aborted) {
+                  toast.error(
+                    translate('bots.items.cycleReadFailed', 'Could not read tasks for {{bot}}.', {
+                      bot: bot.name
+                    })
+                  )
+                  console.warn('[bots] item shortcut: failed to read the next bot’s items', error)
+                }
+                return null
+              })
+            )
+          }
+          const items = groups.get(index)?.[status] ?? []
+          if (index === start && chatId) {
+            for (const item of items) {
+              if (botItemInChats(item, [chatId])) {
+                preferred.add(item.uid)
+              }
+            }
+          }
+          return items.map((item) => item.uid)
+        },
+        changeStatus ? undefined : uid,
+        chatId ? (id) => preferred.has(id) : undefined
+      )
+      if (!edge || signal.aborted) {
+        return
       }
-    }
+      const bot = bots[edge.index]!
+      const cycle = { filter, whose, walk: edge.walk, status: edge.status, focusEditor }
+      if (changeStatus) {
+        toast.info(botItemGroupName(edge.status, translate))
+      }
+      if (edge.index !== start && routeBotOpen(bot, { kind: 'item', uid: edge.uid, cycle })) {
+        return
+      }
+      if (edge.index === start || openPage(bot)) {
+        openBotItem(bot, edge.uid, undefined, cycle)
+      }
+    },
+    { supersede: true }
   )
 }

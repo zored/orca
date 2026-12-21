@@ -1,6 +1,8 @@
 import { agentTabActionId } from '../../../../../shared/keybindings/definitions'
+import { BOT_PRESET_KEYS } from '../../../../../shared/keybindings/definitions-robbo'
 import type {
   AgentTabActionId,
+  BotPresetActionId,
   KeybindingActionId,
   KeybindingDefinition,
   PluginKeybindingActionId
@@ -14,7 +16,7 @@ import { translateSearchKeyword, uniqueKeywords } from '../search/settings-searc
 
 type StaticKeybindingActionId = Exclude<
   KeybindingActionId,
-  AgentTabActionId | PluginKeybindingActionId
+  AgentTabActionId | BotPresetActionId | PluginKeybindingActionId
 >
 
 // Literal keys keep extraction and coverage gates aware of every shortcut title.
@@ -170,6 +172,11 @@ const STATIC_TITLE_COPY = {
   'botItem.back': () => translate('keybindings.title.botItemBack', 'Back to items'),
   'botItem.previous': () => translate('keybindings.title.botItemPrevious', 'Previous item'),
   'botItem.next': () => translate('keybindings.title.botItemNext', 'Next item'),
+  'botItem.nextStatus': () => translate('keybindings.title.botNextStatus', 'Next item status'),
+  'botItem.previousStatus': () =>
+    translate('keybindings.title.botPreviousStatus', 'Previous item status'),
+  'bot.needsYou.first': () =>
+    translate('keybindings.title.botFirstNeed', 'First Needs you item in this chat'),
   'terminal.toggleNativeChat': () =>
     translate('keybindings.title.terminalToggleNativeChat', 'Switch between Chat UI and terminal'),
   'sidebar.childWorkspaces.toggle': () =>
@@ -206,6 +213,10 @@ const GROUP_COPY = {
 
 const TITLE_COPY_BY_ID = new Map<string, () => string>([
   ...Object.entries(STATIC_TITLE_COPY),
+  ...BOT_PRESET_KEYS.map((key): [string, () => string] => [
+    `bot.preset.${key}`,
+    () => translate('keybindings.title.botPreset', 'Bot model preset {{key}}', { key })
+  ]),
   ...ALL_TUI_AGENTS.map((agent): [string, () => string] => [
     agentTabActionId(agent),
     () =>

@@ -2,7 +2,17 @@ import { nativeChatOwnsFontZoom } from '@/components/native-chat/appearance/nati
 import { writeNativeChatFontSize } from '@/components/native-chat/appearance/native-chat-font-size-write'
 import { applyUIZoom } from '@/app-shell/chrome/ui-zoom'
 import { shortcutPlatform } from '@/app-shell/chrome/app-window-chrome'
-import { dispatchTerminalZoom, subscribeTerminalZoom } from '@/app-shell/chrome/zoom-dispatch'
+import {
+  dispatchTerminalZoom,
+  subscribeTerminalZoom,
+  registerKeyboardZoomReset
+} from '@/app-shell/chrome/zoom-dispatch'
+import {
+  activeBotChatLaunchPlace,
+  useBotChatLaunchPlace
+} from '@/components/bots/bot-chat-launch-place'
+import { botNewChatLaunch } from '@/components/bots/use-bot-new-chat-launch'
+import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { getKeybindingContext } from '@/lib/app-commands/app-command-handlers'
 import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
@@ -36,6 +46,23 @@ import {
 } from '@/components/editor/viewer-viewport/viewer-zoom-request'
 
 export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
+  unsubs.push(
+    registerKeyboardZoomReset(() => {
+      if (
+        useAppStore.getState().activeModal !== 'none' ||
+        hasVisibleOverlay() ||
+        useBotChatLaunchPlace.getState().place
+      ) {
+        return false
+      }
+      const place = activeBotChatLaunchPlace('side')
+      if (!place) {
+        return false
+      }
+      botNewChatLaunch(place.bot, place.workspaceId).startSideChat()
+      return true
+    })
+  )
   unsubs.push(
     subscribeTerminalZoom((direction) => {
       const store = useAppStore.getState()
@@ -169,7 +196,9 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
           })
         }
       }
-      dispatchTerminalZoom(direction)
+      if (direction !== 'reset' || !event.repeat) {
+        dispatchTerminalZoom(direction, true)
+      }
     }
     window.addEventListener('blur', onWindowBlur)
     window.addEventListener('focus', onWindowFocus)

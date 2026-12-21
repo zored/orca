@@ -164,7 +164,11 @@ orca environment update --environment <host> --force
 
 ## Features
 
-[Bot chats](docs/fork/bot-chats.md) covers quick launch, Home replacement and headless close.
+[Bot chats](docs/fork/bot-chats.md): `⌘0` starts a default chat in a bot workspace. `⌘⌥⇧N`
+opens the model picker and `⌘⌥⇧H` opens Home replacement. Both offer ten model presets.
+
+[Bot navigation](docs/fork/bot-navigation.md): `⌘1–9` selects bots with Projects folded.
+`⌘⌥Enter` finds a Needs you card. Use `⌘⌥↑/↓` to move between cards and add Shift to change status.
 
 [Legacy Codex (API key)](docs/fork/codex-api.md) covers retained history after launcher removal.
 

@@ -14,7 +14,7 @@ export function sendResolvedWindowShortcutAction(
       mainWindow.webContents.send('ui:dictationKeyDown')
       return
     case 'zoom':
-      mainWindow.webContents.send('terminal:zoom', action.direction)
+      mainWindow.webContents.send('terminal:zoom', action.direction, true)
       return
     case 'openSettings':
       mainWindow.webContents.send('ui:openSettings')

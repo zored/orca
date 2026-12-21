@@ -73,6 +73,7 @@ export const AgentLaunchPicker = memo(
     choices,
     onSelectBlankTerminal,
     onTriggerEnter,
+    initiallyOpen,
     onOpenChange,
     onCatalogOpen,
     defaultAgent,
@@ -115,6 +116,7 @@ export const AgentLaunchPicker = memo(
     onSelectBlankTerminal?: () => void
     onTriggerEnter?: () => void
     onOpenChange?: (open: boolean) => void
+    initiallyOpen?: boolean
     /** Supplied entries own their catalogs; this says which agent's menu the user is viewing. */
     onCatalogOpen?: (agent: AgentPickerEntry['agent']) => void
     /** The saved default; with onSetDefault, right-clicking the selected field or an agent offers "Set as default". */
@@ -147,13 +149,12 @@ export const AgentLaunchPicker = memo(
       }
     }, [])
     // Keep the same search input mounted through discovery, even when no agents are installed.
-    const [menu, setMenu] = useState<'closed' | 'pending' | 'open'>('closed')
+    const [menu, setMenu] = useState<'closed' | 'pending' | 'open'>(
+      initiallyOpen ? 'open' : 'closed'
+    )
     const open = menu !== 'closed'
     const setupDisabled = disableSetup || menu === 'pending'
-    const pendingEntries = useMemo(
-      () => (open ? getPendingEntries?.() : undefined),
-      [open, getPendingEntries]
-    )
+    const pendingEntries = useMemo(() => open && getPendingEntries?.(), [open, getPendingEntries])
     const leading = choices?.filter((choice) => choice.leading).length ?? 0
     // Why: typing on the closed trigger opens the menu with that key already in the search field.
     const [initialQuery, setInitialQuery] = useState('')
@@ -241,14 +242,12 @@ export const AgentLaunchPicker = memo(
       const [, parsed]: [unknown, AgentPickerDraft] = JSON.parse(summaryKey)
       return agentLaunchSetupSummary(entry, parsed, pickedModel, defaultModelLabel).join(' · ')
     }, [entry, summaryKey, pickedModel, defaultModelLabel])
-    const surface =
-      entry && !setupDisabled && !selectAgentOnTab && !entry.textGeneration
-        ? cli
-          ? 'terminal'
-          : (draft?.surface ?? entry.defaultSurface)
-        : cli
-          ? 'terminal'
-          : undefined
+    const showSurface = entry && !setupDisabled && !selectAgentOnTab && !entry.textGeneration
+    const surface = cli
+      ? 'terminal'
+      : showSurface
+        ? (draft?.surface ?? entry.defaultSurface)
+        : undefined
     const selectLabel = t('agentPicker.select', 'Select agent')
     // A form field shows the surface at its right edge, so the agent name stays plain.
     const surfaceAside = inline || triggerLabel !== undefined || !agent ? undefined : surface
@@ -385,7 +384,7 @@ export const AgentLaunchPicker = memo(
               <AgentLaunchPickerMenu
                 draftScope={draftScope ?? ownDraftScope}
                 model={model}
-                entries={pendingEntries ?? entries}
+                entries={pendingEntries || entries}
                 agent={agent}
                 initialQuery={initialQuery}
                 searchInputRef={setSearchInput}

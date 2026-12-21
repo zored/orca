@@ -194,6 +194,7 @@ export type BotAgentLaunchInherit = {
 }
 
 type BotAgentLaunchPickerProps = {
+  initiallyOpen?: boolean
   /** The host's agent menu (`useBotAgentMenu`). */
   model: NewTabAgentMenuModel
   /** The host the bot runs on; used to read that host's default permission. */
@@ -263,6 +264,7 @@ function BotAgentLaunchPickerWithPermission(props: BotAgentLaunchPickerProps): R
 }
 
 function BotAgentLaunchPickerInner({
+  initiallyOpen,
   model,
   choices,
   value,
@@ -296,7 +298,7 @@ function BotAgentLaunchPickerInner({
       : keptPermission === 'inherit'
         ? undefined
         : keptPermission
-  const [uncontrolledMenuOpen, setUncontrolledMenuOpen] = useState(false)
+  const [uncontrolledMenuOpen, setUncontrolledMenuOpen] = useState(Boolean(initiallyOpen))
   const menuOpen = controlledMenuOpen ?? uncontrolledMenuOpen
   const setMenuOpen = onMenuOpenChange ?? setUncontrolledMenuOpen
   const [catalogAgent, setCatalogAgent] = useState<AgentPickerEntry['agent']>()
@@ -369,6 +371,7 @@ function BotAgentLaunchPickerInner({
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <AgentLaunchPicker
+        initiallyOpen={initiallyOpen}
         model={model}
         variant={variant}
         entries={entries}

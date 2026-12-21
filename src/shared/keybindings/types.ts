@@ -25,9 +25,11 @@ export type KeybindingMatchOptions = {
 }
 
 export type AgentTabActionId = `tab.newAgent.${TuiAgent}`
+export type BotPresetActionId = `bot.preset.${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
 export type PluginKeybindingActionId = `plugin:${string}`
 
 export type KeybindingActionId =
+  | BotPresetActionId
   | 'worktree.quickOpen'
   | 'worktree.palette'
   | 'worktree.commands'
@@ -36,6 +38,9 @@ export type KeybindingActionId =
   | 'sidebar.inbox.focus'
   | 'sidebar.botNeedsYou.next'
   | 'bot.chat.new'
+  | 'bot.needsYou.first'
+  | 'botItem.nextStatus'
+  | 'botItem.previousStatus'
   | 'bot.home.replace'
   | 'view.agentTree'
   | 'worktree.navigateUp'

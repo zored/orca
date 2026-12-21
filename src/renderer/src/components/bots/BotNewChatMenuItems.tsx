@@ -40,6 +40,7 @@ export function BotNewChatMenuItems({
   const t = useTranslate()
   const { startSideChat } = useBotNewChatLaunch(bot, workspaceId)
   const sideShortcut = useOptionalShortcutLabel('bot.chat.new')
+  const defaultShortcut = useOptionalShortcutLabel('zoom.reset')
   const homeShortcut = useOptionalShortcutLabel('bot.home.replace')
 
   const entries = offers.agents
@@ -76,6 +77,9 @@ export function BotNewChatMenuItems({
             onKeyDown={sendTypingToSearch}
           >
             {t('bots.sideChatUseDefaults', 'Use bot defaults')}
+            {defaultShortcut ? (
+              <DropdownMenuShortcut>{defaultShortcut}</DropdownMenuShortcut>
+            ) : null}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="create"

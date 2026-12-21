@@ -29,7 +29,7 @@ export function resolveWindowShortcutDispatch(
 
   const isIndexJump = action.type === 'jumpToWorktreeIndex' || action.type === 'jumpToTabIndex'
   // Renderer index handlers skip repeats; contain them here or raw keys leak to xterm/DOM.
-  if (isIndexJump && isAutoRepeat) {
+  if (isAutoRepeat && (isIndexJump || (action.type === 'zoom' && action.direction === 'reset'))) {
     return 'consume'
   }
   // Floating-panel ownership routes index jumps to its renderer tabs instead of the main workspace.

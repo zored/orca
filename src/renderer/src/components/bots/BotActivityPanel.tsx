@@ -194,6 +194,7 @@ function BotActivityTab({
     [entries, pick.kind, bot.shareViewer, ownerFallback]
   )
   const walk = useBotItemWalk(list, botRefKey(bot))
+  const [navigation, setNavigation] = useState<Pick<BotItemCycleView, 'status' | 'focusEditor'>>({})
   useMarkBotItemsOpened(
     bot,
     read,
@@ -201,6 +202,7 @@ function BotActivityTab({
     walk.uid === null && !hasPendingBotItemOpenRequest(bot)
   )
   const openItem = (uid: string, _owner?: string, cycle?: BotItemCycleView): void => {
+    setNavigation({ status: cycle?.status, focusEditor: cycle?.focusEditor })
     setReturnTo(null)
     if (cycle) {
       setFilterState(cycle.filter)
@@ -211,6 +213,7 @@ function BotActivityTab({
   // A chat's item chip asks for an item: open it here when it is this bot's.
   useBotItemOpenRequest(bot, openItem)
   const back = (): void => {
+    setNavigation({})
     cancelPendingBotThreadOpen()
     const left = walk.close()
     const listed = BOT_ITEM_GROUP_IDS.flatMap((id) => list.groups[id].map((item) => item.uid))
@@ -267,8 +270,16 @@ function BotActivityTab({
         walk={walk}
         offline={offline}
         onBack={back}
-        onBoundary={(direction) => {
-          void cycleBotItem(bot, uid, direction, filter, botItemsWhoseOfPick(pick, bot))
+        focusEditor={navigation.focusEditor}
+        onChord={(direction, focusEditor, changeStatus) => {
+          void cycleBotItem(bot, direction, {
+            uid,
+            selected: navigation.status,
+            changeStatus,
+            focusEditor,
+            filter,
+            whose: botItemsWhoseOfPick(pick, bot)
+          })
         }}
       />
     )

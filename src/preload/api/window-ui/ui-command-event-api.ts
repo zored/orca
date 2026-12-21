@@ -305,6 +305,8 @@ export type UiCommandEventApi = {
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
   onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
-  onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
+  onTerminalZoom: (
+    callback: (direction: 'in' | 'out' | 'reset', keyboard?: boolean) => void
+  ) => () => void
   onSystemResumed: (callback: () => void) => () => void
 } & SleepingMailUiApi

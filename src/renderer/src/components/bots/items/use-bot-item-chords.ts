@@ -21,7 +21,8 @@ export function useBotItemChords(
   root: RefObject<HTMLDivElement | null>,
   handlers: {
     back: () => void
-    step: (direction: 1 | -1, from: BotItemStepOrigin, chord: true) => void
+    step: (direction: 1 | -1, from: BotItemStepOrigin, chord: true, changeStatus: boolean) => void
+    allowStatus: boolean
   }
 ): void {
   const back = useLatestHandler(handlers.back)
@@ -49,11 +50,20 @@ export function useBotItemChords(
         }
         return
       }
-      const direction = keybindingMatchesAction('botItem.next', event, platform, keybindings)
-        ? 1
-        : keybindingMatchesAction('botItem.previous', event, platform, keybindings)
-          ? -1
-          : null
+      const status =
+        handlers.allowStatus &&
+        (keybindingMatchesAction('botItem.nextStatus', event, platform, keybindings)
+          ? 1
+          : keybindingMatchesAction('botItem.previousStatus', event, platform, keybindings)
+            ? -1
+            : null)
+      const direction =
+        status ||
+        (keybindingMatchesAction('botItem.next', event, platform, keybindings)
+          ? 1
+          : keybindingMatchesAction('botItem.previous', event, platform, keybindings)
+            ? -1
+            : null)
       // A rebound chord that types a character types it where text goes; elsewhere in the pane it steps.
       if (
         direction === null ||
@@ -65,12 +75,12 @@ export function useBotItemChords(
       event.preventDefault()
       event.stopPropagation()
       if (!event.repeat) {
-        step(direction, stepOrigin(target), true)
+        step(direction, stepOrigin(target), true, Boolean(status))
       }
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [back, root, step])
+  }, [back, root, step, handlers.allowStatus])
 }
 
 function stepOrigin(target: EventTarget): BotItemStepOrigin {

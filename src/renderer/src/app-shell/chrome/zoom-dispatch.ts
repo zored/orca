@@ -7,7 +7,21 @@ let ipcUnsubscribe: (() => void) | null = null
 let boundOnTerminalZoom: ((callback: TerminalZoomListener) => () => void) | null = null
 
 /** Fan out a zoom command to every active zoom surface in this window (UI, editor, chat, terminal, controls). */
-export function dispatchTerminalZoom(direction: UIZoomDirection): void {
+let handleReset: (() => boolean) | undefined
+
+export function registerKeyboardZoomReset(handler: () => boolean): () => void {
+  handleReset = handler
+  return () => {
+    if (handleReset === handler) {
+      handleReset = undefined
+    }
+  }
+}
+
+export function dispatchTerminalZoom(direction: UIZoomDirection, keyboard = false): void {
+  if (keyboard && direction === 'reset' && handleReset?.()) {
+    return
+  }
   for (const listener of listeners) {
     listener(direction)
   }

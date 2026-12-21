@@ -1,7 +1,17 @@
 import type { KeybindingDefinition } from './types'
 import { platformBindings } from './definitions-support'
 
+export const BOT_PRESET_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as const
+
 export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
+  ...BOT_PRESET_KEYS.map((key): KeybindingDefinition => ({
+    id: `bot.preset.${key}`,
+    title: `Bot model preset ${key}`,
+    group: 'Bots',
+    scope: 'global',
+    searchKeywords: ['bot', 'model', 'preset', 'effort'],
+    defaultBindings: platformBindings([`Mod+Alt+Shift+${key}`])
+  })),
   {
     id: 'worktree.commands',
     title: 'Show Command Palette',
@@ -63,10 +73,31 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['bot', 'chat', 'home', 'reset'],
-    defaultBindings: platformBindings(['Mod+Alt+H']),
+    defaultBindings: platformBindings(['Mod+Alt+Shift+H']),
     allowInTerminal: true,
     runsInChatPrompt: true
   },
+  {
+    id: 'bot.needsYou.first',
+    title: 'First Needs you item in this chat',
+    group: 'Bots',
+    scope: 'global',
+    searchKeywords: ['bot', 'chat', 'item', 'attention'],
+    defaultBindings: platformBindings(['Mod+Alt+Enter']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
+  },
+  ...(['previous', 'next'] as const).map((direction): KeybindingDefinition => ({
+    id: `botItem.${direction}Status`,
+    title: direction === 'next' ? 'Next item status' : 'Previous item status',
+    group: 'Bots',
+    scope: 'botItem',
+    conflictGroups: ['global', 'tabs', 'botItem'],
+    searchKeywords: ['bot', 'item', 'status', direction],
+    defaultBindings: platformBindings([
+      direction === 'next' ? 'Mod+Alt+Shift+ArrowDown' : 'Mod+Alt+Shift+ArrowUp'
+    ])
+  })),
   {
     id: 'sidebar.inbox.focus',
     title: 'Focus Inbox',

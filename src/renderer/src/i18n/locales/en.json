@@ -29778,6 +29778,10 @@
       "botItemBack": "Back to items",
       "botItemPrevious": "Previous item",
       "botItemNext": "Next item",
+      "botNextStatus": "Next item status",
+      "botPreset": "Bot model preset {{key}}",
+      "botPreviousStatus": "Previous item status",
+      "botFirstNeed": "First Needs you item in this chat",
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",
@@ -34054,7 +34058,6 @@
         "paused": "Paused"
       },
       "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again.",
-      "repeatedClosedCursor": "The bot returned the same Closed items page cursor.",
       "cycleReadFailed": "Could not read tasks for {{bot}}."
     },
     "search": {
@@ -34810,6 +34813,12 @@
       "keepNew": "Keep new default"
     },
     "replaceHome": {
+      "presets": "Model presets",
+      "save": "Save selection",
+      "empty": "Empty",
+      "hint": "Choose a model, then save it in a slot. A shortcut selects a preset without starting a chat.",
+      "reading": "Reading Home settings…",
+      "unavailable": "This preset is unavailable on this host.",
       "title": "Replace Home Chat",
       "description": "The previous Home Chat stays in history.",
       "useCurrent": "Use current Home settings",

@@ -1,4 +1,5 @@
 import { toggleAgentTree } from '@/components/activity/agent-tree/agent-tree-tab'
+import { cycleBotItem } from '@/components/bots/items/bot-item-keyboard-cycle'
 import { readBotsKeyboardCycleEntries } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
 import { readSidebarCycleOrigin } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
 import {
@@ -40,6 +41,26 @@ export function createSidebarAppCommandHandlers({
     return Boolean(place && claim(action, () => setBotChatLaunchPlace(place)))
   }
   return [
+    [
+      'bot.needsYou.first',
+      () => {
+        if (creationLayoutActive || modalOutsidePalette() !== 'none' || hasVisibleOverlay()) {
+          return false
+        }
+        const place = activeBotChatLaunchPlace('side')
+        if (!place) {
+          return false
+        }
+        return claim('bot.needsYou.first', () => {
+          const store = useAppStore.getState()
+          const tab = place.workspaceId ? store.getActiveTab(place.workspaceId) : null
+          void cycleBotItem(place.bot, 1, {
+            chatId: tab?.contentType === 'agent-session' ? tab.entityId : undefined,
+            focusEditor: true
+          })
+        })
+      }
+    ],
     ['bot.chat.new', () => openBotLaunch('bot.chat.new')],
     ['bot.home.replace', () => openBotLaunch('bot.home.replace')],
     [
