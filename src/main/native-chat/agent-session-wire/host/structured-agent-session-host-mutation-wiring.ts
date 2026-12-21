@@ -16,6 +16,7 @@ import type {
 } from './structured-agent-session-host-types'
 import { readStructuredAgentSessionOptions } from '../options/structured-agent-session-options-read'
 import { applyStructuredAgentSessionLaunchOptionsBatch } from '../options/structured-agent-session-launch-options'
+import { inheritHomeLaunch } from '../options/structured-agent-session-home-inherit'
 
 import type { StructuredAgentSessionOptionsReader } from '../options/structured-agent-session-resting-options'
 import { IN_PROCESS_OPTIONS_READER } from '../options/structured-agent-session-option-observation'
@@ -158,6 +159,8 @@ export function structuredAgentSessionMutationDelegates(
       caller: StructuredAgentSessionCaller,
       params: Parameters<typeof setStructuredAgentSessionTargetSelection>[2]
     ) => setStructuredAgentSessionTargetSelection(context(), caller, params),
+    inheritHomeLaunch: (sessionId: string, input: Parameters<typeof inheritHomeLaunch>[2]) =>
+      inheritHomeLaunch(context(), sessionId, input),
     applyLaunchOptionsBatch: (
       sessionIds: readonly string[],
       input: Parameters<typeof applyStructuredAgentSessionLaunchOptionsBatch>[2]

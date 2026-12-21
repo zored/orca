@@ -37,6 +37,20 @@ it('changes only the requested launch choices and preserves them when an edit is
         socket.end(`${JSON.stringify({ ...meta, ok: true, result: { bots: [bot] } })}\n`)
         return
       }
+      if (
+        request.method === 'bots.update' &&
+        request.params?.botId === bot.id &&
+        request.params.updates.homeInherit
+      ) {
+        const home = {
+          sessionId: 'fixture-home',
+          agent: bot.agent,
+          options: { model: bot.launch.model, effort: bot.launch.options.effort },
+          applies: 'next-turn'
+        }
+        socket.end(`${JSON.stringify({ ...meta, ok: true, result: { bot, home } })}\n`)
+        return
+      }
       const launch = request.params?.updates.launch
       if (
         request.method === 'bots.update' &&
@@ -85,6 +99,14 @@ it('changes only the requested launch choices and preserves them when an edit is
     expect(bot.launch).toEqual({ model: 'fixture/new-model', options: { effort: 'low' } })
     await set('--effort', 'high')
     expect(bot.launch).toEqual({ model: 'fixture/new-model', options: { effort: 'high' } })
+    expect(await set('--home-inherit')).toMatchObject({
+      ok: true,
+      result: { home: { sessionId: 'fixture-home', options: { effort: 'high' } } }
+    })
+    expect(await set('--home-inherit', '--effort', 'medium')).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_argument' }
+    })
 
     expect(await set()).toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
     expect(await set('--model', 'bare-model')).toMatchObject({

@@ -17,6 +17,13 @@ on Windows and Linux) selects that slot in either dialog, including in the open 
 Click **Start chat** or **Replace Home** to confirm. Slots stay in the local profile and
 store only provider, model and effort. Rebind them in **Settings → Shortcuts → Bot model preset**.
 
+To unpin the owner's existing Home, run `orca bot set --bot king --home-inherit`.
+Use the flag on its own after setting the bot's defaults. The command reports the
+Home ID and next-turn settings. `--json` includes `home.changed` (false on repeat).
+The current turn finishes on its original provider. The next turn follows the bot,
+including later changes to its provider, model and effort. The same chat keeps its
+history and permissions. Side chats keep their own settings. A missing Home is an error.
+
 `orca chat close --session <id>` closes the tab without a GUI. Its conversation
 stays in history. A bot chat can keep running after its tab closes. To stop the
 running chat agents and dispatched workers of a bot, use `orca bot stop --bot <name>`.

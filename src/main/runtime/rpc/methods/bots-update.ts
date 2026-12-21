@@ -23,10 +23,49 @@ import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
 import { telegramConnectorOn } from '../../../telegram/telegram-switch'
 import { readBotLaunchModels, validatePickedBotLaunch } from '../../../bots/bot-launch-validation'
+import { requireStructuredHost } from '../../../bots/bot-structured-host'
+import { botEffectiveLaunchOptions } from '../../../bots/bot-start-options'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
   const isTeammate = Boolean(botShareScopeOf(context))
+  if (u.homeInherit) {
+    if (
+      isTeammate ||
+      context.plugin ||
+      !isAgentRpcCaller(context.caller) ||
+      Object.keys(u).length !== 1
+    ) {
+      throw new InvalidArgumentError(
+        'Only the owner CLI can request Home inheritance, without other edits.'
+      )
+    }
+    const { runtime } = context
+    runtime.bots.assertEnabled()
+    const host = await requireStructuredHost(runtime)
+    const lookup = () => runtime.bots.list().find((entry) => entry.id === params.botId)
+    const bot = lookup()
+    const sessionId = bot?.chatSessionId
+    if (!bot || !sessionId) {
+      throw new InvalidArgumentError('The bot has no existing Home Chat.')
+    }
+    const options = botEffectiveLaunchOptions(runtime.requireStore().getSettings(), bot)
+    const inherited = await host.mutations.inheritHomeLaunch(sessionId, {
+      workspaceId: folderWorkspaceKey(bot.folderWorkspaceId),
+      provider: bot.agent,
+      options,
+      isCurrent: () => {
+        const current = lookup()
+        return current?.chatSessionId === sessionId && sameBotAgentSetup(current, bot)
+      }
+    })
+    return {
+      bot,
+      home: { sessionId, agent: bot.agent, ...inherited, source: 'bot', applies: 'next-turn' }
+    }
+  }
   if (isTeammate && (u.agent !== undefined || u.launch !== undefined)) {
     throw new InvalidArgumentError("Only the owner can change the bot's default agent and model.")
   }

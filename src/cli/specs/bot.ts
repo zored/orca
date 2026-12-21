@@ -56,11 +56,13 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'set'],
     summary: 'Set the agent, model or reasoning effort an existing bot uses',
-    usage: 'orca bot set --bot <name> [--agent <agent>] [--model <id>] [--effort <level>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'agent', 'model', 'effort'],
+    usage:
+      'orca bot set --bot <name> [--agent <agent>] [--model <id>] [--effort <level>] [--home-inherit] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'agent', 'model', 'effort', 'home-inherit'],
+    booleanFlags: ['home-inherit'],
     notes: [
       'Switching agents clears the old model and effort. Omit --model to use the new agent’s default.',
-      'Chats that inherit the bot’s settings pick up the change on their next turn.'
+      'Inheriting chats follow changes from the next turn. Use --home-inherit alone to restore this behavior for the existing Home.'
     ]
   },
   {

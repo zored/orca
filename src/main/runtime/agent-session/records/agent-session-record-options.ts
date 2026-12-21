@@ -13,9 +13,15 @@ export function replaceAgentSessionRecordOptions(
   if (lease.runtimeFence !== replacement.fence || (lease.claimStatus !== 'live' && !atRest)) {
     throw agentSessionRefusalError('agent_session_ownership_unknown', { reason: 'leaseMoved' })
   }
-  return 'options' in replacement
-    ? { ...record, options: { ...replacement.options }, updatedAt: replacement.now }
-    : { ...record, permissionMode: replacement.permissionMode, updatedAt: replacement.now }
+  if ('permissionMode' in replacement) {
+    return { ...record, permissionMode: replacement.permissionMode, updatedAt: replacement.now }
+  }
+  const next = { ...record, options: { ...replacement.options }, updatedAt: replacement.now }
+  if (replacement.inheritBotLaunch) {
+    delete next.stagedTargetSelection
+    next.botLaunchSource = 'bot'
+  }
+  return next
 }
 
 export type AtRestAgentSessionOptionsReplacement = AgentSessionOptionsReplacement & {

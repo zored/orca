@@ -148,6 +148,7 @@ export const BotUpdate = lazyZodSchema(() =>
     botId: requiredString('Missing bot id'),
     updates: z
       .object({
+        homeInherit: z.literal(true).optional(),
         name: BotNameSchema.optional(),
         agent: z.enum(BOT_AGENTS).optional(),
         avatar: SettableBotAvatar.optional(),

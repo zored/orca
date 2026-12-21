@@ -21,13 +21,17 @@ import {
 const LAUNCH_SEED_KEY_SET: ReadonlySet<string> = new Set(STRUCTURED_LAUNCH_SEED_OPTION_IDS)
 const pendingSync = new Map<string, { syncId: number; input: LaunchOptionsInput }>()
 let nextSyncId = 0
-type LaunchOptionsContext = StructuredAgentSessionMutationContext & {
+export type LaunchOptionsContext = StructuredAgentSessionMutationContext & {
   publishRecordNotes: (sessionId: string) => void
 }
 type LaunchOptionsInput = {
   provider: string
   options: Readonly<Record<string, string>>
   previousOptions?: Readonly<Record<string, string>>
+}
+
+export function launchSyncPending(sessionId: string): boolean {
+  return pendingSync.has(sessionId)
 }
 
 const warnSync = (

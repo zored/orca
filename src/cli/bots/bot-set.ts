@@ -9,6 +9,35 @@ import { callBots, findBot } from './bot'
 export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
   'bot set': async ({ flags, client, json }) => {
     const selector = getRequiredStringFlag(flags, 'bot')
+    if (flags.has('home-inherit')) {
+      if (
+        flags.get('home-inherit') !== true ||
+        ['agent', 'model', 'effort'].some((flag) => flags.has(flag))
+      ) {
+        throw new RuntimeClientError(
+          'invalid_argument',
+          'Use --home-inherit alone, without a value or launch edits.'
+        )
+      }
+      const bot = await findBot(client, selector)
+      const result = await callBots<{
+        home?: { sessionId: string; agent: string; options: Record<string, string> }
+      }>(client, 'bots.update', { botId: bot.id, updates: { homeInherit: true } })
+      if (!result.result.home) {
+        throw new RuntimeClientError(
+          'invalid_argument',
+          'This host does not support --home-inherit.'
+        )
+      }
+      const { sessionId, agent, options } = result.result.home
+      printResult(
+        result,
+        json,
+        () =>
+          `Home ${sessionId} follows ${bot.name} from the next turn: ${agent}, ${options.model ?? 'default model'}, effort ${options.effort ?? 'default'}, fast ${options.fastMode === 'true' ? 'on' : 'off'}.`
+      )
+      return
+    }
     const model = getPresentNonBlankStringFlag(flags, 'model')
     const effort = getPresentNonBlankStringFlag(flags, 'effort')
     const edit = getBotAgentSetupEdit(flags)

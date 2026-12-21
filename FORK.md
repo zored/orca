@@ -166,6 +166,8 @@ orca environment update --environment <host> --force
 
 [Bot chats](docs/fork/bot-chats.md): `⌘0` starts a default chat in a bot workspace. `⌘⌥⇧N`
 opens the model picker and `⌘⌥⇧H` opens Home replacement. Both offer ten model presets.
+`orca bot set --bot king --home-inherit` restores the existing Home's link to the bot's
+defaults from the next turn.
 
 [Bot navigation](docs/fork/bot-navigation.md): `⌘1–9` selects bots with Projects folded.
 `⌘⌥Enter` finds a Needs you card. Use `⌘⌥↑/↓` to move between cards and add Shift to change status.
