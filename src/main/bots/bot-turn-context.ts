@@ -31,6 +31,7 @@ import { readBotHomeFiles } from './bot-preamble'
 import { botTurnFirstRunRules } from './bot-turn-first-run'
 import type { BotHomeFilesystem } from './bot-home'
 import { type BotMemoryRecord, createBotMemoryRecord } from './bot-memory-record'
+import { readBotHomeHandoff } from './bot-home-save'
 
 export { BOT_MEMORY_UPDATED_NOTE } from '../../shared/bots/bot-memory-updated-note'
 
@@ -68,6 +69,8 @@ export function createBotTurnContext(
   turnEndWaitMs?: number
 ): BotTurnContext {
   const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
+  const handoffFor = (sessionId: string, entry: Given) =>
+    entry.homeHandoffGiven ? null : readBotHomeHandoff(fs, entry.folder, sessionId)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
   const turnEnd = createBotTurnEndWait(given, turnEndWaitMs)
@@ -146,11 +149,12 @@ export function createBotTurnContext(
       }
       update(sessionId, rewoundBotTurnFiles(stored, held))
       const receiptVersion = record.version(stored.botId)
-      const [entry, files, topics, unanswered] = await Promise.all([
+      const [entry, files, topics, unanswered, handoff] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         readTopics(stored.folder),
-        unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null)
+        unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null),
+        handoffFor(sessionId, stored)
       ])
       update(sessionId, {
         memoryAtStart: fingerprint(files.memory),
@@ -161,9 +165,15 @@ export function createBotTurnContext(
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, false)
       const rules = await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
       const skillsNow = skillsUpdate(entry)
-      const text = [rules, ...home.updates, skillsNow?.text, unanswered?.text].filter(Boolean)
+      const text = [rules, ...home.updates, handoff, skillsNow?.text, unanswered?.text].filter(
+        Boolean
+      )
       const taken = withNoteGiven(unanswered, () =>
-        update(sessionId, { ...home.given(), ...(skillsNow ? { skills: skillsNow.skills } : {}) })
+        update(sessionId, {
+          ...home.given(),
+          ...(handoff ? { homeHandoffGiven: true } : {}),
+          ...(skillsNow ? { skills: skillsNow.skills } : {})
+        })
       )
       const plan =
         text.length === 0
@@ -178,13 +188,14 @@ export function createBotTurnContext(
       }
       update(sessionId, rewoundBotTurnFiles(stored, held))
       const receiptVersion = record.version(stored.botId)
-      const [entry, files, work, topics, recent, unanswered] = await Promise.all([
+      const [entry, files, work, topics, recent, unanswered, handoff] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
         readTopics(stored.folder),
         recentChats(stored.botId, sessionId).catch(() => null),
-        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
+        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null),
+        handoffFor(sessionId, stored)
       ])
       update(sessionId, {
         memoryAtStart: fingerprint(files.memory),
@@ -197,7 +208,7 @@ export function createBotTurnContext(
       const rules = await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [...home.updates, skillsNow?.text, others].filter(Boolean)
+      const updates = [...home.updates, handoff, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
@@ -207,6 +218,7 @@ export function createBotTurnContext(
         given: withNoteGiven(unanswered, () =>
           update(sessionId, {
             ...home.given(),
+            ...(handoff ? { homeHandoffGiven: true } : {}),
             ...(recent ? { recentChats: recent.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })

@@ -1,5 +1,7 @@
 import { closeFinishedThenWakeBotChats } from '../../../bots/bot-chat-restart-wake'
 import { syncDefaultBotHomePermissions } from '../../../bots/bot-home-permission-sync'
+import { startBotHomeRotation } from '../../../bots/bot-home-rotation'
+import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   createDailyQuietBotChatSweep,
   QUIET_BOT_CHAT_SWEEP_INTERVAL_MS
@@ -16,14 +18,21 @@ export function structuredHostBotChatSweeps(
   'closeFinishedBotChatsOnStart' | 'onIdleSweepTick'
 > {
   const sweep = createDailyQuietBotChatSweep(runtime, QUIET_BOT_CHAT_SWEEP_INTERVAL_MS, Date.now())
+  let refreshHomeRotation: (() => void) | undefined
   return {
-    closeFinishedBotChatsOnStart: () =>
+    closeFinishedBotChatsOnStart: () => {
+      const host = getStructuredAgentSessionHost()
+      if (host) {
+        refreshHomeRotation = startBotHomeRotation(runtime, host)
+      }
       void syncDefaultBotHomePermissions(runtime)
         .catch((error: unknown) =>
           console.warn('[bots] could not put Home chats on the permission default', error)
         )
-        .then(() => closeFinishedThenWakeBotChats(runtime)),
+        .then(() => closeFinishedThenWakeBotChats(runtime))
+    },
     onIdleSweepTick: async (now: number) => {
+      refreshHomeRotation?.()
       await sweep(now)
     }
   }

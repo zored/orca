@@ -2479,6 +2479,10 @@
       "enableOnHostDescription": "Lets {{host}}’s bots take messages and run automations, for every device paired to it. Turning this off hides them everywhere; their folders, memory and chats stay on {{host}}.",
       "composioKeyOnHost": "One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.",
       "serverEnableFailed": "Couldn’t change bots on {{host}}.",
+      "serverRotationDelayFailed": "Couldn’t change the Home Chat rotation delay on {{host}}.",
+      "homeRotationIdle": "Home Chat rotation delay",
+      "homeRotationIdleDescription": "Start a fresh Home after this much idle time once the chat reaches 200,000 context tokens.",
+      "homeRotationMinutes": "min",
       "composioEventsElsewhere": "Composio events for this key go to {{holder}}. Use a separate key on {{host}}.",
       "composioEventsAnotherComputer": "another computer",
       "editMemory": "Edit",
@@ -33620,6 +33624,8 @@
     },
     "chats": {
       "replying": "Replying…",
+      "usageUnavailable": "No usage data",
+      "contextPercentage": "{{percentage}}% context",
       "replyingState": "Replying",
       "kindSlack": "Slack thread",
       "kindLinear": "Linear issue",
@@ -34813,6 +34819,7 @@
       "keepNew": "Keep new default"
     },
     "replaceHome": {
+      "adoptFailed": "Could not replace Home Chat",
       "presets": "Model presets",
       "save": "Save selection",
       "empty": "Empty",

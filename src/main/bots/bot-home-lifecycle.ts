@@ -50,6 +50,7 @@ export function botHomeLifecycle(
     | 'isTabActive'
     | 'activateTab'
     | 'closeChat'
+    | 'saveHome'
     | 'handOverRuns'
     | 'dropUnreadMail'
     | 'isThreadLinked'
@@ -63,7 +64,8 @@ export function botHomeLifecycle(
     bot: Bot,
     of: BotHomeOf,
     requestedBy?: string,
-    setup?: BotAgentSetup | 'current'
+    setup?: BotAgentSetup | 'current',
+    autoCheck?: (phase: 'before-close') => Promise<void>
   ): Promise<string> => {
     // A removed or declined teammate never gets a chat made for them.
     if (!botHomeOpenable(bot, of)) {
@@ -71,6 +73,9 @@ export function botHomeLifecycle(
     }
     const replaced = botHome(bot, of)
     const previous = replaced ? host.deps.store.getConversation(replaced) : null
+    if (replaced && !previous) {
+      throw new Error('Could not save the old Home Chat because its conversation is unavailable.')
+    }
     let picked = setup
     let permissionMode: AgentChatPermissionChoice | undefined
     if (picked === 'current') {
@@ -89,10 +94,14 @@ export function botHomeLifecycle(
     // Read before the close, which makes another tab its workspace's active one.
     const wasActive =
       hadOld && replaced !== null && of === 'owner' && deps.isTabActive?.(bot, replaced) === true
+    const sessionId = randomUUID()
     if (hadOld && replaced) {
+      const savedAfter = deps.saveHome ? Date.now() : undefined
+      await deps.saveHome?.(bot, of, replaced, sessionId)
+      await autoCheck?.('before-close')
       // The Home's own turn asked (`orca bot new-chat`), so the close cuts that turn as it asked.
       const unmark = replaced === requestedBy ? markChatClosingOnItsOwnTurn(replaced) : () => {}
-      const closed = await deps.closeChat(replaced).catch((error: unknown) => {
+      const closed = await deps.closeChat(replaced, savedAfter).catch((error: unknown) => {
         unmark()
         throw error
       })
@@ -101,7 +110,6 @@ export function botHomeLifecycle(
         throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
       }
     }
-    const sessionId = randomUUID()
     let saved: Bot
     try {
       await deps.createChat(target, sessionId, of, picked ? 'chat' : undefined, permissionMode)
@@ -223,13 +231,15 @@ export function botHomeLifecycle(
         : host.deps.store.getConversation(replacedSessionId)
           ? replacedSessionId
           : currentHome
-    const hadOld = Boolean(host.deps.store.getConversation(oldSessionId))
-    const wasActive = hadOld && of === 'owner' && deps.isTabActive?.(bot, oldSessionId) === true
-    if (hadOld) {
-      const closed = await deps.closeChat(oldSessionId)
-      if (!closed.stopped) {
-        throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
-      }
+    if (!host.deps.store.getConversation(oldSessionId)) {
+      throw new Error('Could not save the old Home Chat because its conversation is unavailable.')
+    }
+    const wasActive = of === 'owner' && deps.isTabActive?.(bot, oldSessionId) === true
+    const savedAfter = deps.saveHome ? Date.now() : undefined
+    await deps.saveHome?.(bot, of, oldSessionId, nextSessionId)
+    const closed = await deps.closeChat(oldSessionId, savedAfter)
+    if (!closed.stopped) {
+      throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
     }
     const nextAgent =
       of === 'owner' && isBotAgent(nextRecord.provider) && nextRecord.provider !== bot.agent
@@ -252,7 +262,7 @@ export function botHomeLifecycle(
         nextAgent
       )
     } catch (error) {
-      if (hadOld && of === 'owner') {
+      if (of === 'owner') {
         const restore = wasActive && deps.activateTab ? deps.activateTab : deps.showTab
         await restore(bot, oldSessionId).catch(() => undefined)
       }

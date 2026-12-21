@@ -115,6 +115,7 @@ export async function admitClosingStructuredAgentSession(
           state = 'busy'
         } else if (
           current() &&
+          journalSqlWorkAnswerIsCurrent(journal, capture, authority, answer) &&
           !ownedWork() &&
           !runtimeState.hasPendingIngress(sessionId) &&
           authority.record &&
@@ -123,7 +124,12 @@ export async function admitClosingStructuredAgentSession(
             record: authority.record,
             child: child && { fence: child.fence }
           }) &&
-          !(authority.replaced && authority.record.currentFence <= authority.replaced.fence) &&
+          (!authority.replaced ||
+            authority.record.currentFence > authority.replaced.fence ||
+            // Opening a released conversation's journal leaves its old runtime fence in place.
+            (!child &&
+              authority.record.ownerObservation.claimStatus === 'released' &&
+              !authority.replaced.kept)) &&
           !(child && session.lastEndedChild && sameProviderChild(child, session.lastEndedChild))
         ) {
           state = 'idle'

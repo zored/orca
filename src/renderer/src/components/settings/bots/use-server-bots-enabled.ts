@@ -15,10 +15,7 @@ type SettingsAnswer = { settings: Partial<GlobalSettings>; botsBlockedByTeam?: b
  * A paired server's own "Enable bots", which every device and phone paired to it follows; null
  * until read. Turning it changes the server's setting, not this computer's.
  */
-export function useServerBotsEnabled(
-  hostId: ExecutionHostId,
-  hostName: string
-): { enabled: boolean | null; blocked: boolean; set: (enabled: boolean) => Promise<void> } {
+export function useServerBotsEnabled(hostId: ExecutionHostId, hostName: string) {
   const t = useTranslate()
   const [read, setRead] = useState<{ hostId: ExecutionHostId; answer: SettingsAnswer } | null>(null)
   const answer = read?.hostId === hostId ? read.answer : null
@@ -45,29 +42,43 @@ export function useServerBotsEnabled(
       unsubscribe()
     }
   }, [hostId])
+  const update = async (updates: Partial<GlobalSettings>, errorLabel: string): Promise<void> => {
+    if (blocked) {
+      return
+    }
+    try {
+      const updated = await callRuntimeRpc<SettingsAnswer>(
+        botHostTarget(hostId),
+        'settings.update',
+        updates
+      )
+      setRead({ hostId, answer: updated })
+      await refreshBotHost(hostId)
+    } catch (error) {
+      toast.error(errorLabel, {
+        description: error instanceof Error ? error.message : String(error)
+      })
+    }
+  }
   return {
     enabled: answer ? !blocked && isBotsEnabled(answer.settings) : null,
     blocked,
-    set: async (enabled) => {
-      if (blocked) {
-        return
-      }
-      try {
-        const updated = await callRuntimeRpc<SettingsAnswer>(
-          botHostTarget(hostId),
-          'settings.update',
-          { botsEnabled: enabled }
+    set: (enabled: boolean) =>
+      update(
+        { botsEnabled: enabled },
+        t('settings.bots.serverEnableFailed', 'Couldn’t change bots on {{host}}.', {
+          host: hostName
+        })
+      ),
+    idleMinutes: answer?.settings.botHomeRotateIdleMinutes,
+    setIdleMinutes: (minutes: number) =>
+      update(
+        { botHomeRotateIdleMinutes: minutes },
+        t(
+          'settings.bots.serverRotationDelayFailed',
+          'Couldn’t change the Home Chat rotation delay on {{host}}.',
+          { host: hostName }
         )
-        setRead({ hostId, answer: updated })
-        await refreshBotHost(hostId)
-      } catch (error) {
-        toast.error(
-          t('settings.bots.serverEnableFailed', 'Couldn’t change bots on {{host}}.', {
-            host: hostName
-          }),
-          { description: error instanceof Error ? error.message : String(error) }
-        )
-      }
-    }
+      )
   }
 }

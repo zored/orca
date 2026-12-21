@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { cn } from '@/lib/class-names'
@@ -16,7 +16,6 @@ import {
 import {
   botSidebarWorkerPagingLabel,
   buildBotSidebarTree,
-  type BotSidebarChatTrailing,
   type BotSidebarChatView
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -296,18 +295,6 @@ function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebarChatVie
   }
 }
 
-function trailingText(
-  t: Translate,
-  trailing: BotSidebarChatTrailing | null,
-  intlLocale: string
-): string | null {
-  return !trailing
-    ? null
-    : trailing.kind === 'summary'
-      ? chatFoldSummary(t, trailing.counts)
-      : formatUiShortTimeAgo(trailing.at, intlLocale)
-}
-
 function BotSidebarChat({
   bot,
   view,
@@ -338,7 +325,21 @@ function BotSidebarChat({
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const title = chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
   const label = useBotChatLabel(chat, title)
-  const trailing = trailingText(t, view.trailing, intlLocale)
+  const edge = view.trailing
+  const trailing =
+    edge?.kind === 'summary'
+      ? chatFoldSummary(t, edge.counts)
+      : edge?.kind === 'time'
+        ? formatUiShortTimeAgo(edge.at, intlLocale)
+        : null
+  const usage =
+    chat.origin === 'home' || chat.homeOf
+      ? chat.contextPercentage === undefined
+        ? t('bots.chats.usageUnavailable', 'No usage data')
+        : t('bots.chats.contextPercentage', '{{percentage}}% context', {
+            percentage: chat.contextPercentage
+          })
+      : null
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
   // its chat is already in front, it flashes that chat's pane so the press visibly lands.
   const pressRow = (event: { detail: number; repeat?: boolean }): void => {
@@ -367,7 +368,7 @@ function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
-          aria-label={[label, trailing].filter(Boolean).join(' · ')}
+          aria-label={[label, usage, trailing].filter(Boolean).join(' · ')}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}
           tabIndex={0}
@@ -394,7 +395,7 @@ function BotSidebarChat({
             {title}
           </span>
           <BotChatRowEnd
-            text={trailing}
+            text={usage ?? trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
             menu={
               botChatHasMenu(chat) ? (

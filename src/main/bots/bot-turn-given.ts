@@ -20,6 +20,7 @@ import {
 
 /** Null: the agent's copy is unknown, so the next turn sends the file. */
 export type BotTurnGiven = BotTurnSkills & {
+  homeHandoffGiven?: true
   folder: string
   soul: string | null
   memory: string | null
@@ -65,6 +66,7 @@ export function launchedBotTurnGiven(launch: {
   const { files, delivered, prior } = launch
   return {
     botId: launch.botId,
+    homeHandoffGiven: launch.resumed ? prior?.homeHandoffGiven : undefined,
     folder: launch.folder,
     soul: delivered ? fingerprint(files.soul) : null,
     memory: delivered ? fingerprint(files.memory) : null,

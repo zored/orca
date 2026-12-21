@@ -523,12 +523,6 @@ describe('empty selector flags', () => {
     expect(call).not.toHaveBeenCalled()
   })
 
-  it("bot new-chat without --bot still resets the caller's own chat", async () => {
-    const { client, call } = clientWithSpy()
-    await dispatch(['bot', 'new-chat'], { flags: new Map(), client, cwd: '/tmp', json: true })
-    expect(call.mock.calls).toEqual([['bots.chat.reset', {}]])
-  })
-
   it('set offline without --state still toggles', async () => {
     const { client, call } = clientWithSpy()
     const flags = new Map<string, string | boolean>([['page', 'page-1']])

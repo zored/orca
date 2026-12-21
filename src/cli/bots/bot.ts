@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import { BOT_HOME_REPLACE_RPC_TIMEOUT_MS } from '../../shared/bots-global-settings'
 import {
   BOT_ROSTER_COMMANDS,
   type BotRosterClient,
@@ -88,11 +89,19 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
   'bot new-chat': async ({ flags, client, json }) => {
     const selector = getPresentStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined
-    const result = await callBots<{ sessionId: string | null }>(client, 'bots.chat.reset', {
-      ...callerChat(),
-      ...(botId ? { botId } : {})
-    })
-    printResult(result, json, () => 'Started a new Home Chat. The old one stays in history.')
+    const result = await client.call<{ sessionId: string | null; scheduled?: true }>(
+      'bots.chat.reset',
+      {
+        ...callerChat(),
+        ...(botId ? { botId } : {})
+      },
+      { timeoutMs: BOT_HOME_REPLACE_RPC_TIMEOUT_MS }
+    )
+    printResult(result, json, (reset) =>
+      reset.scheduled
+        ? 'Home Chat replacement scheduled. End this turn so Orca can save the handoff and start the new Home.'
+        : 'Started a new Home Chat. The old one stays in history.'
+    )
   },
   'bot memory forget': async ({ flags, client, json }) => {
     const fact = getOptionalStringFlag(flags, 'fact')

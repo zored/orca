@@ -166,6 +166,8 @@ orca environment update --environment <host> --force
 
 [Bot chats](docs/fork/bot-chats.md): `⌘0` starts a default chat in a bot workspace. `⌘⌥⇧B`
 opens the model picker and `⌘⌥⇧H` opens Home replacement. Both offer ten model presets.
+Homes save memory and a journal handoff before replacement. Homes with at least 200,000
+context tokens rotate after a configurable idle period.
 `orca bot set --bot king --home-inherit` restores the existing Home's link to the bot's
 defaults from the next turn.
 

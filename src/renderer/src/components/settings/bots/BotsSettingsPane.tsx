@@ -15,6 +15,7 @@ import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceClea
 import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/workspace-cleanup-settings-search'
 import { useBotSettingsAccounts, useBotSettingsComputers } from './bot-settings-computers'
 import { BotAccountGroup, BotComputerGroup } from './BotSettingsGroups'
+import { BotHomeRotationSettings } from './BotHomeRotationSettings'
 
 /** The bots switch and this computer's bot settings, then each Orca account and each computer with bots. */
 export function BotsSettingsPane({
@@ -60,6 +61,12 @@ export function BotsSettingsPane({
     <div className="space-y-10">
       <div>
         {enableRow}
+        {enabled ? (
+          <BotHomeRotationSettings
+            minutes={settings.botHomeRotateIdleMinutes}
+            onChange={(minutes) => updateSettings({ botHomeRotateIdleMinutes: minutes })}
+          />
+        ) : null}
         {enabled ? (
           <SettingsSwitchRow
             label={t('settings.bots.askAgentSwitch', 'Ask before switching a bot’s agent')}

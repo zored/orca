@@ -32,11 +32,13 @@ export type BotChatDependencies = {
   isTabActive?: (bot: Bot, sessionId: string) => boolean
   /** Makes the chat's tab its workspace's active one without showing that workspace. */
   activateTab?: (bot: Bot, sessionId: string) => Promise<void>
+  saveHome?: (bot: Bot, of: BotHomeOf, old: string, next: string) => Promise<void>
   /** Repairs a persisted-visible tab missing from the live snapshot without reloading durable visibility. */
   syncVisibleTab?: (host: BotChatHost, bot: Bot, sessionId: string) => boolean
   /** Stops the Chat and removes its tab; its history stays. A close that cannot be proven keeps the tab. */
   closeChat: (
-    sessionId: string
+    sessionId: string,
+    savedAfter?: number
   ) => Promise<Pick<StructuredAgentSessionCloseOutcome, 'stopped' | 'reason'>>
   /** Hands active Runs and chat-bound waits from a replaced Home Chat to its replacement. */
   handOverRuns?: (

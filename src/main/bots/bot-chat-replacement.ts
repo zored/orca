@@ -7,6 +7,7 @@ import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
   closeStructuredAgentSessionChild,
+  type StructuredAgentSessionCloseOptions,
   type StructuredAgentSessionCloseOutcome
 } from '../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
@@ -21,10 +22,21 @@ export async function closeReplacedBotChat(
   sessionId: string,
   close: (
     id: string,
-    opts: { runtime: OrcaRuntimeService; skipBotHandover?: boolean }
-  ) => Promise<Closed> = closeStructuredAgentSessionChild
+    opts: StructuredAgentSessionCloseOptions & { runtime: OrcaRuntimeService }
+  ) => Promise<Closed> = closeStructuredAgentSessionChild,
+  savedAfter?: number
 ): Promise<Closed> {
-  return close(sessionId, { runtime, skipBotHandover: true })
+  return close(sessionId, {
+    runtime,
+    skipBotHandover: true,
+    ...(savedAfter === undefined
+      ? {}
+      : {
+          admitClose: (work) => work.sessionId === sessionId && work.state === 'idle',
+          closesHeldTab: true,
+          keepPersonInputAfter: savedAfter
+        })
+  })
 }
 
 export async function handOverReplacedBotChatRuns(

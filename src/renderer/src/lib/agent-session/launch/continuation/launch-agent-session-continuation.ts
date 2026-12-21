@@ -27,6 +27,7 @@ import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership
 import { workspaceNavigationToastAction } from '@/lib/workspace/activation/workspace-navigation-toast-action'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { botOfHomeWorkspace } from '../../../../../../shared/bots/bot-homes'
+import { BOT_HOME_REPLACE_RPC_TIMEOUT_MS } from '../../../../../../shared/bots-global-settings'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
 import { callBotRpc } from '@/lib/bot-hosts'
 
@@ -205,13 +206,20 @@ export async function launchAgentSessionContinuation({
     const hostId = executionHostId ?? LOCAL_EXECUTION_HOST_ID
     const bot = botOfHomeWorkspace(readHostBots(hostId), worktreeId)
     if (bot) {
-      void callBotRpc({ hostId }, 'bots.chats.adoptContinuedHome', {
-        botId: bot.id,
-        replacedSessionId,
-        nextSessionId
-      }).catch((error) => {
-        console.warn('[bots] Failed to adopt continued Home Chat:', error)
-      })
+      void callBotRpc(
+        { hostId },
+        'bots.chats.adoptContinuedHome',
+        {
+          botId: bot.id,
+          replacedSessionId,
+          nextSessionId
+        },
+        { responseTimeoutMs: BOT_HOME_REPLACE_RPC_TIMEOUT_MS }
+      ).catch((error: unknown) =>
+        toast.error(translate('bots.replaceHome.adoptFailed', 'Could not replace Home Chat'), {
+          description: error instanceof Error ? error.message : String(error)
+        })
+      )
     }
   }
   // A launch still waiting on its host has opened nothing yet: the handoff counts once a chat or

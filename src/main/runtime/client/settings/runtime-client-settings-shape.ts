@@ -1,6 +1,7 @@
 // What a paired client reads and may write of this host's settings.
 
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { botHomeIdleMinutes } from '../../../../shared/bots-global-settings'
 import type {
   HostOwnedSettings,
   ReportedHostOwnedSettings
@@ -62,6 +63,7 @@ export type RuntimeClientSettings = Pick<
   | 'machineName'
   | 'nativeChatPermissionMode'
   | 'botFollowUps'
+  | 'botHomeRotateIdleMinutes'
   | 'nativeChatQueueFollowUps'
   | 'nativeChatCiResultLines'
   | 'sourceControlGroupOrder'
@@ -92,10 +94,14 @@ export type RuntimeClientSettings = Pick<
 
 export function projectRuntimeClientSettingsDefaults(
   settings: Parameters<typeof hostNativeChatDefaults>[0] &
-    Partial<Pick<GlobalSettings, 'localWindowsRuntimeDefault'>>,
+    Partial<Pick<GlobalSettings, 'localWindowsRuntimeDefault' | 'botHomeRotateIdleMinutes'>>,
   isHeadless: boolean
-): Pick<RuntimeClientSettings, 'nativeChatDefaults' | 'localWindowsRuntimeDefault'> {
+): Pick<
+  RuntimeClientSettings,
+  'nativeChatDefaults' | 'localWindowsRuntimeDefault' | 'botHomeRotateIdleMinutes'
+> {
   return {
+    botHomeRotateIdleMinutes: botHomeIdleMinutes(settings.botHomeRotateIdleMinutes),
     nativeChatDefaults: hostNativeChatDefaults(settings, isHeadless),
     localWindowsRuntimeDefault: normalizeGlobalWindowsRuntimeDefault(
       settings.localWindowsRuntimeDefault
@@ -164,6 +170,7 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'agentStatusHooksEnabled'
   | 'claudeSubagentNavigationEnabled'
   | 'botsEnabled'
+  | 'botHomeRotateIdleMinutes'
   | 'defaultTuiAgent'
   | 'disabledTuiAgents'
   | 'agentDefaultArgs'

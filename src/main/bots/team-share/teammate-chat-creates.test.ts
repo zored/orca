@@ -2,13 +2,15 @@
 // from its creator: a teammate's (or work a teammate's chat started) lands in their own list only, an
 // unattributed one in no list, and the owner sees nothing of either. The owner's own chats and
 // workers, and the bot's answers to outsiders, land in the owner's tabs as they always did.
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
 import { startBotSession } from '../bot-chat-session'
+import * as homeSave from '../bot-home-save'
 import { runtimeBotConversations } from '../bot-conversations'
 import { ConnectorAsker } from '../../../shared/connector-asker-contract'
 import { closeStructuredAgentSessionChild } from '../../runtime/agent-session/lifecycle/structured-agent-session-close'
+import { writeStructuredAgentSessionOrcaNote } from '../../native-chat/agent-session-wire/structured-agent-session-orca-note'
 import { publishChatTabInBackground } from '../../runtime/session-tabs/chat/background-chat-tab-publication'
 import { readBotConversationActsFor } from '../bot-conversation-acts-for'
 import { teammateTabListKey } from './teammate-rules'
@@ -54,6 +56,22 @@ it('replaces a reviewed Home using its stored Ask permission and model', async (
       expectedHomeSessionId: O
     })
   ).toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
+  vi.spyOn(homeSave, 'saveBotHome')
+    .mockRejectedValueOnce(new Error('The save turn was interrupted.'))
+    .mockImplementationOnce(async () => {
+      await writeStructuredAgentSessionOrcaNote(r.host, O, 'home-handoff-test', {
+        kind: 'status',
+        text: 'Saved the Home handoff.'
+      })
+    })
+  expect(
+    await r.send('owner-desk', 'bots.chat.reset', {
+      botId: bot(r).id,
+      setup: 'current',
+      expectedHomeSessionId: O
+    })
+  ).toMatchObject({ ok: false, error: { message: 'The save turn was interrupted.' } })
+  expect(bot(r).chatSessionId).toBe(O)
   const { sessionId } = z.object({ sessionId: z.string() }).parse(
     await r.call('owner-desk', 'bots.chat.reset', {
       botId: bot(r).id,

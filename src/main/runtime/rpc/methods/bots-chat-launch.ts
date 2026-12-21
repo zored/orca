@@ -4,7 +4,14 @@ import {
   BotSessionStart,
   type BotChatResetParams
 } from '../../../../shared/rpc-contract/bots-params'
-import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
+import {
+  runtimeBotChats,
+  startBotSession,
+  botOnAgent,
+  requireStructuredHost
+} from '../../../bots/bot-chat-session'
+import { reportBotHomeReplacementFailure } from '../../../bots/bot-home-save'
+import { botHome } from '../../../../shared/bots/bot-home-of'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
 import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { newHomeChatOf } from './bots-caller-home'
@@ -23,12 +30,13 @@ async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
   const { runtime } = context
   runtime.bots.assertEnabled()
   const { bot, caller, callerBot } = namedOrCallerBot(params, context)
+  const rootOf = createChatOrcaSessionIdResolver()
   const of = newHomeChatOf({
     scope: botShareScopeOf(context),
     bot,
     caller,
     callerBot,
-    rootOf: createChatOrcaSessionIdResolver()
+    rootOf
   })
   // Its old Home's queued messages move over; requests it never read are dropped.
   if (params.setup && params.setup !== 'current') {
@@ -45,13 +53,27 @@ async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
       )
     }
   }
-  const sessionId = await runtimeBotChats(runtime).reset(
+  const retiring = botHome(bot, of)
+  const isOwnTurn = caller && retiring && rootOf(caller) === rootOf(retiring)
+  const replacement = runtimeBotChats(runtime).reset(
     bot.id,
     of,
     caller,
     params.setup,
-    params.expectedHomeSessionId
+    isOwnTurn ? (params.expectedHomeSessionId ?? retiring) : params.expectedHomeSessionId
   )
+  if (isOwnTurn) {
+    // The CLI must leave its own turn before the queued save can start.
+    void replacement
+      .catch(async (error: unknown) => {
+        await reportBotHomeReplacementFailure(await requireStructuredHost(runtime), retiring, error)
+      })
+      .catch((error: unknown) =>
+        console.error('[bots] Could not display Home Chat replacement failure', error)
+      )
+    return { sessionId: null, scheduled: true }
+  }
+  const sessionId = await replacement
   return { sessionId }
 }
 

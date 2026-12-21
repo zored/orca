@@ -56,6 +56,7 @@ export type BotChatTreeChat = {
   /** Another person's Home Chat, by their name; the row draws a house. Absent from older hosts. */
   homeOf?: string
   live: 'replying' | 'needs-you' | 'idle'
+  contextPercentage?: number
   /** The session running the chat now, when a /clear moved it past `chatId`: its status is keyed
    *  by this id. Absent from older hosts. */
   liveSessionId?: string

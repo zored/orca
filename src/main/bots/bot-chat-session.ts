@@ -15,6 +15,7 @@ import { botHomeRootOf } from './bot-home-chat-name'
 import { botHomeOfChat } from './bot-conversation-acts-for'
 import { botHome, botHomeActsFor, botHomeKey, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import { botHomeLifecycle } from './bot-home-lifecycle'
+import { saveBotHome } from './bot-home-save'
 export { BOT_CREATED_KICKOFF } from '../../shared/bot-created-kickoff'
 import { botStructuredHost, requireStructuredHost } from './bot-structured-host'
 export { requireStructuredHost } from './bot-structured-host'
@@ -113,16 +114,20 @@ export function botChatSessions(deps: BotChatDependencies) {
     of: BotHomeOf,
     requestedBy?: string,
     setup?: BotAgentSetup | 'current',
-    expectedHomeSessionId?: string | null
+    expectedHomeSessionId?: string | null,
+    autoCheck?: (phase: 'before-save' | 'before-close') => Promise<void>
   ): Promise<string> =>
     underLock(homeLockKey(botId, of), botId, async (host, bot) => {
       const retiring = botHome(bot, of)
-      if (expectedHomeSessionId !== undefined && expectedHomeSessionId !== retiring) {
-        throw new Error('Home Chat changed. Reopen the replacement dialog.')
-      }
       const key = sessionLockKey(botId, retiring ? botHomeRootOf(host)(retiring) : '')
-      const replaceHome = () => replace(host, bot, of, requestedBy, setup)
-      return shown(host, bot, of, await runKeyedSerializedOperation(queues, key, replaceHome))
+      return runKeyedSerializedOperation(queues, key, async () => {
+        await autoCheck?.('before-save')
+        if (expectedHomeSessionId !== undefined && expectedHomeSessionId !== retiring) {
+          throw new Error('Home Chat changed. Reopen the replacement dialog.')
+        }
+        const next = await replace(host, bot, of, requestedBy, setup, autoCheck)
+        return shown(host, bot, of, next)
+      })
     })
 
   const adoptContinuedHome = (botId: string, of: BotHomeOf, replaced: string, next: string) =>
@@ -325,7 +330,12 @@ export function runtimeBotChats(runtime: OrcaRuntimeService) {
     },
     syncVisibleTab: (host, bot, sessionId) =>
       syncBotSessionTabSnapshot(runtime, host, bot, sessionId),
-    closeChat: (sessionId) => closeReplacedBotChat(runtime, sessionId),
+    saveHome: async (bot, of, old, next) => {
+      await saveBotHome(await requireStructuredHost(runtime), bot, of, old, next)
+      await runtime.bots.memory.after(bot.id, async () => undefined)
+    },
+    closeChat: (sessionId, savedAfter) =>
+      closeReplacedBotChat(runtime, sessionId, undefined, savedAfter),
     handOverRuns: (bot, of, replaced, next) =>
       handOverReplacedBotChatRuns(runtime, bot, replaced, next, of),
     dropUnreadMail: (bot, replaced) => dropReplacedChatMail(runtime, bot.id, replaced),

@@ -37,6 +37,7 @@ import { hasPairedServerCards } from '../runtime/orchestration/db/federation/pai
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botEffectiveLaunchOptions, findReusableEmptyBotChat } from './bot-start-options'
 import { handedWorker, workerStatusEvidence } from './bot-chat-tree-worker-status'
+import { readBotHomeContextPercentage } from './bot-home-rotation'
 
 export type BotChatTreeHost = BotActivityHost & {
   /** The chat records, which live in the chat host that opens lazily. */
@@ -58,6 +59,7 @@ export type BotChatTreeHost = BotActivityHost & {
   chatDeleted?: (sessionId: string) => boolean
   /** The effective launch seed options for a bot's new chats, including host defaults. */
   launchOptions?: (bot: Pick<Bot, 'agent' | 'launch'>) => Readonly<Record<string, string>>
+  homeContextPercentage?: (sessionId: string) => Promise<number | undefined>
 }
 
 async function readBotChatBase(host: BotChatTreeHost, bot: Bot) {
@@ -210,8 +212,20 @@ export async function readBotChatTreeParts(
       )
     )
   }
+  const homeContextPercentage = host.homeContextPercentage
+  const chatsWithUsage = homeContextPercentage
+    ? await Promise.all(
+        shownChats.map(async (chat) => {
+          if (!chat.whoseHome || (page && page.chatId !== chat.chatId)) {
+            return chat
+          }
+          const percentage = await homeContextPercentage(chat.liveSessionId ?? chat.chatId)
+          return percentage === undefined ? chat : { ...chat, contextPercentage: percentage }
+        })
+      )
+    : shownChats
   const built = buildBotChatTree({
-    chats: shownChats,
+    chats: chatsWithUsage,
     placed,
     workers: new Map(
       workers.map((worker): [string, OrchestrationSessionWorker] => [worker.dispatchId, worker])
@@ -292,7 +306,16 @@ export function runtimeBotChatTreeHost(runtime: OrcaRuntimeService): BotChatTree
     homeOfChat: (bot, chatId) => botHomeOfChat(runtime, bot, chatId),
     chatDeleted: (sessionId) =>
       getStructuredAgentSessionHost()?.deps.store.deletedChats.hasSession(sessionId) ?? false,
-    launchOptions: (bot) => botEffectiveLaunchOptions(runtime.requireStore().getSettings(), bot)
+    launchOptions: (bot) => botEffectiveLaunchOptions(runtime.requireStore().getSettings(), bot),
+    homeContextPercentage: async (sessionId) => {
+      const host = getStructuredAgentSessionHost()
+      return host
+        ? readBotHomeContextPercentage(host, sessionId).catch((error: unknown) => {
+            console.warn('[bots] Could not read Home Chat context usage', sessionId, error)
+            return undefined
+          })
+        : undefined
+    }
   }
 }
 

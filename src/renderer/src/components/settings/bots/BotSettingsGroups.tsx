@@ -33,19 +33,16 @@ import { botHostTarget } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../../shared/bot-types'
-import {
-  toRuntimeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
+import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
   relayedWslHostOf,
   subscribeRelayedWslHosts
 } from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
 import { useSharedBotHosts } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { wakeRelayedWslHost } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-wake'
-import { SettingsSubsectionHeader, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import type { BotSettingsAccount, BotSettingsComputer } from './bot-settings-computers'
-import { useServerBotsEnabled } from './use-server-bots-enabled'
+import { ServerBotOptions } from './BotHomeRotationSettings'
 import { useBotSettingsServerDetail } from './bot-settings-server-detail'
 import { PairedServerAgentAccessSection } from './PairedServerAgentAccessSwitch'
 import { PairedHostServerAccessSwitches } from './PairedHostServerAccessSwitches'
@@ -233,34 +230,6 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
   )
 }
 
-function ServerEnableRow({
-  hostId,
-  host
-}: {
-  hostId: ExecutionHostId
-  host: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  const { enabled, blocked, set } = useServerBotsEnabled(hostId, host)
-  return (
-    <SettingsSwitchRow
-      label={t('settings.bots.enableOnHost', 'Enable bots on {{host}}', { host })}
-      description={
-        blocked
-          ? t('settings.bots.teamDisabled', 'Bots are turned off by your team.')
-          : t(
-              'settings.bots.enableOnHostDescription',
-              'Lets {{host}}’s bots take messages and run automations, for every device paired to it. Turning this off hides them everywhere; their folders, memory and chats stay on {{host}}.',
-              { host }
-            )
-      }
-      checked={enabled ?? false}
-      disabled={enabled === null || blocked}
-      onChange={() => void set(!enabled)}
-    />
-  )
-}
-
 /** The account a live server runs as, or why it has none. */
 function useServerAccountLine(computer: BotSettingsComputer): string | null {
   const t = useTranslate()
@@ -311,7 +280,7 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
           {botHostNeedsBotMessage(host)}
         </p>
       ) : null}
-      <ServerEnableRow hostId={computer.hostId} host={host} />
+      <ServerBotOptions hostId={computer.hostId} host={host} />
       <ComputerBots computer={computer} />
       <PairedHostServerAccessSwitches hostId={computer.hostId} />
       <ComputerConnectors computer={computer} />

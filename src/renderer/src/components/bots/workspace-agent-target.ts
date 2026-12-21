@@ -10,6 +10,7 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
+import { BOT_HOME_REPLACE_RPC_TIMEOUT_MS } from '../../../../shared/bots-global-settings'
 import { botHomePlaceholderAccount } from '../../../../shared/bots/bot-home-of'
 import {
   resolveWorkspaceAgentForAction,
@@ -96,7 +97,8 @@ export async function resetWorkspaceAgentHome(
   const { sessionId } = await callRuntimeRpc<{ sessionId: string }>(
     requireTarget(resolved),
     'bots.chat.reset',
-    { botId: resolved.agent.id, setup, expectedHomeSessionId: resolved.homeSessionId }
+    { botId: resolved.agent.id, setup, expectedHomeSessionId: resolved.homeSessionId },
+    { responseTimeoutMs: BOT_HOME_REPLACE_RPC_TIMEOUT_MS }
   )
   await refreshBotHost(resolved.catalogHostId)
   return sessionId

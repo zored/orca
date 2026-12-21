@@ -1,5 +1,15 @@
 import type { AvatarImageAgent } from './avatar-generation/avatar-generation-contract'
 
+export const BOT_HOME_ROTATE_IDLE_MINUTES = 5
+export const BOT_HOME_SAVE_TIMEOUT_MS = 5 * 60_000
+export const BOT_HOME_REPLACE_RPC_TIMEOUT_MS = BOT_HOME_SAVE_TIMEOUT_MS + 30_000
+
+export function botHomeIdleMinutes(value: number | undefined): number {
+  return value !== undefined && Number.isSafeInteger(value) && value > 0
+    ? value
+    : BOT_HOME_ROTATE_IDLE_MINUTES
+}
+
 /** Settings › Bots. */
 export type BotsGlobalSettings = {
   /**
@@ -7,6 +17,7 @@ export type BotsGlobalSettings = {
    * The first-bot card's Skip turns this off too, so Enable bots is the one switch that brings them back.
    */
   botsEnabled?: boolean
+  botHomeRotateIdleMinutes?: number
   /** Legacy preference kept optional for backwards compatibility with existing settings files. */
   skipNewHomeChatConfirm?: boolean
   /** Switching the agent in a bot's own Home Chat switches without asking, once Don't ask again was ticked. */
