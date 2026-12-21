@@ -111,17 +111,19 @@ export function cycleBotItem(
           if (!groups.has(index)) {
             groups.set(
               index,
-              await readGroups(bot, filter, whose).catch((error: unknown) => {
-                if (!signal.aborted) {
-                  toast.error(
-                    translate('bots.items.cycleReadFailed', 'Could not read tasks for {{bot}}.', {
-                      bot: bot.name
-                    })
-                  )
-                  console.warn('[bots] item shortcut: failed to read the next bot’s items', error)
+              await readGroups(bot, index === start ? filter : BOT_ITEM_NO_FILTER, whose).catch(
+                (error: unknown) => {
+                  if (!signal.aborted) {
+                    toast.error(
+                      translate('bots.items.cycleReadFailed', 'Could not read tasks for {{bot}}.', {
+                        bot: bot.name
+                      })
+                    )
+                    console.warn('[bots] item shortcut: failed to read the next bot’s items', error)
+                  }
+                  return null
                 }
-                return null
-              })
+              )
             )
           }
           const items = groups.get(index)?.[status] ?? []
@@ -141,7 +143,13 @@ export function cycleBotItem(
         return
       }
       const bot = bots[edge.index]!
-      const cycle = { filter, whose, walk: edge.walk, status: edge.status, focusEditor }
+      const cycle = {
+        filter: edge.index === start ? filter : BOT_ITEM_NO_FILTER,
+        whose,
+        walk: edge.walk,
+        status: edge.status,
+        focusEditor
+      }
       if (changeStatus) {
         toast.info(botItemGroupName(edge.status, translate))
       }

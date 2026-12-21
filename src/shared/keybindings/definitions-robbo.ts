@@ -63,7 +63,7 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['bot', 'chat', 'agent', 'model'],
-    defaultBindings: platformBindings(['Mod+Alt+Shift+N']),
+    defaultBindings: platformBindings(['Mod+Alt+Shift+B']),
     allowInTerminal: true,
     runsInChatPrompt: true
   },
@@ -83,7 +83,7 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
     group: 'Bots',
     scope: 'global',
     searchKeywords: ['bot', 'chat', 'item', 'attention'],
-    defaultBindings: platformBindings(['Mod+Alt+Enter']),
+    defaultBindings: platformBindings(['Mod+Alt+Y']),
     allowInTerminal: true,
     runsInChatPrompt: true
   },
@@ -93,6 +93,7 @@ export const ROBBO_KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
     group: 'Bots',
     scope: 'botItem',
     conflictGroups: ['global', 'tabs', 'botItem'],
+    runsInChatPrompt: true,
     searchKeywords: ['bot', 'item', 'status', direction],
     defaultBindings: platformBindings([
       direction === 'next' ? 'Mod+Alt+Shift+ArrowDown' : 'Mod+Alt+Shift+ArrowUp'

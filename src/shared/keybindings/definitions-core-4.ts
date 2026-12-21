@@ -238,6 +238,7 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     scope: 'botItem',
     // Why: global and tab chords run first wherever focus is, so a rebind there would shadow this.
     conflictGroups: ['global', 'tabs', 'botItem'],
+    runsInChatPrompt: true,
     searchKeywords: ['shortcut', 'bot', 'item', 'items', 'previous', 'up'],
     defaultBindings: platformBindings(['Mod+Alt+ArrowUp'])
   },
@@ -247,6 +248,7 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     group: 'Bots',
     scope: 'botItem',
     conflictGroups: ['global', 'tabs', 'botItem'],
+    runsInChatPrompt: true,
     searchKeywords: ['shortcut', 'bot', 'item', 'items', 'next', 'down'],
     defaultBindings: platformBindings(['Mod+Alt+ArrowDown'])
   },

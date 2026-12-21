@@ -19,6 +19,10 @@ const DEFERRED_SIDEBAR_ACTIONS: readonly KeybindingActionId[] = [
   'bot.chat.new',
   'bot.home.replace',
   'bot.needsYou.first',
+  'botItem.previous',
+  'botItem.next',
+  'botItem.previousStatus',
+  'botItem.nextStatus',
   'view.agentTree'
 ]
 

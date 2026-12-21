@@ -3,6 +3,7 @@
 // unattributed one in no list, and the owner sees nothing of either. The owner's own chats and
 // workers, and the bot's answers to outsiders, land in the owner's tabs as they always did.
 import { afterEach, expect, it } from 'vitest'
+import { z } from 'zod'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
 import { startBotSession } from '../bot-chat-session'
 import { runtimeBotConversations } from '../bot-conversations'
@@ -34,6 +35,47 @@ const SLACK_OUTSIDER: BotRequestAsker = {
   workspaceId: null,
   role: null
 }
+
+it('replaces a reviewed Home using its stored Ask permission and model', async () => {
+  const r = await rig({
+    chats: { [O]: { permissionMode: 'ask', options: { model: 'claude-opus-4-6', effort: 'high' } } }
+  })
+  r.profile.saveBot({
+    ...bot(r),
+    agent: 'codex',
+    chatSessionId: O,
+    permissionMode: 'full-access',
+    launch: { model: 'gpt-5.2' }
+  })
+  expect(
+    await r.send('owner-desk', 'bots.chat.reset', {
+      botId: bot(r).id,
+      setup: { agent: 'codex', launch: { model: 'claude-opus-4-6' } },
+      expectedHomeSessionId: O
+    })
+  ).toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
+  const { sessionId } = z.object({ sessionId: z.string() }).parse(
+    await r.call('owner-desk', 'bots.chat.reset', {
+      botId: bot(r).id,
+      setup: 'current',
+      expectedHomeSessionId: O
+    })
+  )
+  expect(r.host.deps.store.getConversation(sessionId)).toMatchObject({
+    provider: 'claude',
+    permissionMode: 'ask',
+    options: { model: 'claude-opus-4-6', effort: 'high' },
+    botLaunchSource: 'chat'
+  })
+  expect(r.host.deps.store.getConversation(O)?.permissionMode).toBe('ask')
+  expect(
+    await r.send('owner-desk', 'bots.chat.reset', {
+      botId: bot(r).id,
+      setup: 'current',
+      expectedHomeSessionId: O
+    })
+  ).toMatchObject({ ok: false, error: { message: expect.stringContaining('Home Chat changed') } })
+})
 
 it('opens a Slack-linked teammate’s bot chat in their own list, its host row unset', async () => {
   const r = await rig()

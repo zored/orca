@@ -19,32 +19,70 @@ import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-tar
 import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import { showWorkspaceListThen } from '@/components/app-rail/app-rail-navigation'
 import type { KeybindingActionId } from '../../../../shared/keybindings/types'
+import { isNativeChatPromptTarget } from '@/lib/text-input/focus/editable-target'
+
+const ITEM_SHORTCUTS = [
+  ['botItem.previous', -1, false],
+  ['botItem.next', 1, false],
+  ['botItem.previousStatus', -1, true],
+  ['botItem.nextStatus', 1, true]
+] as const
 
 export function createSidebarAppCommandHandlers({
   claim,
+  shortcutTarget,
   creationLayoutActive,
   floatingWorkspaceFocused,
   modalOutsidePalette,
   ignorePalette
 }: {
   claim: (actionId: KeybindingActionId, run: () => void) => boolean
+  shortcutTarget?: EventTarget | null
   creationLayoutActive: boolean
   floatingWorkspaceFocused: boolean
   modalOutsidePalette: () => string
   ignorePalette: boolean
 }): [KeybindingActionId, () => boolean][] {
+  const availableBotContext = (): boolean =>
+    !creationLayoutActive &&
+    !floatingWorkspaceFocused &&
+    modalOutsidePalette() === 'none' &&
+    !hasVisibleOverlay({ ignoreDismissed: true })
   const openBotLaunch = (action: 'bot.chat.new' | 'bot.home.replace'): boolean => {
-    if (creationLayoutActive || modalOutsidePalette() !== 'none' || hasVisibleOverlay()) {
-      return false
-    }
-    const place = activeBotChatLaunchPlace(action === 'bot.chat.new' ? 'side' : 'home')
+    const place = availableBotContext()
+      ? activeBotChatLaunchPlace(action === 'bot.chat.new' ? 'side' : 'home')
+      : null
     return Boolean(place && claim(action, () => setBotChatLaunchPlace(place)))
   }
+  const itemCommands = ITEM_SHORTCUTS.map(
+    ([action, direction, changeStatus]): [KeybindingActionId, () => boolean] => [
+      action,
+      () => {
+        if (
+          (shortcutTarget instanceof Element && shortcutTarget.closest('[data-bot-item-pane]')) ||
+          !availableBotContext()
+        ) {
+          return false
+        }
+        const place = activeBotChatLaunchPlace('side')
+        return Boolean(
+          place &&
+          claim(action, () => {
+            void cycleBotItem(place.bot, direction, {
+              changeStatus,
+              focusEditor: isNativeChatPromptTarget(shortcutTarget ?? null)
+            })
+          })
+        )
+      }
+    ]
+  )
   return [
+    ...itemCommands,
     [
       'bot.needsYou.first',
       () => {
-        if (creationLayoutActive || modalOutsidePalette() !== 'none' || hasVisibleOverlay()) {
+        if (!availableBotContext()) {
           return false
         }
         const place = activeBotChatLaunchPlace('side')

@@ -112,10 +112,14 @@ export function botChatSessions(deps: BotChatDependencies) {
     botId: string,
     of: BotHomeOf,
     requestedBy?: string,
-    setup?: BotAgentSetup | 'current'
+    setup?: BotAgentSetup | 'current',
+    expectedHomeSessionId?: string | null
   ): Promise<string> =>
     underLock(homeLockKey(botId, of), botId, async (host, bot) => {
       const retiring = botHome(bot, of)
+      if (expectedHomeSessionId !== undefined && expectedHomeSessionId !== retiring) {
+        throw new Error('Home Chat changed. Reopen the replacement dialog.')
+      }
       const key = sessionLockKey(botId, retiring ? botHomeRootOf(host)(retiring) : '')
       const replaceHome = () => replace(host, bot, of, requestedBy, setup)
       return shown(host, bot, of, await runKeyedSerializedOperation(queues, key, replaceHome))
@@ -228,7 +232,8 @@ export async function startBotSession(
   if (input.actsFor) {
     runtime.getOrchestrationDb().recordBotConversationActsFor(sessionId, input.actsFor)
   }
-  const permissionMode = bot.permissionMode && newChatPermissionMode(bot.agent, bot.permissionMode)
+  const permission = input.permissionMode ?? bot.permissionMode
+  const permissionMode = permission && newChatPermissionMode(bot.agent, permission)
   // A model the agent no longer lists still goes through: the agent's own failure names it, as for any chat.
   const settings = () => runtime.requireStore().getSettings()
   const saved = botStartOptions(settings, bot, input.background === true)
@@ -298,10 +303,11 @@ export function runtimeBotChats(runtime: OrcaRuntimeService) {
   return botChatSessions({
     bots: runtime.bots,
     host: () => requireStructuredHost(runtime),
-    createChat: async (bot, sessionId, of, botLaunchSource) => {
+    createChat: async (bot, sessionId, of, botLaunchSource, permissionMode) => {
       await startBotSession(runtime, bot, {
         sessionId,
         botLaunchSource,
+        permissionMode,
         actsFor: { actsFor: botHomeActsFor(bot, of) }
       })
     },

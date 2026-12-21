@@ -18,12 +18,15 @@ export function toggleAgentTree(): void {
     useAgentTreeTab.getState().tab === 'selected'
   ) {
     setAgentTreeTab('closed')
-    activateWorkspacesRailItem({ getState: useAppStore.getState, setState: useAppStore.setState })
     return
   }
   openAgentTree()
 }
 
 export function setAgentTreeTab(tab: AgentTreeTab): void {
+  const closingSelectedTree = tab === 'closed' && useAgentTreeTab.getState().tab === 'selected'
   useAgentTreeTab.setState({ tab })
+  if (closingSelectedTree && useAppStore.getState().activeView === 'activity') {
+    activateWorkspacesRailItem({ getState: useAppStore.getState, setState: useAppStore.setState })
+  }
 }

@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import type { AgentChatPermissionChoice } from '../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 import type { StructuredAgentSessionCloseOutcome } from '../runtime/agent-session/lifecycle/structured-agent-session-close'
 import type { StructuredAgentTurnHost } from '../runtime/orchestration/turn-delivery/send-agent-turn'
@@ -22,7 +23,8 @@ export type BotChatDependencies = {
     bot: Bot,
     sessionId: string,
     of: BotHomeOf,
-    botLaunchSource?: 'chat'
+    botLaunchSource?: 'chat',
+    permissionMode?: AgentChatPermissionChoice
   ) => Promise<void>
   /** Shows the owner's Home tab again if it was closed. */
   showTab: (bot: Bot, sessionId: string) => Promise<void>

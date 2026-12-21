@@ -151,15 +151,20 @@ export function BotItemPaneFrame({
       }
     }
   )
-  const onShown = useLatestHandler((item: BotItem): void => {
-    const now = shown.current
+  const focusOpenedEditor = useLatestHandler(() => {
     if (
       focusEditor &&
-      item.uid === now.uid &&
       (canBotItemPaneTakeFocus() ||
         document.activeElement?.hasAttribute('data-bot-item-focus-home'))
     ) {
       comment.current?.focusEnd()
+    }
+  })
+  useEffect(() => focusOpenedEditor(), [focusEditor, focusOpenedEditor, walk.uid])
+  const onShown = useLatestHandler((item: BotItem): void => {
+    const now = shown.current
+    if (item.uid === now.uid) {
+      focusOpenedEditor()
     }
     if (now.opening) {
       // The open itself, shown now or late: not announced.
@@ -180,8 +185,11 @@ export function BotItemPaneFrame({
   const loading = useSlowPending(walk.pending)
   useBotItemChords(root, { back: onBack, step, allowStatus: Boolean(onChord) })
   // Open: focus here, so Esc works while the item reads; the item takes it once it shows.
-  useEffect(() => {
-    root.current?.focus({ preventScroll: true })
+  useLayoutEffect(() => {
+    const pane = root.current
+    if (pane && !pane.contains(document.activeElement)) {
+      pane.focus({ preventScroll: true })
+    }
   }, [])
   useEffect(() => {
     const pane = root.current

@@ -73,6 +73,7 @@ export const BotChatReset = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,
     callerSessionId: OptionalString,
+    expectedHomeSessionId: z.string().min(1).max(256).nullable().optional(),
     setup: z.union([z.literal('current'), BotAgentSetupSchema]).optional()
   })
 )

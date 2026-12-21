@@ -12,7 +12,11 @@ import {
   type BotHomeOf
 } from '../../shared/bots/bot-home-of'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
-import { isAgentChatPermissionChoice } from '../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import {
+  isAgentChatPermissionChoice,
+  newChatPermissionMode,
+  type AgentChatPermissionChoice
+} from '../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { BotHomeSave } from './bot-controller-store'
 import { carryQueuedMessages } from './bot-chat-queued-carry'
 import type { BotChatDependencies, BotChatHost } from './bot-chat-session'
@@ -68,6 +72,7 @@ export function botHomeLifecycle(
     const replaced = botHome(bot, of)
     const previous = replaced ? host.deps.store.getConversation(replaced) : null
     let picked = setup
+    let permissionMode: AgentChatPermissionChoice | undefined
     if (picked === 'current') {
       if (!previous || !isBotAgent(previous.provider)) {
         throw new Error('The current Home Chat has no available agent to reuse.')
@@ -76,6 +81,8 @@ export function botHomeLifecycle(
         agent: previous.provider,
         launch: botLaunchFromChoices({ options: previous.options })
       }
+      permissionMode =
+        newChatPermissionMode(previous.provider, previous.permissionMode) ?? undefined
     }
     const target = picked ? botOnSetup(bot, picked) : bot
     const hadOld = Boolean(previous)
@@ -97,12 +104,15 @@ export function botHomeLifecycle(
     const sessionId = randomUUID()
     let saved: Bot
     try {
-      await deps.createChat(target, sessionId, of, picked ? 'chat' : undefined)
+      await deps.createChat(target, sessionId, of, picked ? 'chat' : undefined, permissionMode)
       // Saved before anything else can fail, so the agent never loses a Home it made.
       saved = await deps.bots.setHome(bot.id, of, {
         sessionId,
         agent: target.agent,
-        followedMode: followedModeOf(host.deps.store.getConversation(sessionId)?.permissionMode)
+        followedMode:
+          setup === 'current' && replaced && bot.homePermissionFollowed?.[replaced] === 'picked'
+            ? 'picked'
+            : followedModeOf(host.deps.store.getConversation(sessionId)?.permissionMode)
       })
     } catch (error) {
       if (hadOld && replaced && of === 'owner') {

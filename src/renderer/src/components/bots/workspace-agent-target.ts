@@ -96,7 +96,7 @@ export async function resetWorkspaceAgentHome(
   const { sessionId } = await callRuntimeRpc<{ sessionId: string }>(
     requireTarget(resolved),
     'bots.chat.reset',
-    { botId: resolved.agent.id, setup }
+    { botId: resolved.agent.id, setup, expectedHomeSessionId: resolved.homeSessionId }
   )
   await refreshBotHost(resolved.catalogHostId)
   return sessionId

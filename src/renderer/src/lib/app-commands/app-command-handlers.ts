@@ -176,6 +176,7 @@ export function createAppCommandHandlers(
     ],
     ...createSidebarAppCommandHandlers({
       claim,
+      shortcutTarget: input?.target,
       creationLayoutActive,
       floatingWorkspaceFocused,
       modalOutsidePalette,

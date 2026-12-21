@@ -8,6 +8,7 @@ import { formatShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BOT_PRESET_KEYS } from '../../../../shared/keybindings/definitions-robbo'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
+import { textInputOwnsComposition } from '../../../../shared/keybindings/text-input-shortcut-policy'
 import type { BotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import { chatSetupLabel, modelPreset } from './bot-chat-setup'
 import { botErrorMessage } from './bot-presentation'
@@ -47,7 +48,7 @@ export function useBotChatPresets(
     }
   }
   const onKeyDownCapture = (event: React.KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || event.defaultPrevented) {
+    if (textInputOwnsComposition(event.nativeEvent) || event.defaultPrevented) {
       return
     }
     const slot = BOT_PRESET_KEYS.find((key) =>
@@ -68,7 +69,7 @@ export function useBotChatPresets(
       if (preset) {
         choose(preset)
       } else {
-        toast.error(t('bots.replaceHome.unavailable', 'This preset is unavailable on this host.'))
+        toast.error(t('bots.replaceHome.emptyPreset', 'This preset slot is empty.'))
       }
     }
   }

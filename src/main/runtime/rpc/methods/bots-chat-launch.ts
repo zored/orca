@@ -45,7 +45,13 @@ async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
       )
     }
   }
-  const sessionId = await runtimeBotChats(runtime).reset(bot.id, of, caller, params.setup)
+  const sessionId = await runtimeBotChats(runtime).reset(
+    bot.id,
+    of,
+    caller,
+    params.setup,
+    params.expectedHomeSessionId
+  )
   return { sessionId }
 }
 

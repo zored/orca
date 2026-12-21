@@ -9,15 +9,15 @@ needs attention. Rebind it under **Settings → Shortcuts → Next bot that need
 Ctrl+Tab switches recent tabs. Command+J (Ctrl+J on Linux and Windows) still searches bots
 and workspaces. With the palette open, the number shortcuts pick its recent rows.
 
-In a bot workspace, Command+Option+Enter opens the first Needs you card for the current
-chat, then looks in the same bot and the following bots if the chat has none.
+In a bot workspace, Command+Option+Y (Ctrl+Alt+Y on Linux and Windows) opens the first Needs you
+card for the current chat, then looks in the same bot and the following bots if the chat has none.
 
-In a card, Command+Option+Down and Command+Option+Up (Ctrl+Alt+Down and Ctrl+Alt+Up on Linux
-and Windows) step through one status, initially Needs you. Hold Shift too to cycle through
+In a bot workspace, Command+Option+Down and Command+Option+Up (Ctrl+Alt+Down and Ctrl+Alt+Up on
+Linux and Windows) step through one status, initially Needs you. Hold Shift too to cycle through
 nonempty statuses in list order, skipping Closed. At the end, Down opens the first
 matching task of the next bot. At the beginning, Up opens the last matching task of
-the previous bot. Both directions wrap in sidebar order and skip bots without tasks
-that match the current filter. The comment field keeps focus and each card keeps its own draft.
+the previous bot. Both directions wrap in sidebar order and skip bots with no matching cards.
+The comment field keeps focus and each card keeps its own draft.
 These shortcuts work with Projects folded or expanded.
 
 After merging upstream, fold and expand **Projects** with the app running. Check that the

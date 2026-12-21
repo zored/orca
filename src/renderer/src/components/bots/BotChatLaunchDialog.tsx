@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AgentSessionOptionsResult } from '../../../../shared/agent-session/options/protocol/agent-session-options-result'
 import { botHomeAgent } from '../../../../shared/bots/bot-home-of'
+import { isBotAgent } from '../../../../shared/bot-types'
+import { isAgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import { agentPermissionChoiceLabel } from '../agent/launch-settings/agent-permission-choice-label'
 import { chatSetup, chatSetupLabel } from './bot-chat-setup'
 import { useBotChatPresets } from './BotChatPresets'
 import { toast } from 'sonner'
@@ -26,7 +29,7 @@ import {
   resolveWorkspaceAction,
   startWorkspaceAgentSession
 } from './workspace-agent-target'
-import { botErrorMessage } from './bot-presentation'
+import { botAgentLabel, botErrorMessage } from './bot-presentation'
 import { openBotChatTab } from './bot-session-open'
 
 export default function BotChatLaunchDialog(): React.JSX.Element | null {
@@ -48,7 +51,10 @@ function LaunchForm({
   const { bot, mode, workspaceId } = place
   const home = mode === 'home'
   const resolved = useMemo(() => resolveWorkspaceAction(bot, workspaceId), [bot, workspaceId])
-  const [current, setCurrent] = useState<BotAgentSetup>()
+  const [current, setCurrent] = useState<{
+    setup: BotAgentSetup
+    permissionMode?: string
+  }>()
   const [readError, setReadError] = useState<string>()
   useEffect(() => {
     const { target, homeSessionId: sessionId } = resolved
@@ -57,14 +63,22 @@ function LaunchForm({
     }
     let stale = false
     void callRuntimeRpc<AgentSessionOptionsResult>(target, 'agentSession.options', { sessionId })
-      .then(({ current: { model, effort } }) => {
-        if (!stale) {
-          setCurrent(
-            chatSetup({
-              agent: botHomeAgent(resolved.agent, resolved.person) ?? bot.agent,
-              launch: { model, options: effort ? { effort } : undefined }
-            })
+      .then(({ provider, current: { model, effort, permissionMode } }) => {
+        const agent = provider ?? botHomeAgent(resolved.agent, resolved.person)
+        if (!agent || !isBotAgent(agent)) {
+          throw new Error(
+            t('bots.replaceHome.unknownAgent', 'Could not read the current Home agent.')
           )
+        }
+        if (!stale) {
+          setReadError(undefined)
+          setCurrent({
+            setup: chatSetup({
+              agent,
+              launch: { model, options: effort ? { effort } : undefined }
+            }),
+            permissionMode
+          })
         }
       })
       .catch((failure: unknown) => {
@@ -75,14 +89,30 @@ function LaunchForm({
     return () => {
       stale = true
     }
-  }, [bot, home, resolved])
+  }, [home, resolved, t])
   const [choice, setChoice] = useState<BotAgentSetup | 'current' | undefined>(
     home && resolved.homeSessionId ? 'current' : undefined
   )
   const [pending, setPending] = useState(false)
+  const submitting = useRef(false)
   const [error, setError] = useState<string | null>(null)
-  const starting = choice === 'current' ? current : (choice ?? chatSetup(bot))
-  const menu = useBotAgentMenu(resolved.catalogHostId, true, bot.agent, true)
+  const defaults = chatSetup(bot)
+  const starting = choice === 'current' ? current?.setup : (choice ?? defaults)
+  const currentDetail = current
+    ? [
+        chatSetupLabel(current.setup),
+        isAgentChatPermissionChoice(current.permissionMode)
+          ? agentPermissionChoiceLabel(
+              current.permissionMode,
+              botAgentLabel(current.setup.agent),
+              t
+            )
+          : null
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : (readError ?? t('bots.replaceHome.reading', 'Reading Home settings…'))
+  const menu = useBotAgentMenu(resolved.catalogHostId, true, starting?.agent ?? bot.agent, true)
   const [presetVersion, setPresetVersion] = useState(0)
   const presets = useBotChatPresets(starting, pending, (preset) => {
     if (!menu.choices.includes(preset.agent)) {
@@ -95,9 +125,10 @@ function LaunchForm({
   })
   const close = (): void => setBotChatLaunchPlace(null)
   const submit = async (): Promise<void> => {
-    if (pending || !starting || !resolved.target) {
+    if (submitting.current || !starting || !resolved.target) {
       return
     }
+    submitting.current = true
     setPending(true)
     setError(null)
     try {
@@ -106,6 +137,7 @@ function LaunchForm({
       const message = botErrorMessage(failure)
       if (useBotChatLaunchPlace.getState().place === place) {
         setError(message)
+        submitting.current = false
         setPending(false)
       } else {
         toast.error(message)
@@ -143,8 +175,50 @@ function LaunchForm({
             }
           }}
         >
-          {starting ? (
-            <p className="text-sm text-muted-foreground">{chatSetupLabel(starting)}</p>
+          {home && resolved.homeSessionId ? (
+            <div className="grid gap-1">
+              <Button
+                type="button"
+                variant={choice === 'current' ? 'secondary' : 'ghost'}
+                className="h-auto justify-start whitespace-normal text-left"
+                disabled={pending || !current}
+                aria-pressed={choice === 'current'}
+                onClick={() => setChoice('current')}
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span>{t('bots.replaceHome.useCurrent', 'Use current Home settings')}</span>
+                  <span className="text-xs text-muted-foreground" aria-live="polite">
+                    {currentDetail}
+                  </span>
+                </span>
+              </Button>
+              <Button
+                type="button"
+                variant={choice === undefined ? 'secondary' : 'ghost'}
+                className="h-auto justify-start whitespace-normal text-left"
+                disabled={pending}
+                aria-pressed={choice === undefined}
+                onClick={() => setChoice(undefined)}
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span>{t('bots.sideChatUseDefaults', 'Use bot defaults')}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {[
+                      chatSetupLabel(defaults),
+                      bot.permissionMode
+                        ? agentPermissionChoiceLabel(
+                            bot.permissionMode,
+                            botAgentLabel(bot.agent),
+                            t
+                          )
+                        : null
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+              </Button>
+            </div>
           ) : null}
           {starting ? (
             <BotAgentLaunchPicker
@@ -157,34 +231,19 @@ function LaunchForm({
               withPermission={false}
               showChatDefaultHint={false}
               disabled={pending}
-              inherit={{
-                label: t('bots.sideChatUseDefaults', 'Use bot defaults'),
-                detail: chatSetupLabel(bot),
-                agent: bot.agent,
-                chosen: choice === undefined,
-                onChoose: () => setChoice(undefined)
-              }}
+              inherit={
+                home && resolved.homeSessionId
+                  ? undefined
+                  : {
+                      label: t('bots.sideChatUseDefaults', 'Use bot defaults'),
+                      detail: chatSetupLabel(defaults),
+                      agent: bot.agent,
+                      chosen: choice === undefined,
+                      onChoose: () => setChoice(undefined)
+                    }
+              }
               onChange={(setup) => setChoice(chatSetup(setup))}
             />
-          ) : (
-            <p role="status">
-              {readError ?? t('bots.replaceHome.reading', 'Reading Home settings…')}
-            </p>
-          )}
-          {home && resolved.homeSessionId ? (
-            <Button
-              type="button"
-              variant={choice === 'current' ? 'secondary' : 'ghost'}
-              disabled={pending}
-              onClick={() => setChoice('current')}
-            >
-              {t('bots.replaceHome.useCurrent', 'Use current Home settings')}
-            </Button>
-          ) : null}
-          {!starting ? (
-            <Button type="button" variant="outline" onClick={() => setChoice(undefined)}>
-              {t('bots.sideChatUseDefaults', 'Use bot defaults')}
-            </Button>
           ) : null}
           {presets.controls}
           {error ? (

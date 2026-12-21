@@ -2,14 +2,15 @@
 
 In a bot workspace, Command+0 (Ctrl+0 on Windows and Linux) opens a chat with the bot's
 defaults. Elsewhere it resets zoom. To pick a model, use **Choose agent and model…** or press
-Command+Option+Shift+N (Ctrl+Alt+Shift+N on Linux and Windows). Pick a provider, model
+Command+Option+Shift+B (Ctrl+Alt+Shift+B on Linux and Windows). Pick a provider, model
 and effort together, or choose **Use bot defaults** to follow the bot on later turns.
 
 **Replace Home Chat** uses the same picker. Press Command+Option+Shift+H (Ctrl+Alt+Shift+H on
-Linux and Windows) from the bot workspace. **Use current Home settings** copies the
-current Home's agent and launch choices into the replacement. An explicit choice is
-saved on the replacement chat. The previous Home stays in history. Compare the current
-Home's provider, model and effort with **Use bot defaults** before clicking **Replace Home**.
+Linux and Windows) from the bot workspace. **Use current Home settings** shows the
+Home's agent, model, effort and permission and carries its saved launch choices and permission
+into the replacement. **Use bot defaults** follows the bot. Pick an agent or model to
+save an explicit setup on the new Home. The previous Home stays in history. If another
+action has already replaced Home, reopen the dialog to review its settings.
 
 In either dialog, pick a model and effort, expand **Model presets**, then click **Save
 selection** beside one of the ten slots. Command+Option+Shift+1–9 or 0 (Ctrl+Alt+Shift
