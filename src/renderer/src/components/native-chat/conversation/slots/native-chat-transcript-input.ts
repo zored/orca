@@ -11,6 +11,7 @@ import type { OrchestrationSessionWorker } from '../../../../../../shared/orches
 import type { NativeChatMarkdownImageSources } from '../../../../../../shared/native-chat/transcript/images/native-chat-generated-image-answers'
 
 export type NativeChatTranscriptSlotsInput = {
+  hideCommands?: boolean
   imageSources?: NativeChatMarkdownImageSources
   messages: readonly NativeChatMessage[]
   unresolvedRowIds?: ReadonlySet<string>

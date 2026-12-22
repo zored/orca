@@ -18,6 +18,7 @@ import { useNativeChatTurnStatus } from './conversation/turns/use-native-chat-tu
 import { useNativeChatTranscriptThinking } from './conversation/turns/use-native-chat-transcript-thinking'
 import { NativeChatAwaitingInputRow } from './prompts/NativeChatAwaitingInputRow'
 import { NativeChatTurnActivityLine } from './messages/reasoning/NativeChatTurnActivityLine'
+import { useNativeChatCommandVisibility } from './messages/reasoning/NativeChatCommandVisibility'
 import {
   NativeChatSwitchingAccountsLine,
   useNativeChatHeldSettledTurns
@@ -129,6 +130,7 @@ export function NativeChatMessageList({
   const loadedMessageIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
   const taskListPredecessors = useNativeChatTaskListPredecessors(messages)
   const { liveTurnKey } = turnRows
+  const commands = useNativeChatCommandVisibility(transcriptKey)
   const shown = useNativeChatShownRows(turnRows)
   const { messages: rows, turnKeys, structureMessages } = shown
   const latestTurnKey = turnKeys.findLast((key) => key !== undefined)
@@ -167,6 +169,7 @@ export function NativeChatMessageList({
     botChat,
     unfoldedForFind
   } = useNativeChatTranscriptSlots({
+    hideCommands: commands.hidden,
     timedRows,
     typography,
     agentName: session.agent,
@@ -218,7 +221,7 @@ export function NativeChatMessageList({
   const transcriptWindow = useNativeChatTranscriptWindow({
     scrollRef,
     slots,
-    unfoldedForFind,
+    unfoldedForFind: unfoldedForFind || (working && commands.revealing),
     isVisible,
     // Rail jumps, diff reveals and subagent reveals share one mutually exclusive pin.
     revealIndex: navigationRequest.revealIndex,
@@ -380,12 +383,17 @@ export function NativeChatMessageList({
                     newRowsMarker={newRows.marker}
                   />
                   {liveLine ? (
-                    <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
+                    <NativeChatTurnActivityLine
+                      line={liveLine}
+                      context={rowContext}
+                      hideCommands={commands.hidden}
+                    />
                   ) : tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
                   ) : subagentId === null ? (
                     <NativeChatSwitchingAccountsLine agent={session.agent} />
                   ) : null}
+                  {working && commands.control}
                   <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
                 </NativeChatBotFindUnfoldedContext>
               </NativeChatTranscriptColumn>

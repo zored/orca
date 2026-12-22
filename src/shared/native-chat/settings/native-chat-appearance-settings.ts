@@ -46,6 +46,7 @@ export type NativeChatGlobalSettings = {
   nativeChatCollapseTldr?: boolean
   nativeChatShowMessagesOnlyWhenComplete?: boolean
   nativeChatCollapseLiveActivity?: boolean
+  nativeChatHideCommands?: boolean
   /** The computer, folder, branch and sign-in row under the composer; off for new profiles, on for older ones. */
   nativeChatComposerDetails?: boolean
   /** The chat header's Continue in terminal button; off for new profiles, on for older ones. */

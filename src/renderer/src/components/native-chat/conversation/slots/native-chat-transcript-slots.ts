@@ -19,6 +19,7 @@ import { drawsNonSuppressedUsageLimitRow } from './native-chat-usage-limit-notic
 import { nativeChatMarkdownImageSources } from '../../markdown/native-chat-markdown-image-sources'
 import { NATIVE_CHAT_SUBAGENT_HEAD_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
+import { withoutLiveCommands } from './native-chat-command-visibility'
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
 import type { NativeChatTurnDiff } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { NativeChatOpenedPullRequest } from '../../../../../../shared/native-chat/tools/native-chat-opened-pull-requests'
@@ -216,13 +217,16 @@ export function buildNativeChatTranscript(
       })
     }
   }
-  for (const [index, message] of messages.entries()) {
+  for (const [index, original] of messages.entries()) {
     if (!input.unfoldBotUpdates && quiet.rows.has(index)) {
       continue
     }
-    pushHeadsBefore(message)
+    pushHeadsBefore(original)
     const turnKey = turnKeys[index]
-    const receipt = receipts.get(message.id)
+    const receipt = receipts.get(original.id)
+    // Keep the real turn frontier and fold membership, then group and measure only visible blocks.
+    const hideCommands = input.hideCommands && workingRows[index] && !receipt
+    const message = hideCommands ? withoutLiveCommands(original) : original
     const bar = turnKey === undefined || turnKey === introTurn ? undefined : bars.get(turnKey)
     // A turn's bar draws at its first row, so a message folded into it (a steer) carries none.
     const status =
@@ -250,7 +254,8 @@ export function buildNativeChatTranscript(
         message,
         turnKey,
         activeTurnIsWorking: workingRows[index]!,
-        trailingRun: index === trailingRunIndex,
+        trailingRun:
+          index === trailingRunIndex && (!hideCommands || original.blocks.at(-1)?.type === 'text'),
         receipt,
         status: status ?? undefined,
         statusAbove: bar?.above === true && status !== undefined,

@@ -69,6 +69,7 @@ where the build was refreshed. The running user app was not restarted.
 
 ## Changelog
 
+- [Hide commands](docs/fork/hide-commands.md) lets you hide live tool calls in one desktop chat or set a default in Chat UI.
 - [Home Chat replacement](docs/fork/bot-chats.md#home-chat-rotation) runs in the background and keeps the tab you switched to.
 - [Bot provider settings](docs/fork/bot-provider.md) lets you switch a bot’s agent from its settings or the CLI.
 - [Bot navigation shortcuts](docs/fork/bot-navigation.md) select the first ten bots on macOS from any section, including Projects.

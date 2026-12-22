@@ -148,6 +148,7 @@ export function useNativeChatTranscriptSlots({
     : nativeChatMarkdownImageSources
   const {
     messages,
+    hideCommands,
     unresolvedRowIds,
     typography,
     turnKeys,
@@ -233,6 +234,7 @@ export function useNativeChatTranscriptSlots({
   const saved = structureRows
   const buildInput = useMemo(
     () => ({
+      hideCommands,
       imageSources,
       unresolvedRowIds,
       typography,
@@ -271,6 +273,7 @@ export function useNativeChatTranscriptSlots({
       usageLimitNoticeDraws,
       workers,
       expandedTurnKeys,
+      hideCommands,
       imageSources,
       forkOffer,
       isWorking,

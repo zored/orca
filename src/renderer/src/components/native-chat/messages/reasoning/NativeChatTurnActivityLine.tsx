@@ -1,3 +1,4 @@
+import { Hourglass } from 'lucide-react'
 import {
   NativeChatHeldTextSessionContext,
   NativeChatReplyRevealsContext,
@@ -102,9 +103,11 @@ function retryStatusLabel(
 /** Keep the clock in the turn bar; this tail shows activity or discloses open reasoning. */
 export function NativeChatTurnActivityLine({
   line,
+  hideCommands = false,
   context
 }: {
   line: NativeChatLiveLine
+  hideCommands?: boolean
   /** The transcript's, so reasoning held while the window was hidden is drawn at once too. */
   context?: Pick<NativeChatTranscriptRowContext, 'heldTextSession' | 'savesAsRepliesGrow'>
 }): React.JSX.Element {
@@ -139,7 +142,7 @@ export function NativeChatTurnActivityLine({
     'settings',
     (settings) => settings?.nativeChatCollapseLiveActivity === true
   )
-  const compact = collapseActivity && !line.stopping
+  const compact = collapseActivity && !line.stopping && !(hideCommands && line.retry)
   const [activityExpanded, setActivityExpanded] = useState(false)
   const open = compact ? activityExpanded : reasoning !== null && disclosure.open
   const hideLabel = compact && !open
@@ -164,6 +167,18 @@ export function NativeChatTurnActivityLine({
     return (
       <div aria-live="polite" aria-atomic="true" data-native-chat-turn-activity="true">
         <NativeChatCompactionRow state="running" label={label} />
+      </div>
+    )
+  }
+  if (hideCommands && !line.stopping && !line.retry) {
+    return (
+      <div
+        className="flex min-h-6 items-center text-chat-foreground-faint"
+        data-native-chat-turn-activity="true"
+        role="status"
+      >
+        <Hourglass className="size-4" aria-hidden="true" />
+        <span className="sr-only">{statusLabel('working', t)}</span>
       </div>
     )
   }

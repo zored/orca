@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -18,7 +20,7 @@ import {
   nativeChatScrollsToLatestOnSend,
   nativeChatShowsPromptSuggestions
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { NativeChatHostSwitchSetting } from './NativeChatHostSwitchSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -44,6 +46,7 @@ export function ChatBehaviorSetting({
   forceVisible = false
 }: ChatBehaviorSettingProps): React.JSX.Element | null {
   const t = useTranslate()
+  const hideCommandsId = useId()
   const typedPermissions = useChatSettingsOwnPermissions()
   const query = useAppStoreKey('settingsSearchQuery')
   // A host without the capability ignores the preference; the choice would do nothing.
@@ -69,6 +72,7 @@ export function ChatBehaviorSetting({
     ...(hostQueuesMessages ? [entries.queueFollowUps] : []),
     entries.scrollToLatestOnSend,
     entries.collapseLiveActivity,
+    entries.hideCommands,
     entries.collapseTldr,
     entries.markNewMessages,
     entries.linkPreviews,
@@ -244,6 +248,27 @@ export function ChatBehaviorSetting({
             updateSettings({
               nativeChatCollapseLiveActivity: settings.nativeChatCollapseLiveActivity !== true
             })
+          }
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        {...entries.hideCommands}
+        id={entries.hideCommands.targetSectionId}
+        forceVisible={forceVisible}
+        className="max-w-none"
+      >
+        <SettingsRow
+          label={entries.hideCommands.title}
+          htmlFor={hideCommandsId}
+          description={entries.hideCommands.description}
+          descriptionId={`${hideCommandsId}-description`}
+          control={
+            <Checkbox
+              id={hideCommandsId}
+              aria-describedby={`${hideCommandsId}-description`}
+              checked={settings.nativeChatHideCommands === true}
+              onCheckedChange={(on) => updateSettings({ nativeChatHideCommands: on === true })}
+            />
           }
         />
       </SearchableSetting>
